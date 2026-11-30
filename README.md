@@ -234,6 +234,7 @@ the combined motor launch retains its existing transport settings.
 
 | Guide | Contents |
 |---|---|
+| [Transport case 866045](docs/TRANSPORT_CASE_866045.md) | Five-module packing, 42.49-degree frame tilt, foam concept, PDF and one-page overview |
 | [Source organization](docs/SOURCE_LAYOUT.md) | Package ownership, script placement, and generated build folders |
 | [Workspace](docs/ENCOS_WORKSPACE.md) | Repository layout, native build, and C utility commands |
 | [Python control](docs/PYTHON_CONTROL.md) | Installation, API, command deadlines, and driver limitations |
@@ -304,3 +305,4 @@ passed the saved unloaded sequence on Nov 5; six-axis disabled checks and
 reference capture followed on Nov 12. These dated results do not qualify the
 new welding trajectory. Use the current inventory and matching firmware;
 normal sessions do not require reflashing or resetting motor configuration.
+

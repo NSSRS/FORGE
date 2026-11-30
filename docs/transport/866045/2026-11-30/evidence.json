@@ -1,0 +1,661 @@
+{
+  "title": "FORGE transport packing - selected case 866045",
+  "date": "2026-11-30",
+  "source_repository": "NSSRS/FORGE",
+  "source_branch": "nathan",
+  "source_commit": "0b9d049802538d04b9afbe33d71bf2cf1cfb0186",
+  "mujoco_version": "3.13.0",
+  "status": "Geometric fit verified; foam and physical transport not qualified",
+  "case": {
+    "model": "866045",
+    "brand": "Not established; supplier hard-case catalog",
+    "interior_mm": [
+      865,
+      595,
+      442
+    ],
+    "exterior_mm": [
+      930,
+      660,
+      481
+    ],
+    "empty_mass_kg": 17.95,
+    "catalog_base_depth_mm": 365,
+    "catalog_lid_depth_mm": 86,
+    "catalog_depth_inconsistency": "365 + 86 = 451 mm, not the stated 442 mm total interior. Confirm usable base/lid geometry.",
+    "catalog_size_variation_mm": [
+      20,
+      40
+    ]
+  },
+  "frame_plane_tilt_from_case_floor_deg": 42.492578067407365,
+  "frame_cross_tube_heading_deg_modulo_180": 26.6434390715026,
+  "case_coordinates": "Origin at one inside floor corner; X along 865 mm, Y along 595 mm, Z upward. This arbitrary origin does not identify the hinge side.",
+  "robot_flat_coordinates": "Cross-tube X, forward Y, outward-height Z. Frame retained; arm base motor and plate removed with arm.",
+  "modules": [
+    {
+      "id": 0,
+      "name": "Main frame",
+      "enclosing_box_mm": [
+        880.2000027030073,
+        533.5697915954582,
+        70.00000276015841
+      ],
+      "box_volume_l": 32.87537053662282,
+      "case_bbox_min_mm": [
+        15.0,
+        15.0,
+        15.0
+      ],
+      "case_bbox_max_mm": [
+        811.6102457808718,
+        554.0237002519348,
+        408.0579882646819
+      ],
+      "transform_robot_flat_to_case": {
+        "R": [
+          [
+            -0.8913356387957976,
+            -0.37636696419985427,
+            0.25272254998609184
+          ],
+          [
+            -0.44719318907554517,
+            0.6384307738967769,
+            -0.626437864904418
+          ],
+          [
+            0.07442466430512673,
+            -0.6713821975600394,
+            -0.7373648446613936
+          ]
+        ],
+        "translation_m": [
+          0.4138958394534232,
+          0.22293708677974033,
+          0.35800705379847014
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "name": "Left suspension",
+      "enclosing_box_mm": [
+        575.9601438153652,
+        144.50014692085915,
+        114.98078710116579
+      ],
+      "box_volume_l": 9.569428402245846,
+      "case_bbox_min_mm": [
+        264.99999999999994,
+        195.0,
+        15.0
+      ],
+      "case_bbox_max_mm": [
+        840.9601438153651,
+        309.98078710116584,
+        159.50014692085918
+      ],
+      "transform_robot_flat_to_case": {
+        "R": [
+          [
+            -1.2985404751475471e-08,
+            0.999996490448049,
+            -0.002649356824785176
+          ],
+          [
+            2.9411714757565655e-06,
+            -0.0026493568247355492,
+            -0.999996490443724
+          ],
+          [
+            -0.9999999999956747,
+            -2.0777571940744366e-08,
+            -2.941126750588552e-06
+          ]
+        ],
+        "translation_m": [
+          0.5529684918874064,
+          0.28647943278084653,
+          0.47500021205996246
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "Right suspension",
+      "enclosing_box_mm": [
+        575.9967177146718,
+        144.50043815336494,
+        114.99887908178036
+      ],
+      "box_volume_l": 9.57156118372056,
+      "case_bbox_min_mm": [
+        105.00000000000003,
+        435.0,
+        275.0
+      ],
+      "case_bbox_max_mm": [
+        680.996717714672,
+        549.9988790817804,
+        419.50043815336494
+      ],
+      "transform_robot_flat_to_case": {
+        "R": [
+          [
+            -4.5984311525248955e-08,
+            0.9999964834003872,
+            -0.0026520156216018054
+          ],
+          [
+            -8.753807601818986e-06,
+            0.0026520156210976253,
+            0.9999964833620749
+          ],
+          [
+            0.9999999999616844,
+            6.919938430605121e-08,
+            8.753654867132976e-06
+          ]
+        ],
+        "translation_m": [
+          0.39299899001133365,
+          0.45849685113104033,
+          0.7199997315401184
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "name": "Front suspension",
+      "enclosing_box_mm": [
+        545.9279025353566,
+        138.27211897444423,
+        75.7184240145946
+      ],
+      "box_volume_l": 5.715726983701886,
+      "case_bbox_min_mm": [
+        54.99999999999999,
+        25.000000000000007,
+        15.0
+      ],
+      "case_bbox_max_mm": [
+        193.27211897444425,
+        570.9279025353567,
+        90.7184240145946
+      ],
+      "transform_robot_flat_to_case": {
+        "R": [
+          [
+            0.0003612575513092242,
+            -0.09629143098119286,
+            0.9953531181508277
+          ],
+          [
+            0.9999008179180202,
+            -0.01397899302316874,
+            -0.0017152495247936828
+          ],
+          [
+            0.01407919812545183,
+            0.9952550166031078,
+            0.09627683057980202
+          ]
+        ],
+        "translation_m": [
+          0.1456501174479924,
+          0.30939340718822655,
+          -0.39839625446076166
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "name": "Arm + base plate",
+      "enclosing_box_mm": [
+        427.3200935188276,
+        304.9186438902831,
+        154.56554545338474
+      ],
+      "box_volume_l": 20.139560331360325,
+      "case_bbox_min_mm": [
+        415.00000000000006,
+        15.0,
+        15.0
+      ],
+      "case_bbox_max_mm": [
+        842.3200935188277,
+        169.56554545338477,
+        319.9186438902831
+      ],
+      "transform_robot_flat_to_case": {
+        "R": [
+          [
+            0.3223804425667881,
+            0.24113818785006697,
+            0.915381463986915
+          ],
+          [
+            0.27478506242019535,
+            -0.9492101014255901,
+            0.15327541493126146
+          ],
+          [
+            0.9058498880726161,
+            0.20212015661978608,
+            -0.37226794458672097
+          ]
+        ],
+        "translation_m": [
+          0.7938832183083697,
+          0.1699321765685367,
+          0.12973182374114894
+        ]
+      }
+    }
+  ],
+  "sum_module_box_volumes_l": 77.87164743765143,
+  "packing_validation": {
+    "roundtrip_bbox_error_mm": [
+      3.785305402459471e-10,
+      4.5677350790640503e-10,
+      4.733852199123589e-10,
+      2.3381296898605797e-10,
+      4.830849262282833e-10
+    ],
+    "minimum_inter_module_convex_distance_mm": 28.280164570448825,
+    "inter_module_penetrations": 0,
+    "bbox_mm": [
+      827.3200935188277,
+      555.9279025353566,
+      404.50043815336494
+    ],
+    "bbox_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bbox_max_mm": [
+      827.3200935188277,
+      555.9279025353566,
+      404.50043815336494
+    ],
+    "minimum_wall_clearance_xyz_mm": [
+      15.0,
+      15.0,
+      15.0
+    ],
+    "case_interior_mm": [
+      865,
+      595,
+      442
+    ],
+    "nominal_wall_padding_mm": 15,
+    "packed_geometric_volume_l": 186.04201770554877,
+    "case_volume_l": 227.48635000000002,
+    "case": "866045",
+    "layout": {
+      "case": "866045",
+      "interior_mm": [
+        865,
+        595,
+        442
+      ],
+      "wall_padding_mm": 15,
+      "part_gap_mm": 15,
+      "grid_mm": 10.0,
+      "chassis_R": [
+        [
+          -0.8913356387957976,
+          -0.37636696419985427,
+          0.25272254998609184
+        ],
+        [
+          -0.44719318907554517,
+          0.6384307738967769,
+          -0.626437864904418
+        ],
+        [
+          0.07442466430512673,
+          -0.6713821975600394,
+          -0.7373648446613936
+        ]
+      ],
+      "chassis_offset": [
+        0.39889583945342316,
+        0.20793708677974035,
+        0.34300705379847013
+      ],
+      "placements": [
+        {
+          "id": 1,
+          "pos": [
+            0.25,
+            0.18,
+            0.0
+          ],
+          "dims": [
+            0.5759601438153652,
+            0.11498078710116579,
+            0.14450014692085916
+          ],
+          "perm": [
+            2,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 4,
+          "pos": [
+            0.4,
+            0.0,
+            0.0
+          ],
+          "dims": [
+            0.4273200935188276,
+            0.15456554545338475,
+            0.30491864389028306
+          ],
+          "perm": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "pos": [
+            0.09,
+            0.42,
+            0.26
+          ],
+          "dims": [
+            0.5759967177146719,
+            0.11499887908178036,
+            0.14450043815336494
+          ],
+          "perm": [
+            2,
+            0,
+            1
+          ]
+        },
+        {
+          "id": 3,
+          "pos": [
+            0.04,
+            0.01,
+            0.0
+          ],
+          "dims": [
+            0.13827211897444422,
+            0.5459279025353566,
+            0.07571842401459461
+          ],
+          "perm": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  "minimum_rectangular_interior_for_same_layout_and_15mm_padding_mm": [
+    857.3200935188277,
+    585.9279025353566,
+    434.50043815336494
+  ],
+  "arm_pose": {
+    "angles_deg": [
+      57.69890236491949,
+      -34.12808616068198,
+      32.21696883067854,
+      -131.85682418211923,
+      -11.424962148294222,
+      -155.66896844624853
+    ],
+    "R": [
+      [
+        0.9058498880726161,
+        0.20212015661978608,
+        -0.37226794458672097
+      ],
+      [
+        0.27478506242019535,
+        -0.9492101014255901,
+        0.15327541493126146
+      ],
+      [
+        -0.3223804425667881,
+        -0.24113818785006697,
+        -0.915381463986915
+      ]
+    ],
+    "lo": [
+      -0.11473182374114893,
+      -0.1549321765685367,
+      -0.04843687521045794
+    ],
+    "dims_mm": [
+      304.9186438902831,
+      154.56554545338474,
+      427.3200935188276
+    ],
+    "volume_l": 20.139560331360325,
+    "clearance_m": 0.0020005090309188588,
+    "qpos": [
+      -0.00750000806902,
+      -0.698010354942,
+      1.89563457419,
+      0.9999991207830439,
+      0.001326015348350058,
+      1.977618844250087e-06,
+      -1.0607745095500466e-05,
+      0.0102601182676,
+      0.0,
+      0.0,
+      0.0631215415067,
+      0.0,
+      0.0,
+      -0.0866931714046,
+      -6.23360250941e-05,
+      0.0,
+      -7.42009035583e-06,
+      0.0,
+      1.0070358210545878,
+      -0.5956474709082111,
+      0.562292181107728,
+      0.9607465309149036,
+      -5.481047393801719e-05,
+      0.27742607616946463,
+      0.0009341263322688141,
+      0.5618135185806645,
+      -2.3013357232012597,
+      -0.19940320640345882,
+      -2.7169360425701985
+    ],
+    "start_qpos": [
+      -0.00750000806902,
+      -0.698010354942,
+      1.89563457419,
+      0.9999991207830439,
+      0.001326015348350058,
+      1.977618844250087e-06,
+      -1.0607745095500466e-05,
+      0.0102601182676,
+      0.0,
+      0.0,
+      0.0631215415067,
+      0.0,
+      0.0,
+      -0.0866931714046,
+      -6.23360250941e-05,
+      0.0,
+      -7.42009035583e-06,
+      0.0,
+      0.0,
+      0.0954715337420781,
+      -0.39553272770914594,
+      0.9805054429362777,
+      0.0003372499690900017,
+      -0.1964908206343329,
+      -0.0005657218739941477,
+      -0.3951567401764075,
+      0.0,
+      1.0471975511965976,
+      0.0
+    ],
+    "model_bounds_deg": [
+      [
+        -178.0,
+        177.99999999999997
+      ],
+      [
+        -50.772621156782265,
+        83.84410095414555
+      ],
+      [
+        -22.662355957031252,
+        51.95764404296874
+      ],
+      [
+        -268.0,
+        268.0
+      ],
+      [
+        -13.322229158979951,
+        198.1216628495452
+      ],
+      [
+        -178.0,
+        178.0
+      ]
+    ],
+    "physical_mapping_source": "docs/measurements/weld/2026-11-24/mapping.json",
+    "evaluations": 8156,
+    "elapsed_seconds": 86.60627937316895
+  },
+  "arm_fold_validation": {
+    "samples": 624,
+    "intervals": 623,
+    "all_closed": true,
+    "minimum_reported_eligible_contact_clearance_mm": 2.0,
+    "contact_reporting_cap_mm": 2.0,
+    "path": "Linear in six model joint coordinates; D3 passive linkage reclosed at each sample.",
+    "adjacent_stop_validation": [
+      {
+        "pair": [
+          "collision_411",
+          "collision_463"
+        ],
+        "joint": "b3_arm_d2",
+        "radius_m": 0.17099984880187438,
+        "checked_angle_range_deg": [
+          5.470115947061906,
+          -34.12808616068198
+        ],
+        "threshold_mm": 0.1,
+        "minimum_sampled_distance_mm": 1.029714334596328,
+        "certified_interval_count": 54,
+        "sample_count": 109,
+        "failed_intervals": [],
+        "passed": true,
+        "method": "Exact triangle distances plus rotational radius Lipschitz bound for intervals; these adjacent pairs depend only on the named hinge."
+      },
+      {
+        "pair": [
+          "collision_469",
+          "collision_519"
+        ],
+        "joint": "b4_arm_d3",
+        "radius_m": 0.0639510197025538,
+        "checked_angle_range_deg": [
+          -22.662355957031252,
+          32.21696883067854
+        ],
+        "threshold_mm": 0.1,
+        "minimum_sampled_distance_mm": 0.37801957476186104,
+        "certified_interval_count": 35,
+        "sample_count": 71,
+        "failed_intervals": [],
+        "passed": true,
+        "method": "Exact triangle distances plus rotational radius Lipschitz bound for intervals; these adjacent pairs depend only on the named hinge."
+      }
+    ]
+  },
+  "qualification": {
+    "geometric_fit": true,
+    "hardware_motion_authorized": false,
+    "hardware_fold_qualified": false,
+    "foam_load_rating_qualified": false,
+    "drop_vibration_qualified": false,
+    "insertion_extraction_path_checked": false,
+    "catalog_case_measured": false,
+    "global_minimum_tilt_proven": false
+  },
+  "flat_case_comparison": {
+    "name": "866045",
+    "interior_mm": [
+      865,
+      595,
+      442
+    ],
+    "fits": [
+      {
+        "pad_mm": 0,
+        "yaw_deg": 12.427927723718883,
+        "extent_mm": [
+          864.7362395509741,
+          594.8185692091021,
+          70.00000276015841
+        ],
+        "ratio": 0.9996950746254036,
+        "fits": true
+      },
+      {
+        "pad_mm": 15,
+        "yaw_deg": 168.8242235467718,
+        "extent_mm": [
+          868.1574128603072,
+          587.4358556533573,
+          70.00000276015841
+        ],
+        "ratio": 1.0397094790324908,
+        "fits": false
+      },
+      {
+        "pad_mm": 25,
+        "yaw_deg": 169.71591217623146,
+        "extent_mm": [
+          870.3410429437658,
+          582.0071962424156,
+          70.00000276015841
+        ],
+        "ratio": 1.0679031201763998,
+        "fits": false
+      }
+    ]
+  },
+  "flat_padded_alternative_interior_mm": [
+    950,
+    590,
+    300
+  ],
+  "source_file_sha256": {
+    "robot.xml": "1ded4bab010f0b14ec111f425b9f7f49a4cf857c90e27f8fce640009f3314c41",
+    "scene.xml": "6851f79dfb938a395ebc6ded862e34aabef03b85187cb0315419c9582fc93ef7",
+    "physical_mapping.json": "92dfc1d5a94266543c33050b4686bcc181701d2ac827ee77b68d4d68f5bea704",
+    "physical_standby.json": "19099407af29b8b9783508e08d51ea66665dea1f0d11e7d39ef7f56fc07bdf9a",
+    "arm_folded.json": "43491339f372cecc9c31f382d53144ce632725c806b18717eaa280b345511532",
+    "packed_866045_15.json": "a26c6ce9fa25af41960a12d87f00841b5854ebc922748b963038386e04013f8a"
+  },
+  "references": [
+    "https://github.com/NSSRS/FORGE/tree/0b9d049802538d04b9afbe33d71bf2cf1cfb0186/src/robot_description/mujoco",
+    "https://foam.pelican.com/faq",
+    "https://www.peli.com/eu/en/professional/custom-cases/custom-foam-and-chassis/",
+    "https://kaizencasesandinserts.com/pages/kaizen-foam-faq",
+    "User-supplied case catalog image, reviewed 2026-11-30"
+  ]
+}
