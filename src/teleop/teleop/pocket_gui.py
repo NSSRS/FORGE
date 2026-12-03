@@ -97,9 +97,10 @@ class MotorDial(QtWidgets.QWidget):
 
 
 class PocketWindow(QtWidgets.QWidget):
-    def __init__(self, stop_callback=lambda: None, clock=time.monotonic):
+    def __init__(self, stop_callback=lambda: None, clock=time.monotonic, *, estop_callback=lambda: None, reconnect_callback=lambda: None):
         super().__init__()
         self.stop_callback, self.clock = stop_callback, clock
+        self.estop_callback, self.reconnect_callback = estop_callback, reconnect_callback
         self.snapshot = None
         self.received_at = None
         self.setWindowTitle('FORGE • Pocket controls')
@@ -125,6 +126,13 @@ class PocketWindow(QtWidgets.QWidget):
         heading.addWidget(self.connection)
         outer.addLayout(heading)
         self.status = label('Start the Pocket launch to connect.', 13, True)
+        safety_row = QtWidgets.QHBoxLayout()
+        for title, callback in (('E-STOP (X)', self.estop_callback), ('Reconnect (R)', self.reconnect_callback)):
+            button = QtWidgets.QPushButton(title)
+            button.setFocusPolicy(QtCore.Qt.NoFocus)
+            button.clicked.connect(callback)
+            safety_row.addWidget(button)
+        outer.addLayout(safety_row)
         self.status.setMinimumHeight(46)
         outer.addWidget(self.status)
 
@@ -252,6 +260,12 @@ class PocketWindow(QtWidgets.QWidget):
         self.status.setText('STOP requested — center both sticks, release SE and reselect a motor.')
 
     def keyPressEvent(self, event):
+        if event.key() == QtCore.Qt.Key_X and not event.isAutoRepeat():
+            self.estop_callback()
+            self.status.setText('E-STOP requested — all owners inhibited; R reconnects without resuming motion.')
+        elif event.key() == QtCore.Qt.Key_R and not event.isAutoRepeat():
+            self.reconnect_callback()
+            self.status.setText('Reconnect requested — center sticks, release SE and reselect after recovery.')
         if event.key() in (QtCore.Qt.Key_Space, QtCore.Qt.Key_Escape) and not event.isAutoRepeat():
             self.request_stop()
         event.accept()
@@ -270,7 +284,12 @@ def main(args=None):
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([sys.argv[0]])
     node = rclpy.create_node('pocket_gui')
     stop = node.create_publisher(Empty, '/pocket/stop', 1)
-    window = PocketWindow(lambda: stop.publish(Empty()) if rclpy.ok() else None)
+    from motors.safety import ESTOP_TOPIC, RECONNECT_TOPIC
+    estop = node.create_publisher(Empty, ESTOP_TOPIC, 10)
+    reconnect = node.create_publisher(Empty, RECONNECT_TOPIC, 10)
+    window = PocketWindow(lambda: stop.publish(Empty()) if rclpy.ok() else None,
+                          estop_callback=lambda: estop.publish(Empty()) if rclpy.ok() else None,
+                          reconnect_callback=lambda: reconnect.publish(Empty()) if rclpy.ok() else None)
 
     def receive(message):
         try:

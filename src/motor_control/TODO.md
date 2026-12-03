@@ -1,10 +1,12 @@
 # ROS motor control: cross-layer arm/motor TODOs
 
 Start with [cross-layer registry](../../docs/ARM_LAYER_TODOS.md) and
-[base API contract](../../docs/ARM_BASE_LAYER.md). Relevant stable IDs: **ROS-02, CAL-01**.
+[base API contract](../../docs/ARM_BASE_LAYER.md). Relevant stable IDs: **SAFETY-01, ROS-02, CAL-01**.
 
-**ROS-02 is deferred by the operator on Nov 26.** Keep the existing implementation
-until this work is explicitly resumed.
+[**SAFETY-01**](../../docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration)
+tracks shared safety delivery/startup and the remaining motor-disable interfaces.
+The Dec 3 ROS stop/reconnect handlers are implemented and tested offline.
+**The broader ROS-02 production lifecycle remains deferred from Nov 26.**
 
 Cached telemetry for both Damiao and ENCOS is implemented; see
 [ROS topics, ages and diagnostics](../../docs/MOTOR_TELEMETRY.md).

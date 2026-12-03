@@ -110,8 +110,9 @@ source scripts/ros2_env.sh
 ros2 run teleop keyboard_teleop
 ```
 
-Hold W/S for forward/reverse, A/D for left/right pivot. Space/X stops; Q/Escape
-exits. A second matching key event starts motion; key repeat refreshes it and
+Hold W/S for forward/reverse, A/D for left/right pivot. Space requests zero;
+X latches the shared E-stop; R requests reconnect without replaying commands.
+Q/Escape exits. See [E-stop controls and limits](EMERGENCY_STOP.md). A second matching key event starts motion; key repeat refreshes it and
 release stops after 0.15 s. Unlike the simulation viewer, motion does not latch.
 Default requests are 0.02 m/s and 0.07 rad/s (about 4.77 and 6.16 wheel RPM).
 Keyboard speeds and `command_frame` are ROS parameters; to use an edited YAML,
@@ -169,8 +170,8 @@ forward/reverse (motor signs `--+` / `++-`); A/D requests left/right pivot
 (`+++` / `---`). The bench keyboard requests 0.08 m/s forward (about 19.1 wheel RPM) and
 0.28 rad/s yaw, with a 20 RPM ceiling. Pivot requests are uniformly limited
 to 20 RPM per motor. These are 4x the previous bench steady-state speeds;
-the native 60 RPM/s slew and watchdogs are unchanged. Release or Space/X requests
-zero speed. Test with secured, unloaded motors; three-motor bench mixing is
+the native 60 RPM/s slew and watchdogs are unchanged. Release or Space requests
+zero speed; X instead latches E-stop and shuts down bridge outputs. Test with secured, unloaded motors; three-motor bench mixing is
 not validation of a complete chassis's physical turning behavior.
 
 For the four-motor bench confirmed on Nov 24, use the separate
@@ -203,8 +204,12 @@ zero RPM; it is not an instantaneous mechanical stop or a holding brake.
 The driver remains query-only until a valid command arrives. It requests zero
 RPM when the chassis lease expires (0.15 s in chassis.yaml). Direct-RPM
 commissioning retains its 0.20 s receipt watchdog. The native 0.25 s lease
-remains in place if the ROS driver stops refreshing motor commands. This does not add a safety supervisor,
-fault reset, ESTOP, source mux or loaded wall-motion validation.
+remains in place if the ROS driver stops refreshing motor commands. The
+[software E-stop](EMERGENCY_STOP.md) additionally latches commands off and
+shuts down bridge outputs; explicit reconnect reopens a query-only session and
+rejects commands stamped before recovery. Unstamped direct-RPM sessions require
+an explicit restart after E-stop. This does not establish ENCOS torque-off,
+a safety supervisor, source arbitration or loaded wall-motion validation.
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py' -v

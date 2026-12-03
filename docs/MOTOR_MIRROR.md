@@ -52,8 +52,10 @@ down the session’s remaining ROS processes. Closing an individual hardware
 pane stops its attached process; it is not automatically restarted.
 
 Use `./scripts/run_motor_test.sh --simulate` for hardware-free testing on domain
-42, or `--dry-run` to inspect commands without opening anything. Space/X in
-the keyboard pane requests a stop; stop each process with Ctrl+C when finished.
+42, or `--dry-run` to inspect commands without opening anything. In the
+keyboard pane, Space requests zero speed, X latches E-stop, and R requests
+disarmed reconnect. See [E-stop controls and limits](EMERGENCY_STOP.md).
+Stop each process with Ctrl+C when finished.
 Closing only the MuJoCo window does not stop the motors.
 
 For motor-4 commissioning, add `--four-motors` to the launcher. It selects

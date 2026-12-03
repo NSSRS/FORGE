@@ -614,5 +614,17 @@ class ChassisOwner:
         self.bus.stop()
         self.last_feed = 0.0
 
+    def emergency_stop(self):
+        # The ENCOS API latches output shutdown; physical torque disable still
+        # requires the verified drive command/hardware interlock documented there.
+        try:
+            self.bus.emergency_stop()
+        finally:
+            self.last_feed = 0.0
+
+    def reconnect(self):
+        self.bus.reconnect()
+        self.last_feed = 0.0
+
     def close(self):
         self.bus.close()

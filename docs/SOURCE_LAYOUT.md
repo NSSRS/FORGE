@@ -82,6 +82,17 @@ ENCOS snapshot ABI/cache belongs to `src/encos_driver/`, its Python wrapper to
 and published by the existing arm/chassis owners. No extra bus owner or enabled
 CAN register polling is added. See [MOTOR_TELEMETRY.md](MOTOR_TELEMETRY.md).
 
+## Software safety ownership
+
+`src/motors/safety.py` supplies shared ROS safety messaging without taking a
+motor/serial connection. Existing chassis, ROS arm, Pocket, manual keyboard and
+weld owners retain their own stop latch and recovery checks. Pocket's optional
+measured safety-switch policy is `teleop/pocket_safety.py`; its unconfigured
+fields live beside the existing mappings in `src/bringup/config/`.
+The light's existing serial owner handles red indication. The prepared gun
+stop callback is intentionally unconfigured. See [E-stop/reconnect](EMERGENCY_STOP.md)
+and [SAFETY-01](ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration).
+
 ## Scripts audit
 
 Moved reusable implementations out of scripts:

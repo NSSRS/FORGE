@@ -1,6 +1,6 @@
 # Pocket chassis and arm controls
 
-Updated 2026-11-10. Uses the existing Pocket -> ER12 -> ESP32 USB CSV setup. The combined
+Updated 2026-12-03. Uses the existing Pocket -> ER12 -> ESP32 USB CSV setup. The combined
 system launch now uses `pocket_teleop` and `pocket_controls.json`. The old
 `keyboard_teleop` radio mode and `radio_pocket.yaml` remain legacy right-stick
 chassis tools and must not run beside the new reader. No receiver rewiring,
@@ -15,6 +15,12 @@ binding or ESP32/MC02 flash is introduced by this host adapter.
 | SB top/middle/bottom | Select A1/A2/A3 |
 | SC top/middle/bottom | Select A4/A5/A6 |
 | SE released | Stop/disarm arm motion; chassis remains independent |
+| SA / SD | Proposed E-stop / reconnect; supplied mappings are null and inactive |
+
+The dashboard provides **X / E-STOP** and **R / Reconnect** now. Blank SA/SD
+mapping leaves the existing radio controls available and prints an explicit
+startup notice; it does not make those switches safety controls. See
+[software E-stop and reconnect](EMERGENCY_STOP.md) for setup and hardware limits.
 
 The last selector moved wins. Startup selects nothing because both switches
 always occupy a position. Move one to select a motor. If both change in one
@@ -60,7 +66,9 @@ SB/SC/SE were measured on 2026-11-06 after adding the missing EdgeTX mixes:
 | SC (A4/A5/A6) | CH7 | 191 | 1004 | 1792 |
 | SE (primer) | CH8 | 191 | - | 1792 |
 
-All radio channels are now recorded in `src/bringup/config/pocket_controls.json`.
+These measured channels are recorded in `src/bringup/config/pocket_controls.json`
+and its rig variant. `safety.estop` and `safety.reconnect` remain `null`; no SA/SD
+channel or polarity is inferred from the existing SB/SC/SE measurements.
 On 2026-11-09 the operator reported keyboard Up (positive raw rotation) as CCW
 for each A1..A6 using the documented output-shaft viewpoint. `arm.cw_raw_signs`
 is therefore `[-1, -1, -1, -1, -1, -1]`: Pocket left/up requests negative raw
@@ -117,6 +125,13 @@ must remain stationary. Switch values are saved in physical top/middle/bottom
 order, even if raw values decrease; SE is released/held. Distinct channels,
 endpoints and position bands are validated before replacing the output file.
 
+To add only the optional safety switches later, append `--safety-only` to this
+command. It captures SA released/active and SD released/active while preserving
+the measured sticks and SB/SC/SE. Use a separate local output profile and pass
+it as `radio_config` only after verifying both controls. The
+[controller setup notes](EMERGENCY_STOP.md#pocket-switch-setup-is-pending) cover
+EdgeTX mixes and ExpressLRS channel availability.
+
 `arm.cw_raw_signs` contains six separately measured motor directions. CW is
 viewed looking directly at the output shaft: +1 means increasing raw angle is
 CW, -1 means decreasing raw angle is CW. Establish this from observed unloaded
@@ -139,8 +154,10 @@ are never discovery candidates. Unknown bridge types require an explicit path.
 Keep the transmitter and receiver on and close other serial readers before
 launch. Zero matches, multiple matches or a busy/inaccessible candidate stop
 startup with a diagnostic. There is no fallback to the first ttyUSB device or
-a shared by-id link, and no automatic reconnect/re-arm during a running session.
-After USB removal/reconnection, restart the stopped launch and reselect/prime.
+a shared by-id link, and no automatic radio reconnect/re-arm during a running
+session. After radio USB removal/reconnection, restart the stopped launch and
+reselect/prime. **R** recovers a live motor owner after E-stop; it does not reopen
+a lost radio serial connection.
 
 An explicit `radio_port:=/dev/serial/by-path/ACTUAL_RADIO` bypasses discovery.
 The IMU retains its configured socket path; if it moves, update `imu_port` too.
@@ -225,6 +242,7 @@ port if enumeration changed.
 
 ```bash
 cd /path/to/FORGE
+source scripts/ros2_env.sh
 python3 scripts/jog_dm_arm.py --execute --unloaded \
   --plan src/robot_description/config/arm_jog.json \
   --port /dev/ttyACM0 --window-deg 10 \
@@ -270,16 +288,25 @@ Release SE, center the right stick until **ready to prime**, hold SE until
 **ready, SE held**, then deflect it. SB/SC selection still requires moving the
 switch; startup does not choose a motor from two simultaneous switch positions.
 
-**Space** or the **STOP CHASSIS + ARM** button requests zero chassis command and
-revokes the arm intent. Restarting requires neutral chassis acquisition and
-fresh motor selection/SE priming. Closing the window ends this launched session.
-Focus loss does not change physical Pocket input. Keyboard number/E/arrow jog
+| Dashboard input | Behavior |
+| --- | --- |
+| Space / STOP CHASSIS + ARM | Request zero chassis command and revoke arm intent; acquire neutral and reselect/prime before moving |
+| X / E-STOP | Broadcast the latched stop to live owners, inhibit motion and request red indication |
+| R / Reconnect | Request explicit motor recovery; success stays disarmed and requires fresh neutral acquisition, selection and SE priming |
+
+With measured SA/SD mappings, reconnect also requires fresh centered sticks,
+released SE and inactive SA. Holding SD across a stop does not create a new
+reconnect edge. With null mappings, only keyboard/dashboard safety controls are
+active. A new stop or failed recovery retains the latch. Closing the window ends
+this launched session. Focus loss does not change physical Pocket input.
+Keyboard number/E/arrow jog
 commands are not accepted in the Pocket window; the original keyboard tool
 remains separate and retains its own focus-loss stop behavior.
 
 The controller publishes `/pocket/telemetry` at approximately 10 Hz; the GUI
-subscribes and sends only `/pocket/stop` (Empty) on stop/close. It never opens
-ESP32/MC02 or publishes `/cmd_vel`. One radio reader and one motor owner remain.
+subscribes and sends `/pocket/stop` (Empty) on ordinary stop/close, plus
+`/safety/estop` and `/safety/reconnect` (Empty) for X/R. It never opens ESP32/MC02
+or publishes `/cmd_vel`. One radio reader and one arm motor owner remain.
 The owner copies existing position samples for display without new USB or CAN
 requests. Hardware rows can initially be unknown and show increasing ages while
 idle; they are updated by existing control/stop feedback. Missing GUI telemetry
@@ -359,7 +386,8 @@ profile remains unchanged.
 
 ## Controller fault reports
 
-Faults still stop the whole launched session. The position port disables first
+An operator E-stop keeps the session open for explicit reconnect. Unexpected
+arm-worker faults still stop the whole launched session. The position port disables first
 and captures cached MCU first-fault evidence; Pocket prints the joint/reason
 and measured value/limit when available, then exits nonzero after cleanup.
 The `arm_report` JSON retains the original exception, traceback, fault snapshot,

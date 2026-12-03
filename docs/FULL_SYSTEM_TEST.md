@@ -214,6 +214,12 @@ this launch does not gate motion on sensor-message freshness.
 
 ## Stop and limits
 
+Dashboard **X** requests the shared latched software E-stop and **R** requests
+disarmed recovery. Pocket SA/SD handlers remain inactive while their mapping
+fields are null. Space retains the ordinary dashboard stop behavior. See
+[E-stop and reconnect](EMERGENCY_STOP.md) for the gun, motor, lamp and ROS
+delivery boundaries.
+
 Ctrl+C stops the session. Closing any of the three viewers or any process exiting also shuts
 down all launched processes. The driver/radio attempt zero commands on clean
 shutdown, with existing native and ROS command expiry as fallback. This is not

@@ -1,5 +1,41 @@
 # Controls, sensors, and robot-model tests
 
+## Software E-stop and reconnect
+
+Run the focused policy, owner and Qt tests without motors or serial devices:
+
+```bash
+QT_QPA_PLATFORM=offscreen PYTHONPATH=tests .venv/bin/python -m unittest \
+  test_safety_link test_emergency_inputs test_arm_ros_safety test_weld_safety \
+  test_damiao_keyboard test_pocket_controls test_pocket_gui test_weld_panel -v
+```
+
+| Coverage | Suites |
+| --- | --- |
+| ROS-link startup/failure, source-timestamp ordering, private-context cleanup, single reconnect delivery | `test_safety_link` |
+| Keyboard X/R, blank/measured SA/SD mappings, neutral/fresh-edge recovery, stop during enable/recovery | `test_emergency_inputs`, `test_damiao_keyboard`, `test_pocket_controls`, `test_pocket_gui` |
+| Arm disabled/stationary checks, saved fault evidence and failed-recovery broadcasts | `test_arm_ros_safety` |
+| Weld cancellation, independent stop failures, unconfigured gun hook and disarmed recovery | `test_weld_safety`, `test_weld_panel` |
+| ENCOS output shutdown, query-only reopen and stale-command rejection | `test_python_motors`, `test_native_driver`, `test_unified_controls` |
+| Live ROS/PTY events, simulated chassis/Pocket behavior and red USB frames | `test_ros_chassis`, `test_ros_pocket`, `test_arm_signal_light` |
+
+For live ROS/PTY coverage, source the environment and use a domain with no
+physical drivers. Preserve the sourced `PYTHONPATH` so ROS imports remain
+available; report missing-dependency skips separately from passes.
+
+```bash
+source scripts/ros2_env.sh
+ROS_DOMAIN_ID=96 QT_QPA_PLATFORM=offscreen PYTHONPATH="tests:$PYTHONPATH" \
+  .venv/bin/python -m unittest test_ros_chassis test_ros_pocket test_arm_signal_light -v
+```
+
+The native suites use the fake bridge built by `scripts/build.sh`. All motor
+feedback here comes from fake or simulated adapters. These tests do not verify
+ENCOS torque-off, the unconfigured physical gun stop, lamp wiring or loaded stop
+times. See [implementation boundaries](../docs/EMERGENCY_STOP.md).
+
+## General checks
+
 ENCOS motor-4 commissioning: CTest builds socket-free versions of the actual
 query and ID-assignment CLIs. `test_encos_cli` checks both buses, empty passages,
 one-shot assignment, OLD_ID mismatch, receive-entry reordering and the shared
@@ -520,7 +556,7 @@ and [Nov 17 archive](../docs/measurements/weld/2026-11-17/README.md).
 | `test_weld_endpoint_recovery.py` | Recorded A3 contact separation, 0.25 deg startup boundary, unchanged other limits, explicit inward-only activation, pause/replan, stale/outward rejection, strict handoff, JSON-serializable retreat/search timing, preview and full optimized model replay; fake-CAN command guards are also in `test_weld_hardware.py` |
 | `test_weld_model.py` | Actual D3/triangle-clearance/inertia checks, complete-route fake-shaft replay and repeated weld boundaries |
 | `test_weld_dashboard.py` | Cached temperatures, signed torque/trip display, age rejection including the missing-feedback sentinel, bounded stage/run peaks, preparation clocks and distinct state/pause causes |
-| `test_weld_panel.py` | Worker ownership, ready hold across focus/heartbeat loss, active-motion cancellation, startup fault reset/R, queued-action rejection, reset failure/close, preview isolation, pause-cause journals, compact layouts with retained first-fault evidence, and stable viewer/plot geometry during live text/frame updates at narrow, desktop and 4K sizes |
+| `test_weld_panel.py` | Worker ownership, ready hold across focus/heartbeat loss, X E-stop and R reconnect/reset, cancellation and queued-action rejection, reset failure/close, preview isolation, retained first-fault evidence, and stable layouts during live text/frame updates |
 | `test_weld_preview.py` | Saved-start validation, nominal settling intervals, actual MuJoCo rendering and contact diagnostics; out-of-range measured-pose display without clamping or weakening target/command limits; planner exception serialization |
 | `test_weld_recording.py` | Bounded asynchronous JSONL, cached snapshots, overflow and disk errors; automatic report paths, retained interrupted runs and isolation of writers across relaunches |
 | `test_weld_search.py` | CMA-ES mobility semantics, objective constraints and stale-identity rejection |

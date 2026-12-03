@@ -132,7 +132,10 @@ ros2 run teleop keyboard_teleop --ros-args \
 Center the selected stick for at least 0.3 seconds of fresh samples before
 motion is accepted. Check `/cmd_vel` and simulated `/joint_states`: up/down,
 left/right, diagonals, center, and moving only the unused stick. Ctrl+C exits
-and attempts zero commands. Space/X applies only in keyboard mode.
+and attempts zero commands. Space and keyboard X/R apply only in keyboard
+mode; this basic single-stick radio adapter does not map safety switches.
+The [Pocket adapter](POCKET_ARM_CONTROL.md) has optional SA/SD safety mappings,
+which remain inactive while their saved fields are null.
 
 For the already commissioned unloaded hardware bench, use the driver commands
 in [differential bench testing](DIFFERENTIAL_DRIVE.md#three-motor-differential-bench-motor-4-absent)

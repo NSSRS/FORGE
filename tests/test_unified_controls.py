@@ -58,7 +58,7 @@ class UnifiedTests(unittest.TestCase):
         FakeNode.overrides = {}
         modules = {"rclpy": NS(ok=lambda: True), "rclpy.node": NS(Node=FakeNode),
                    "sensor_msgs.msg": NS(JointState=Message),
-                   "std_msgs.msg": NS(Float64MultiArray=Message),
+                   "std_msgs.msg": NS(Float64MultiArray=Message, Empty=Message),
                    "geometry_msgs.msg": NS(TwistStamped=Message)}
         modules['diagnostic_msgs.msg'] = NS(DiagnosticArray=Message,
                                            DiagnosticStatus=Message, KeyValue=Message)
@@ -91,7 +91,7 @@ class UnifiedTests(unittest.TestCase):
     def test_default_driver_handles_turning_and_expiry_in_one_node(self):
         module = self.load("motor_driver")
         driver = module.ForgeMotorDriver()
-        self.assertEqual(driver.subscriptions, ["/cmd_vel"])
+        self.assertEqual(driver.subscriptions, ["/cmd_vel", "/safety/estop", "/safety/reconnect"])
         driver._update()
         self.bus.velocity.assert_not_called()
         msg = Message()
@@ -136,7 +136,7 @@ class UnifiedTests(unittest.TestCase):
                               "motor_slots": [4, 3, 0, 1], "bench_omit_motor_id": 4}
         module = self.load("motor_driver")
         driver = module.ForgeMotorDriver()
-        self.assertEqual(driver.subscriptions, ["/cmd_vel"])
+        self.assertEqual(driver.subscriptions, ["/cmd_vel", "/safety/estop", "/safety/reconnect"])
         configs = self.bus_class.call_args.args[0]
         self.assertEqual([c.motor_id for c in configs], [3, 1, 2])
         self.assertEqual(self.bus_class.call_args.kwargs["motor_slots"], (3, 0, 1))
@@ -167,7 +167,7 @@ class UnifiedTests(unittest.TestCase):
     def test_direct_commissioning_uses_only_original_topic(self):
         FakeNode.overrides = {"command_mode": "direct_rpm", "motor_ids": [1, 2, 3]}
         driver = self.load("motor_driver").ForgeMotorDriver()
-        self.assertEqual(driver.subscriptions, ["/drive/motor_rpm_commands"])
+        self.assertEqual(driver.subscriptions, ["/drive/motor_rpm_commands", "/safety/estop", "/safety/reconnect"])
         msg = Message(); msg.data = [2.0, 2.0, 2.0]
         driver._receive_command(msg)
         driver._update()
@@ -186,7 +186,7 @@ class UnifiedTests(unittest.TestCase):
     def test_single_keyboard_selects_message_and_directions(self):
         module = self.load("keyboard_teleop")
         keyboard = module.KeyboardTeleop()
-        self.assertEqual(keyboard.publications, ["/cmd_vel"])
+        self.assertEqual(keyboard.publications, ["/safety/estop", "/safety/reconnect", "/cmd_vel"])
         keyboard.publish((0.02, 0.07))
         msg = keyboard._publisher.publish.call_args.args[0]
         self.assertEqual((msg.twist.linear.x, msg.twist.angular.z), (0.02, 0.07))
@@ -194,6 +194,17 @@ class UnifiedTests(unittest.TestCase):
         FakeNode.overrides = {"command_mode": "direct_rpm"}
         with self.assertRaisesRegex(ValueError, "chassis/WASD only"):
             module.KeyboardTeleop()
+
+    def test_keyboard_rejects_reconnect_published_before_stop(self):
+        keyboard = self.load("keyboard_teleop").KeyboardTeleop()
+        keyboard.emergency_stop(info={"source_timestamp": 200})
+        keyboard.reconnect(info={"source_timestamp": 100})
+        self.assertTrue(keyboard._estopped)
+        keyboard.publish((.02, .07))
+        msg = keyboard._publisher.publish.call_args.args[0]
+        self.assertEqual((msg.twist.linear.x, msg.twist.angular.z), (0., 0.))
+        keyboard.reconnect(info={"source_timestamp": 201})
+        self.assertFalse(keyboard._estopped)
 
     def test_radio_requires_calibration_and_monitor_has_no_publisher(self):
         FakeNode.overrides = {"input_source": "radio"}

@@ -26,6 +26,7 @@ STAGES = {
     "welding": ("Welding motion", "Pause / Hold stops the current run."),
     "paused": ("Paused", "Recalculate the path before restarting."),
     "complete": ("Pass complete", "Holding the endpoint. Recalculate for another run."),
+    "estopped": ("E-stop · latched", "Press R to reconnect; then select outputs and calculate a new path."),
     "fault": ("Fault · latched", "Inspect first-fault evidence; reset remains explicit."),
     "resetting": ("Resetting motor fault", "Wait for disabled, stationary verification."),
 }
@@ -40,7 +41,7 @@ def controller_presentation(controller, now):
     prep = None
     if run is not None and recovery["state"] != "ready":
         end = ready["time_s"] if ready and ready["time_s"] >= run else now
-        stop = next((e for e in c.events if e["event"] in ("pause", "fault") and e["time_s"] >= run), None)
+        stop = next((e for e in c.events if e["event"] in ("pause", "fault", "emergency_stop") and e["time_s"] >= run), None)
         if stop:
             end = min(end, stop["time_s"])
         prep = max(0, end - run)
@@ -82,7 +83,7 @@ def state_summary(value):
     if value.get("pending"):
         title, action = "Checking path", "Calculation in progress; motion starts only on request."
         severity = "planning"
-    elif state == "fault":
+    elif state in ("fault", "estopped"):
         severity = "fault"
     elif value.get("message", "").startswith("Blocked:"):
         title, action, severity = "Action blocked", value["message"], "blocked"

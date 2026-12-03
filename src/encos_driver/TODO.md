@@ -1,7 +1,9 @@
 # ENCOS chassis base: cross-layer arm/motor TODOs
 
+- [**SAFETY-01**](../../docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration): obtain and test the ENCOS torque-disable protocol; output shutdown is already implemented.
+
 Start with [cross-layer registry](../../docs/ARM_LAYER_TODOS.md) and
-[base API contract](../../docs/ARM_BASE_LAYER.md). Relevant stable IDs: **PROTECT-01**.
+[base API contract](../../docs/ARM_BASE_LAYER.md). Relevant stable IDs: **SAFETY-01, PROTECT-01**.
 
 The additive cached snapshot ABI and EtherCAT health counters are implemented.
 Host-loss/chassis testing and PROTECT-01 are deferred by the operator. Retain

@@ -4,8 +4,15 @@ Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 
-## Current status — November 26
+## Current status — December 3
 
+- **Software E-stop:** keyboard/dashboard **X** latches stop and **R** requests
+  recovery without resuming old commands. The arm requests torque disable,
+  chassis outputs shut down, welding motion cancels and the light is commanded
+  red. Pocket SA/SD mappings and the physical gun stop hook remain blank;
+  ENCOS torque-off and lamp wiring remain unverified. See the
+  [controls and limits](docs/EMERGENCY_STOP.md) and
+  [remaining integration work](docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration).
 - **Welding:** the operator selected **v7**, with exact sampled commands and
   bounded A1/A6 response compensation. Matched-cycle tip RMS is 2.168 mm and
   orientation peak 0.759 deg; startup still peaks at 1.095 deg. Further tuning
@@ -20,7 +27,8 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 - **Arm setup:** the gun-load firmware/ranges are deployed; routine runs need
   no setup or flash. Use the explicit matching profile. HOLD-01, PLAN-01 and
   BASE-04 are closed; do not reopen their historical incidents.
-- **ROS integration:** ROS-02 is deferred until another day by operator request.
+- **ROS integration:** the broader ROS-02 production lifecycle remains deferred;
+  the Dec 3 software E-stop work is tracked separately under SAFETY-01.
 - **Atomic arm commands:** BASE-06 is complete on firmware `cd93f9b3 / 0x7FFFF8F`.
   Supported six-joint group holding, configuration readback and final
   disable/mode restoration passed Nov 26; see the [deployment record](docs/measurements/arm-base06-deployment-2026-11-26.json).
@@ -240,6 +248,7 @@ the combined motor launch retains its existing transport settings.
 | [Python control](docs/PYTHON_CONTROL.md) | Installation, API, command deadlines, and driver limitations |
 | [IMU setup](docs/IMU_SETUP.md) | Native serial, standalone/ROS readers, topics, units, calibration and fusion status |
 | [ROS 2 commissioning](docs/ROS2_MOTOR_CONTROL_STATUS.md) | Topics, keyboard behavior, build/run, and DDS setup |
+| [E-stop and reconnect](docs/EMERGENCY_STOP.md) | X/R, pending Pocket safety mapping, motor/gun/light interfaces and delivery limits |
 | [Radio control](docs/RADIO_CONTROL.md) | ESP32 serial input, single-stick calibration, and proportional WASD control |
 | [Differential chassis control](docs/DIFFERENTIAL_DRIVE.md) | Simulation geometry, four-wheel mapping, chassis launch and WASD control |
 | [Bench procedure and record](docs/ENCOS_TEST_BENCH.md) | Wiring, acceptance checks, dated measurements and outcomes |

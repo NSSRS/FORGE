@@ -1,5 +1,7 @@
 # Python motor APIs: open work
 
+- [**SAFETY-01**](../../docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration): integrate a verified ENCOS torque-disable contract through the existing owner.
+
 Use the [consolidated registry](../../docs/ARM_LAYER_TODOS.md) for status and
 [base contract](../../docs/ARM_BASE_LAYER.md) for API details.
 

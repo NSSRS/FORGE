@@ -75,5 +75,9 @@
     ],
     "speed_deg_s": 5,
     "window_deg": null
+  },
+  "safety": {
+    "estop": null,
+    "reconnect": null
   }
 }

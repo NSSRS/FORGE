@@ -79,6 +79,8 @@ with patch('teleop.pocket_teleop.arm_factory', return_value=fail):
             probe.create_subscription(String,'/arm/teleop_status',lambda msg:statuses.append(msg.data),10)
             probe.create_subscription(String,'/pocket/telemetry',lambda msg:dashboards.append(json.loads(msg.data)),10)
             stop_publisher=probe.create_publisher(Empty,'/pocket/stop',1)
+            estop_publisher=probe.create_publisher(Empty,'/safety/estop',10)
+            reconnect_publisher=probe.create_publisher(Empty,'/safety/reconnect',10)
             with tempfile.TemporaryDirectory() as directory:
                 mapping=Path(directory)/'mapping.json'
                 mapping_data=config()
@@ -156,6 +158,21 @@ with patch('teleop.pocket_teleop.arm_factory', return_value=fail):
                     self.assertTrue(any('A5: CW' in s for s in statuses))
                     self.assertTrue(any(row['joint']==2 and row['position_rad']>0
                                         for d in dashboards for row in d['arm'].get('rows',[])))
+                    # The global E-stop must latch even while radio keeps sending
+                    # motion, command the red lamp, and recover with no old intent.
+                    estop_publisher.publish(Empty())
+                    light_frames.clear()
+                    spin(.35,dict(sb=992,sc=992,se=1811,x=174,forward=1811))
+                    self.assertEqual(commands[-1].twist.linear.x,0.)
+                    self.assertFalse(dashboards[-1]['arm']['moving'])
+                    self.assertTrue(dashboards[-1]['arm']['estopped'])
+                    self.assertIn(bytes.fromhex('A5 52 AD'),light_frames)
+                    reconnect_publisher.publish(Empty())
+                    spin(.35,dict(sb=992,sc=992,se=1811,x=174,forward=1811))
+                    self.assertFalse(dashboards[-1]['arm']['estopped'])
+                    self.assertFalse(dashboards[-1]['arm']['moving'])
+                    self.assertEqual(commands[-1].twist.linear.x,0.)
+                    self.assertIsNone(dashboards[-1]['selected'])
                     stop_publisher.publish(Empty())
                     spin(.25,dict(sb=992,sc=992,se=1811,x=174))
                     self.assertIsNone(dashboards[-1]['selected'])

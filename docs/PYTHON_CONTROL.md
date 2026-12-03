@@ -103,6 +103,8 @@ unrelated masters do not honor that lock.
 | `check()` | Raise `MotorError` on a latched session fault |
 | `stop()` | Request zero velocity on active motors |
 | `close()` | Best-effort immediate zero speed for 500 ms, then empty PDOs and release |
+| `emergency_stop()` | Latch commands off, run the same zero-speed/output-shutdown path, retain historical faulted telemetry |
+| `reconnect()` | Explicitly reopen after E-stop and require fresh position feedback; query-only until a new command |
 
 `snapshot()` is available in native and simulated backends. The native path
 requires the additive `encos_driver_snapshot` ABI; rebuild an older library to
@@ -117,6 +119,18 @@ host-side slew is not exposed as a tuning parameter. The API does not change the
 motor's firmware acceleration configuration or generate synchronized wheel
 trajectories. Setters are serialized but are not an atomic multi-motor batch.
 CAN transmission is sequential too.
+
+E-stop is latched in the ROS driver through `/safety/estop` (`std_msgs/Empty`).
+`/safety/reconnect` requests explicit query-only recovery. It discards the old
+command lease and rejects chassis messages stamped before recovery completes.
+Neutral input heartbeats remain query-only until a fresh nonzero motion command.
+Unstamped direct-RPM commissioning requires an explicit session restart instead.
+Neither path proves ENCOS torque is disabled: the available driver implements
+zero-speed servo commands and output shutdown, without a verified motor-disable
+packet or hardware power/enable interlock. Reconnect never replays a target.
+Failed cleanup or readiness leaves command inhibition latched. A normal `close()`
+remains final. Telemetry retained after E-stop is historical and faulted, never
+reported as a new measurement.
 
 Configured position bounds are enforced for Mode 1 position control. Mode 2
 velocity control treats output rotation as continuous and does not fault solely

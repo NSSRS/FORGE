@@ -54,29 +54,37 @@ def main(argv=None):
     parser.add_argument('--port', required=True)
     parser.add_argument('--template', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--safety-only', action='store_true', help='measure SA E-stop and SD reconnect; no motor access')
     args = parser.parse_args(argv)
     from serial import Serial
     config = json.loads(args.template.read_text())
     print('Controller calibration only. Stop other radio readers. No motor devices are opened.')
     print('Left vertical must self-center for release-to-zero chassis control. Confirm its spring return first.')
     with Serial(args.port, 115200, timeout=.2, exclusive=True) as stream:
-        for name, label, positive, negative in (
+        for name, label, positive, negative in (() if args.safety_only else (
                 ('chassis_forward','LEFT vertical','up','down'),
                 ('chassis_turn','LEFT horizontal','left','right'),
                 ('arm_cw_horizontal','RIGHT horizontal','left (CW)','right (CCW)'),
-                ('arm_cw_vertical','RIGHT vertical','up (CW)','down (CCW)')):
+                ('arm_cw_vertical','RIGHT vertical','up (CW)','down (CCW)'))):
             center = capture(stream, f'Center both sticks for {label}')
             pos = capture(stream, f'Move only {label} fully {positive}')
             neg = capture(stream, f'Move only {label} fully {negative}')
             config['axes'][name] = axis_from_samples(center,pos,neg)
             print(name, config['axes'][name])
         input('Center both sticks and leave them centered. Press Enter: ')
-        for name in ('sb','sc','se'):
+        for name in (() if args.safety_only else ('sb','sc','se')):
             positions = ('released','held') if name == 'se' else ('top','middle','bottom')
             samples = [capture(stream,f'Set only {name.upper()} to {position}') for position in positions]
             config['switches'][name] = switch_from_samples(samples)
             print(name.upper(), config['switches'][name])
-    PocketMapping(config)
+        if args.safety_only:
+            config['safety'] = {}
+            for name, label in (('estop', 'SA'), ('reconnect', 'SD')):
+                samples = [capture(stream, f'Set only {label} to {position}')
+                           for position in ('released', 'active')]
+                config['safety'][name] = switch_from_samples(samples)
+    from .pocket_safety import PocketSafety
+    PocketSafety(PocketMapping(config), config)
     config['note'] = 'Radio channels measured by calibrate_pocket.py. CW signs are separate physical motor observations, viewed facing the output shaft.'
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = args.output.with_suffix(args.output.suffix+'.tmp')

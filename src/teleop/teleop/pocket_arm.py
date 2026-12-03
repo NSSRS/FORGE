@@ -2,6 +2,7 @@
 import threading
 import time
 import traceback
+from pathlib import Path
 from motors.arm_position import MotionCancelled
 from .pocket_input import ArmIntent
 from .pocket_display import position_snapshot
@@ -23,10 +24,11 @@ class IntentMailbox:
 
 class ArmJogRunner:
     """Single-owner tick; even a slow enable must recheck the latest input."""
-    def __init__(self, port, mailbox, mapping, *, clock=time.monotonic):
+    def __init__(self, port, mailbox, mapping, *, clock=time.monotonic, inhibited=lambda: False):
         self.port, self.mailbox, self.mapping, self.clock = port, mailbox, mapping, clock
         self.active = None
         self.finished = None
+        self.inhibited = inhibited
         # ArmPositionPort invokes this inside enable and before every target.
         self.port.motion_allowed = self.allowed
 
@@ -36,7 +38,7 @@ class ArmJogRunner:
 
     def allowed(self):
         intent = self.mailbox.get()
-        return (self.active == self.token(intent) and intent.direction != 0
+        return (not self.inhibited() and self.active == self.token(intent) and intent.direction != 0
                 and intent.joint in self.port.available_joints and self.clock() < intent.deadline)
 
     def tick(self):
@@ -83,12 +85,30 @@ class ArmWorker:
         self.mailbox = IntentMailbox()
         self.ready = threading.Event()
         self.shutdown = threading.Event()
+        self.estopped = threading.Event()
+        self.reconnect_requested = threading.Event()
+        self.safety_lock = threading.Lock()
+        self.stop_generation = 0
+        self.recovery_error = None
         self.error = None
         self.report = {}
         self.display_lock = threading.Lock()
         self.display = {}
         self.factory, self.mapping = factory, mapping
         self.thread = threading.Thread(target=self.run, name='pocket-arm-owner', daemon=True)
+
+    def request_estop(self):
+        with self.safety_lock:
+            self.stop_generation += 1
+            self.estopped.set()
+            self.reconnect_requested.clear()
+        self.mailbox.put(ArmIntent(0, None, 0, 0.))
+
+    def request_reconnect(self):
+        with self.safety_lock:
+            if self.estopped.is_set():
+                self.recovery_error = None
+                self.reconnect_requested.set()
 
     def start(self):
         self.thread.start()
@@ -98,10 +118,31 @@ class ArmWorker:
         failure_traceback = None
         try:
             port = self.factory()
-            runner = ArmJogRunner(port, self.mailbox, self.mapping)
+            runner = ArmJogRunner(port, self.mailbox, self.mapping, inhibited=self.estopped.is_set)
+            stopped_applied = False
             self.ready.set()
             while not self.shutdown.is_set():
-                runner.tick()
+                if self.estopped.is_set():
+                    if not stopped_applied:
+                        port.stop()
+                        runner.active = runner.finished = None
+                        stopped_applied = True
+                    with self.safety_lock:
+                        generation = self.stop_generation if self.reconnect_requested.is_set() else None
+                        self.reconnect_requested.clear()
+                    if generation is not None:
+                        try:
+                            port.recover(Path('build/arm_tests') / f'pocket-reconnect-{time.time_ns()}.json')
+                        except Exception as exc:
+                            self.recovery_error = str(exc)
+                        else:
+                            self.recovery_error = None
+                            with self.safety_lock:
+                                if generation == self.stop_generation:
+                                    self.estopped.clear()
+                                    stopped_applied = False
+                else:
+                    runner.tick()
                 snapshot = position_snapshot(port, time.monotonic())
                 with self.display_lock:
                     self.display = snapshot
@@ -132,7 +173,8 @@ class ArmWorker:
         with self.display_lock:
             snapshot = dict(self.display)
         at = snapshot.pop('at', None)
-        snapshot.update(ready=self.ready.is_set(), error=self.error,
+        snapshot.update(ready=self.ready.is_set(), error=self.error or self.recovery_error,
+                        estopped=self.estopped.is_set(),
                         sample_age_ms=max(0.,(now-at)*1000) if at is not None else None)
         return snapshot
 

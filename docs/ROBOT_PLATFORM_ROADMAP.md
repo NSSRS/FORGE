@@ -253,7 +253,13 @@ inside tolerances for a configured settling time.
 
 ## Stop and ESTOP architecture
 
-The platform needs three distinct stop paths:
+This section describes the planned independent safety hardware/supervisor.
+The current [software stop implementation](EMERGENCY_STOP.md) uses
+`/safety/estop` and `/safety/reconnect`; it does not implement the safety-output
+hardware, physical circuit or complete supervisor proposed below. Remaining
+software interface work is tracked under [SAFETY-01](ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration).
+
+The platform design distinguishes three stop paths:
 
 | Stop type | Trigger | Intended action |
 |---|---|---|
@@ -263,7 +269,7 @@ The platform needs three distinct stop paths:
 
 ### Software ESTOP request
 
-Provide a latched `/safety/estop_request` path with higher priority than all motion
+The proposed supervisor needs a latched stop-request path with higher priority than all motion
 commands. The safety supervisor sends this request to a hardware safety interface,
 which de-energizes a safety relay/contactor or asserts a drive-level Safe Torque Off
 input. The implementation should use de-energize-to-trip logic so broken wiring,

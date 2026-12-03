@@ -70,7 +70,9 @@ For separate driver and teleop terminals, use the commands in
 Radio input replaces the keyboard process; never run both publishers together.
 The launcher still selects keyboard input by default.
 
-W/S request forward/reverse; A/D request left/right pivots. Space/X requests zero;
+W/S request forward/reverse; A/D request left/right pivots. Space requests zero;
+X requests the shared latched E-stop and R requests disarmed recovery. See
+[E-stop and reconnect](EMERGENCY_STOP.md) for motor and delivery limits.
 Q/Escape requests zero and exits. Terminal input has no key-release event, so a
 second matching key event starts motion and key-repeat renews it. Release stops
 the request after 0.15 s. Radio input instead uses continuously proportional

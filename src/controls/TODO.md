@@ -1,5 +1,7 @@
 # Controls open work
 
+- [**SAFETY-01**](../../docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration): complete shared stop integration; the blank physical gun hook belongs to WELDER-01.
+
 Status and acceptance scope live in the [consolidated registry](../../docs/ARM_LAYER_TODOS.md).
 Implementation and reproduction live in [WELD_MOTION.md](../../docs/WELD_MOTION.md).
 

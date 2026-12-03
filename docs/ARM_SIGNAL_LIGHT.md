@@ -1,19 +1,22 @@
 # FORGE arm signal light
 
-The MC02 connects to the NUC over its existing USB connection. The ROS arm
-owner publishes its cached state on `/arm/signal_light`. The NUC sends the
+The MC02 connects to the NUC over its existing USB connection. Its active arm
+owner publishes status on `/arm/signal_light`. The NUC sends the
 light state over the ESP32's USB connection, which also powers the board.
 Lamp wiring is pending identification of the lamp's power and control
 terminals. The Arduino code reserves the three light pins by default.
 
 | Planned light state | Meaning |
 | --- | --- |
-| Steady red | Arm fault, lost or stale status, or no valid USB light frame for 300 ms. Red takes priority. |
+| Steady red | Latched E-stop, recovery/fault lockout, lost or stale status, or no valid USB light frame for 300 ms. |
 | Flashing yellow | Arm motion at 1 Hz. The ROS MIT driver also indicates a commanded move and a pending stop. |
-| Steady green | The MC02 reports healthy idle, including a stationary fixed-position hold within the movement thresholds. |
+| Steady green | The active owner reports healthy idle, including a stationary hold; simulation reports simulated state. |
 
 The light takes status from the ROS MIT arm driver or the Pocket ROS node.
-The standalone keyboard and weld applications use separate arm owners.
+The standalone keyboard and weld applications retain separate arm owners and
+now publish through the shared ROS safety link. X requests red and latches
+E-stop; R requests recovery without restarting motion. See
+[software E-stop and reconnect](EMERGENCY_STOP.md) for setup and limitations.
 
 ## Wiring
 
@@ -85,19 +88,25 @@ Pocket publishes its arm state and sends the light frames through its existing
 ESP32 serial owner. Use the normal hardware flags for a physical run. A
 simulation launch displays simulated arm state when the light is enabled.
 
-When using the ROS MIT `arm_driver`, start the USB light bridge in the same
-ROS domain. Use this bridge when the ESP32 USB port is free, such as with
-the standalone light sketch.
+When using the ROS MIT `arm_driver`, standalone keyboard or weld panel, start
+the USB light bridge in the same sourced ROS environment and `ROS_DOMAIN_ID`.
+Use this bridge only when the ESP32 USB port is free, such as with the standalone
+light sketch. Do not start it beside Pocket's existing serial owner.
 
 ```bash
 ros2 run teleop arm_signal_light --ros-args -p serial_port:=/dev/serial/by-path/YOUR_ESP32
 ```
 
 The bridge subscribes to `/arm/signal_light` (`std_msgs/msg/String` with data
-`R`, `Y`, or `G`). It sends red after 250 ms without a fresh ROS update.
-When output mode is enabled, the ESP32 selects red after 300 ms without a
-valid USB frame. At 115200 baud the binary frame is
-`A5 <ASCII color> <bitwise complement of color>`.
+`R`, `Y`, or `G`) and the live `/safety/estop` and `/safety/reconnect` events.
+E-stop immediately sends red and overrides subsequent normal status. Reconnect
+clears the bridge's event latch and waits for fresh owner status; it is not
+confirmation that motor recovery succeeded. Owner lockout status requests red;
+the bridge also sends red after 250 ms without fresh ROS status, including while
+a recovery operation is not publishing updates. When output mode is enabled,
+the ESP32 selects red after 300 ms without a valid USB frame. At 115200 baud the binary frame is
+`A5 <ASCII color> <bitwise complement of color>`. The indicator reports software
+state, not independent motor standstill or torque-disable feedback.
 
 With drives disabled and the ROS arm publishers off, test the USB bridge
 with a temporary status publisher in a test ROS domain.
@@ -109,3 +118,6 @@ ros2 topic pub -r 20 /arm/signal_light std_msgs/msg/String '{data: Y}'
 The bridge can be tested with the lamp disconnected. After verifying and
 enabling the lamp outputs, expect flashing yellow while the publisher runs
 and steady red after it stops. Check green by sending `G`.
+
+Physical wiring and output verification remain under
+[SIGNAL-01](ARM_LAYER_TODOS.md#signal-01--arm-signal-light-wiring-and-testing).

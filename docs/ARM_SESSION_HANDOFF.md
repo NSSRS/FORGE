@@ -1,15 +1,25 @@
 # Arm and chassis session handoff
 
-Updated 2026-11-26 on `nathan`. This file describes the current baseline;
+Updated 2026-12-03 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Current status and next session
 
-The operator deferred ROS-02 integration on Nov 26 until another day. No next
-physical motor test is selected. Preserve the existing ROS implementation; the
-integration resumes only when explicitly selected.
+The operator selected software E-stop/reconnect work on Dec 3. **X** now
+requests a shared latched stop and red indication; **R** requests recovery with
+outputs disarmed and old motion/weld plans discarded. Existing motor owners
+handle disable/shutdown without a second bus/radio connection. Offline fake
+motors, Qt, ROS and virtual-serial checks cover the implementation; no hardware
+was operated for this change. See [controls and boundaries](EMERGENCY_STOP.md).
+
+Pocket SA/SD channel fields and the physical gun stop hook stay blank by
+operator request. ENCOS torque-disable and physical lamp wiring/output still
+need their documented interfaces. Open work is **SAFETY-01 / WELDER-01 /
+SIGNAL-01** in the [registry](ARM_LAYER_TODOS.md). The broader ROS-02 production
+lifecycle remains deferred from Nov 26, and no next physical motor test is
+selected. The following motor/calibration evidence retains its original scope.
 
 BASE-06 firmware **cd93f9b3 / 0x7FFFF8F** was programmed and verified by the
 operator on Nov 26, replacing **f78f6b0d / 0x1FFFF8F**. The image is preserved
@@ -58,6 +68,7 @@ USB identity/cached state and the invalid readback request described above.
 
 | Subsystem | Current entry point | Status |
 | --- | --- | --- |
+| Software stop and reconnect | [E-stop guide](EMERGENCY_STOP.md) | X/R implemented offline; SA/SD, gun, ENCOS torque-off and physical lamp boundaries remain open |
 | Arm welding | [V7 operator command](ARM_RIG_TEST.md#weld-motion-accuracy-test) | ACCURACY-01 measurement/review complete Nov 26; further tuning remains deferred under SPEED-01. V7 remains selected |
 | Four ENCOS motors | `bash scripts/run_motor_test.sh --four-motors` | IDs 1/2 CAN1, 3/4 CAN2; slots 0/1/3/4; 5 RPM, 2 A trial limits |
 | Combined sensors/Pocket | [Full-system guide](FULL_SYSTEM_TEST.md) | Deferred by operator on Nov 26; chassis not assembled. When resumed, explicitly select `chassis_four_motor_bench.yaml` for four |

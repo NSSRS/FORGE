@@ -18,6 +18,28 @@ class NativeTests(unittest.TestCase):
         self.addCleanup(self.bus.close)
         self.bus.wait_ready()
 
+    def test_estop_clears_outputs_and_reconnect_never_replays_commands(self):
+        self.bus.velocity(1, 2)
+        time.sleep(.05)
+        self.bus.emergency_stop()
+        self.assertGreater(self.fake.fake_zeros(), 0)
+        self.assertGreaterEqual(self.fake.fake_clears(), 5)
+        controls = self.fake.fake_controls()
+        time.sleep(.02)
+        self.assertEqual(self.fake.fake_controls(), controls)
+        self.assertTrue(self.bus.snapshot()['output_shutdown'])
+        with self.assertRaisesRegex(MotorError, 'E-stop'):
+            self.bus.velocity(1, 1)
+        self.bus.reconnect()
+        self.assertEqual(self.fake.fake_controls(), 0)
+        self.assertFalse(self.bus._active)
+        self.assertIsNone(self.bus.state(1).velocity_rpm)
+        time.sleep(.05)
+        self.assertEqual(self.fake.fake_controls(), 0)
+        self.bus.velocity(1, -1)
+        time.sleep(.05)
+        self.assertGreater(self.fake.fake_controls(), 0)
+
     def test_query_only_and_exclusive_owner(self):
         self.assertEqual(self.fake.fake_controls(), 0)
         self.assertIsNone(self.bus.state(1).current_a)

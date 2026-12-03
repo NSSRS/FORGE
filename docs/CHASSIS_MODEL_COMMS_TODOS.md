@@ -1,6 +1,6 @@
 # Chassis model and motor communication: open work
 
-Updated 2026-11-26. Chassis testing is deferred by the operator until assembly.
+Updated 2026-12-03. Chassis testing remains deferred by the operator until assembly.
 Four-motor identification, signed motion/stops, wheel mapping and isolated reply
 loss/recovery are already recorded in the [handoff](ARM_SESSION_HANDOFF.md).
 Do not repeat commissioning for routine use.
@@ -17,6 +17,11 @@ is also deferred. When resumed, use the explicit four-motor profile and its
 secured unloaded 5 RPM / 2 A limits; no new ID assignment is needed.
 
 ## Deferred and shared work
+
+- [**SAFETY-01**](ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration)
+  owns the missing ENCOS torque-disable contract and shared software stop
+  integration. Output shutdown and query-only reconnect are implemented;
+  neither establishes physical torque-off or reopens COMMS-02 testing.
 
 - **COMMS-02:** host/link-loss stopping and restart behavior remain deferred by
   operator request on Nov 26. USB-debug/CAN-logger investigation is removed from

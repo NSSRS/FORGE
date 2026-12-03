@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import sys
 import time
+import threading
 from motors.arm_position import (ArmPositionPort, MotionCancelled, SimulatedPositionPort,
                                  SUPPORTED_JOG_DEG_S, TRIAL_JOG_DEG_S, HOLD_JOG_DEG_S)
 from motors.arm_group_hold import ArmGroupHoldPort, SimulatedGroupHoldPort
@@ -27,12 +28,24 @@ class ArmJogKeys:
         self.group_hold=bool(getattr(port,'group_hold',False))
         self.port=port;self.held=set();self.down=set();self.quit=False
         self.recovering=False;self.recovery_report_path=recovery_report_path
+        self.estopped=False;self.stop_generation=0;self.recovery_generation=0
         self.failed=bool(getattr(port,'recovery_required',False))
         self.message=(f"FAULT: {port.report.get('error','Recovery required')}. Check the cause, then press R."
                       if self.failed else 'Press H to hold all connected joints, then select a joint and press E.'
                       if self.group_hold else 'Select A1–A6, press E once, then hold an arrow.')
         self.last_tick=time.monotonic()
+    def emergency_stop(self):
+        self.stop_generation += 1
+        self.estopped = self.failed = True
+        self.held.clear()
+        # Recovery owns the transport and never enables it. A new stop must
+        # survive its completion rather than concurrently using the serial port.
+        if not self.recovering:
+            self.port.stop()
+        self.message = 'E-STOP latched; torque disable requested. R reconnects, then fresh E + arrow.'
+
     def stop(self):
+        if self.estopped:return
         self.held.clear()
         if self.position_hold:self.port.pause()
         else:self.port.stop()
@@ -87,11 +100,12 @@ class ArmJogKeys:
         if repeat:return
         motion_key = self.is_motion_key(key)
         if motion_key:self.down.add(key)
+        if key=='x':self.emergency_stop();return
         if self.recovering:return
         if key=='r':self.recover();return
         if key=='q':self.disable();self.quit=True;return
         if key=='d' and self.position_hold:self.disable();return
-        if key in ('stop',' ','x'):self.stop();return
+        if key in ('stop',' '):self.stop();return
         if self.failed:return
         if self.capture and key=='c':
             self._capture_bounds();return
@@ -171,12 +185,16 @@ class ArmJogKeys:
             self.message='Release all arrows before recovery.'
             return False
         self.held.clear();self.failed=True;self.recovering=True
+        self.recovery_generation=self.stop_generation
         if self.teach:self.teach.reset_session()
         if self.capture:self.capture.history.clear()
         self.message='Recovering; verifying disabled motors. Motion stays disarmed.'
         return True
     def finish_recovery(self,error=None):
+        if self.recovery_generation != self.stop_generation:
+            error = error or 'A new E-stop interrupted recovery'
         self.recovering=False;self.failed=error is not None
+        if error is None:self.estopped=False
         self.last_tick=time.monotonic()
         self.message=(f'Recovery failed: {error}. Address the cause, then press R again.' if error else
                       'Recovered and disarmed. Release arrows, press E, then a fresh arrow to move.')
@@ -214,8 +232,9 @@ class ArmJogKeys:
 
 
 def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,capture=None,
-                keys_factory=ArmJogKeys,panel_factory=None,table_factory=None):
-    from PyQt5 import QtCore,QtWidgets
+                keys_factory=ArmJogKeys,panel_factory=None,table_factory=None, safety_link=None, safety_events=None):
+    from PyQt5 import QtCore,QtWidgets,QtGui
+    safety_events = safety_events or {'estop': threading.Event(), 'reconnect': threading.Event()}
     from .arm_widgets import JointPositionTable
     from .arm_telemetry_widgets import TelemetryPanel, position_telemetry
     class RecoveryThread(QtCore.QThread):
@@ -229,6 +248,7 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
         def __init__(self):
             super().__init__();self.keys=keys_factory(port,speed_deg_s,recovery_report_path=recovery_report_path,teach=teach,capture=capture);self.next_display=0
             self.recovery_thread=None;self.close_after_recovery=False
+            self.local_reconnect_requested=False
             self.starting=False;self.cancel_start=False;self.close_after_start=False
             self.last_telemetry=[];self.telemetry_at=time.monotonic();self.telemetry_run=0;self.was_active=False
             self.setWindowTitle('FORGE • Arm joint jog • '+mode);self.resize(960,720)
@@ -236,7 +256,7 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
             self.title=QtWidgets.QLabel();layout.addWidget(self.title)
             self.title.setStyleSheet('font-size: 17px; font-weight: 600; padding: 8px; background: #eaf0fd; color: #294e91')
             shortcuts=QtWidgets.QLabel('1–6 select   •   E arm   •   Hold ↑/→ positive, ↓/← negative   •   '+
-                ('Space pause/hold   •   D disable   •   R recover' if self.keys.position_hold else 'Space stop   •   R recover'))
+                ('Space pause/hold   •   D disable   •   R recover' if self.keys.position_hold else 'Space stop   •   R reconnect') + '   •   X E-STOP')
             shortcuts.setWordWrap(True);layout.addWidget(shortcuts);self.shortcuts=shortcuts
             if capture:
                 from .arm_recording import CapturePanel
@@ -266,9 +286,9 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
                 buttons.addWidget(b)
             arm=QtWidgets.QPushButton('Arm selected (E)');arm.setFocusPolicy(QtCore.Qt.NoFocus)
             arm.clicked.connect(lambda:self.invoke(lambda:self.keys.press('e')));buttons.addWidget(arm);self.arm_button=arm
-            self.recover_button=QtWidgets.QPushButton('Recover fault (R)')
+            self.recover_button=QtWidgets.QPushButton('Reconnect / recover (R)')
             self.recover_button.setFocusPolicy(QtCore.Qt.NoFocus)
-            self.recover_button.clicked.connect(self.start_recovery);buttons.addWidget(self.recover_button)
+            self.recover_button.clicked.connect(self.request_reconnect);buttons.addWidget(self.recover_button)
             self.table=table_factory() if table_factory else JointPositionTable()
             table_font=self.table.font();table_font.setPointSize(10);self.table.setFont(table_font)
             self.table.verticalHeader().setMinimumSectionSize(20)
@@ -288,6 +308,12 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
                 self.hold_all_button.setFocusPolicy(QtCore.Qt.NoFocus)
                 self.hold_all_button.clicked.connect(lambda:self.invoke(lambda:self.start_motion('h')))
                 layout.addWidget(self.hold_all_button)
+            estop=QtWidgets.QPushButton('E-STOP (X) — disable all motors')
+            estop.setFocusPolicy(QtCore.Qt.NoFocus)
+            estop.clicked.connect(self.request_estop);layout.addWidget(estop)
+            self.estop_shortcut=QtWidgets.QShortcut(QtGui.QKeySequence('X'), self)
+            self.estop_shortcut.setAutoRepeat(False)
+            self.estop_shortcut.activated.connect(self.request_estop)
             stop=QtWidgets.QPushButton('PAUSE / HOLD (Space)' if self.keys.position_hold else 'STOP / DISARM (Space)');stop.setFocusPolicy(QtCore.Qt.NoFocus)
             stop.clicked.connect(lambda:self.invoke(self.keys.stop));layout.addWidget(stop)
             if self.keys.position_hold:
@@ -320,11 +346,47 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
             except Exception as exc:self.keys.fail(exc)
             if self.keys.quit:
                 self.keys.quit=False;self.close()
+        def request_estop(self):
+            safety_events['estop'].set()
+            self.cancel_start=True
+            if safety_link:safety_link.estop()
+            if not self.starting:self.consume_safety()
+
+        def request_reconnect(self):
+            self.local_reconnect_requested=True
+            if safety_link:
+                try:safety_link.reconnect()
+                except Exception as exc:
+                    self.local_reconnect_requested=False
+                    self.keys.message = 'Reconnect refused: '+str(exc)
+                    return
+            else:safety_events['reconnect'].set()
+            self.consume_safety()
+
+        def consume_safety(self):
+            if safety_events['estop'].is_set():
+                self.cancel_start=True
+                if self.starting:return
+                safety_events['estop'].clear();safety_events['reconnect'].clear()
+                self.local_reconnect_requested=False
+                try:self.keys.emergency_stop()
+                except Exception as exc:self.keys.fail(exc)
+            elif safety_events['reconnect'].is_set():
+                safety_events['reconnect'].clear()
+                requested=self.local_reconnect_requested
+                self.local_reconnect_requested=False
+                if not self.keys.recovering and (requested or self.keys.estopped or self.keys.failed):self.start_recovery()
+
         def start_recovery(self):
             if self.starting:
                 self.cancel_start=True
                 return
-            if not self.keys.begin_recovery():return
+            if safety_link and safety_link.required and not safety_link.connected:
+                self.keys.message = 'Reconnect refused: safety link unavailable'
+                return
+            if not self.keys.begin_recovery():
+                if safety_link and (self.keys.estopped or self.keys.failed):safety_link.estop()
+                return
             # Recovery owns the port; show existing samples as stale until it ends.
             self.table.update_positions(port.cached_positions(),port.selected,stale=True)
             self.recover_button.setEnabled(False)
@@ -332,11 +394,18 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
             self.recovery_thread.finished.connect(self.finish_recovery)
             self.recovery_thread.start()
         def finish_recovery(self):
+            self.consume_safety()
             self.keys.finish_recovery(self.recovery_thread.error)
+            if self.keys.failed and safety_link:
+                safety_link.estop()
             self.recover_button.setEnabled(True);self.next_display=0
             if self.close_after_recovery:self.close()
         def update_state(self):
+            self.consume_safety()
             if self.starting:return
+            if safety_link:
+                safety_link.publish_light('R' if self.keys.failed or self.keys.recovering or self.keys.estopped
+                                          else 'Y' if port.moving else 'G')
             self.invoke(self.keys.tick)
             self.title.setText(f'{mode} — A{port.selected} — '+('RECOVERING' if self.keys.recovering else 'FAULT' if self.keys.failed else 'MOVING' if port.moving else
                 ('HOLDING — ARMED' if port.armed else 'HOLDING — MOTION DISARMED') if getattr(port,'holding',False) else 'ARMED' if port.armed else 'DISARMED'))
@@ -367,7 +436,7 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
             previous=getattr(port,'motion_allowed',None)
             def still_held():
                 QtWidgets.QApplication.processEvents()
-                return not self.cancel_start and (previous is None or previous())
+                return not self.cancel_start and not safety_events['estop'].is_set() and (previous is None or previous())
             self.starting=True;self.cancel_start=False
             port.motion_allowed=still_held
             try:
@@ -380,9 +449,10 @@ def make_window(port,mode,*,speed_deg_s=45,recovery_report_path=None,teach=None,
                 if self.close_after_start:QtCore.QTimer.singleShot(0,self.close)
         def keyPressEvent(self,event):
             key=self.key_name(event)
-            if self.starting:
+            if key=='x' and not event.isAutoRepeat():self.request_estop()
+            elif self.starting:
                 if not event.isAutoRepeat():self.cancel_start=True
-            elif key=='r' and not event.isAutoRepeat():self.start_recovery()
+            elif key=='r' and not event.isAutoRepeat():self.request_reconnect()
             elif self.keys.recovering:self.keys.press(key,event.isAutoRepeat())
             elif (self.keys.is_motion_key(key) or (key=='h' and self.keys.group_hold)) and not event.isAutoRepeat() and isinstance(port,ArmPositionPort):
                 self.invoke(lambda:self.start_motion(key))
@@ -474,7 +544,12 @@ def main(argv=None, *, recording=False):
     if args.execute and args.report is None:
         args.report=Path('build/arm_tests')/f'keyboard-{time.time_ns()}.json'
     port=None;window=None;capture=None;error=None;result=2
+    from motors.safety import SafetyLink
+    safety_events={'estop':threading.Event(),'reconnect':threading.Event()}
+    safety_link=SafetyLink(safety_events['estop'].set,safety_events['reconnect'].set,required=args.execute)
     try:
+        if not safety_link.start():
+            print('Offline simulation: cross-process E-stop/light bridge unavailable: '+str(safety_link.error), file=sys.stderr)
         plan, joints = read_arm_plan(args.plan)
         teach=None
         if args.capture_file:
@@ -500,7 +575,8 @@ def main(argv=None, *, recording=False):
                            available_joints=joints,**hold_options)
         window=make_window(port,'HARDWARE (SUPPORTED)' if args.execute and args.supported else
                            'HARDWARE (UNLOADED)' if args.execute else 'SIMULATION',speed_deg_s=args.speed_deg_s,
-                           recovery_report_path=args.report,teach=teach,capture=capture)
+                           recovery_report_path=args.report,teach=teach,capture=capture,
+                           safety_link=safety_link,safety_events=safety_events)
         if recording:window.setWindowTitle('FORGE • Position recorder')
         window.show();app.exec_();result=1 if window.keys.failed else 0
     except KeyboardInterrupt:error='Interrupted';result=130
@@ -521,5 +597,6 @@ def main(argv=None, *, recording=False):
             report=dict(port.report if port else {});report.update(error=error or report.get('error'),exit_code=result)
             args.report.parent.mkdir(parents=True,exist_ok=True)
             args.report.write_text(json.dumps(report,indent=2)+'\n')
+    safety_link.close()
     if error:print(error,file=sys.stderr)
     return result

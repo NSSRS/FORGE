@@ -68,6 +68,13 @@ class WeldPanelTests(unittest.TestCase):
             weld_app, "ProcessPoolExecutor", return_value=self.executor
         )
         self.patch.start()
+        self.safety_patch = patch.object(weld_app, "SafetyLink")
+        self.safety_class = self.safety_patch.start()
+        self.safety_class.return_value.start.return_value = True
+        self.safety_class.return_value.error = None
+        self.safety_class.return_value.reconnect.side_effect = (
+            lambda: self.safety_class.call_args.args[1]()
+        )
         self.geometry_patch = patch.object(weld_app, "WeldGeometry")
         self.geometry_patch.start()
         self.preview_patch = patch.object(weld_preview, "PreviewProcess", FakePreview)
@@ -101,6 +108,7 @@ class WeldPanelTests(unittest.TestCase):
         self.wait(lambda: not self.window.worker.isRunning())
         self.window.close()
         self.patch.stop()
+        self.safety_patch.stop()
         self.geometry_patch.stop()
         self.preview_patch.stop()
         self.evidence.cleanup()
@@ -112,6 +120,127 @@ class WeldPanelTests(unittest.TestCase):
         controller = self.window.worker.controller
         detail = controller.message if controller is not None else "Owner not ready"
         self.assertTrue(predicate(), f"{self.window.state_label.text()}: {detail}")
+
+    def test_estop_cancels_planning_and_requires_disarmed_reconnect(self):
+        c = self.window.worker.controller
+        self.set_foreground(True)
+        self.window.arm.click()
+        self.wait(lambda: c.arm_on)
+        self.window.buttons["calculate"].click()
+        self.wait(lambda: self.executor.future is not None)
+        old_future = self.executor.future
+        QtTest.QTest.keyClick(self.window, QtCore.Qt.Key_X)
+        self.wait(lambda: c.estopped)
+        self.assertIsNone(self.window.worker.pending)
+        old_future.set_result({"stale": True})
+        self.window.worker.send("select", True, True)
+        self.window.worker.send("initial")
+        QtTest.QTest.qWait(120)
+        self.assertIsNone(c.plan)
+        self.assertFalse(c.arm.enabled or c.arm_on or c.chassis_on)
+        self.assertEqual(c.signal_light, "R")
+        self.safety_class.return_value.estop.assert_called()
+        self.wait(lambda: self.window.buttons["reset"].isEnabled())
+        QtTest.QTest.keyClick(self.window, QtCore.Qt.Key_R)
+        self.wait(lambda: not c.estopped)
+        self.assertEqual(c.state, "idle")
+        self.assertFalse(c.arm.enabled or c.arm_on or c.chassis_on)
+        self.assertIsNone(c.plan)
+        self.safety_class.return_value.reconnect.assert_called()
+
+    def test_local_reconnect_waits_for_shared_link_delivery(self):
+        c = self.window.worker.controller
+        on_stop, on_reconnect = self.safety_class.call_args.args
+        on_stop()
+        self.wait(lambda: c.estopped)
+        self.safety_class.return_value.reconnect.side_effect = None
+        with patch.object(c.arm, "recover", wraps=c.arm.recover) as recover:
+            self.window.worker.send("reset")
+            QtTest.QTest.qWait(150)
+            recover.assert_not_called()
+            self.assertTrue(c.estopped)
+            on_reconnect()
+            self.wait(lambda: not c.estopped)
+            recover.assert_called_once()
+        self.assertFalse(c.arm_on or c.chassis_on or c.arm.enabled)
+
+    def test_estop_after_reset_dequeue_rejects_stale_reconnect(self):
+        c = self.window.worker.controller
+        worker = self.window.worker
+        on_stop, on_reconnect = self.safety_class.call_args.args
+        on_stop()
+        self.wait(lambda: c.estopped)
+        popped = threading.Event()
+        original = worker.commands.get_nowait
+
+        def interrupted_dequeue():
+            command = original()
+            if command[0] == "reset":
+                on_stop()
+                popped.set()
+            return command
+
+        with patch.object(worker.commands, "get_nowait", side_effect=interrupted_dequeue):
+            with patch.object(c.arm, "recover", wraps=c.arm.recover) as recover:
+                on_reconnect()
+                self.wait(popped.is_set)
+                QtTest.QTest.qWait(150)
+                recover.assert_not_called()
+        self.assertTrue(c.estopped)
+        self.assertTrue(worker.estop_gate.is_set())
+        self.assertEqual(c.signal_light, "R")
+        self.assertFalse(c.arm_on or c.chassis_on or c.arm.enabled)
+
+    def test_unrelated_reconnect_does_not_interrupt_healthy_hold(self):
+        c = self.ready_arm()
+        plan = c.plan
+        on_stop, on_reconnect = self.safety_class.call_args.args
+        on_reconnect()
+        QtTest.QTest.qWait(150)
+        self.assertEqual(c.state, "ready")
+        self.assertIs(c.plan, plan)
+        self.assertTrue(c.arm.enabled)
+
+    def test_unavailable_reconnect_link_keeps_estop_latched(self):
+        c = self.window.worker.controller
+        self.window.worker.send("estop")
+        self.wait(lambda: c.estopped)
+        self.safety_class.return_value.reconnect.side_effect = RuntimeError("link down")
+        self.window.worker.send("reset")
+        QtTest.QTest.qWait(150)
+        self.assertTrue(c.estopped)
+        self.assertTrue(self.window.worker.estop_gate.is_set())
+
+    def test_failed_reconnect_broadcasts_stop_to_recovered_peers(self):
+        c = self.window.worker.controller
+        on_stop, on_reconnect = self.safety_class.call_args.args
+        on_stop()
+        self.wait(lambda: c.estopped)
+        with patch.object(c.arm, "recover", side_effect=RuntimeError("not stationary")):
+            on_reconnect()
+            self.wait(lambda: self.safety_class.return_value.estop.called)
+        self.assertTrue(c.estopped)
+        self.assertFalse(c.arm.enabled or c.arm_on or c.chassis_on)
+        self.assertEqual(c.signal_light, "R")
+
+    def test_remote_estop_interrupts_hold_and_new_estop_wins_during_reset(self):
+        c = self.ready_arm()
+        on_stop, on_reconnect = self.safety_class.call_args.args
+        on_stop()
+        self.wait(lambda: c.estopped)
+        self.assertFalse(c.arm.enabled)
+        original = c.arm.recover
+        def interrupted(path):
+            original(path)
+            on_stop()
+        c.arm.recover = interrupted
+        on_reconnect()
+        self.wait(lambda: any(e["event"] == "reconnect_requested" for e in c.events))
+        QtTest.QTest.qWait(150)
+        self.assertTrue(c.estopped)
+        self.assertTrue(self.window.worker.estop_gate.is_set())
+        self.assertFalse(c.arm.enabled or c.arm_on or c.chassis_on)
+        self.assertEqual(c.signal_light, "R")
 
     def test_ready_display_uses_weld_goal_and_reports_hold_drift(self):
         value = dict(

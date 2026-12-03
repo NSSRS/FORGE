@@ -13,6 +13,7 @@ import threading
 import time
 
 from motors.arm_calibration import CalibrationMap, digest
+from motors.safety import SafetyLink
 from controls.controller.calibration import select_a1_encoder_branch, nearest_a1_recovery_branch
 from controls.controller.limits import MAX_PREPARATION_SPEED_DEG_S
 from controls.controller.tracking import TrackingSettings
@@ -81,6 +82,12 @@ def make_window(args, mapping, initial, settings, root):
             self.heartbeat = time.monotonic()
             self.heartbeat_expired = False
             self.resetting = threading.Event()
+            self.estop_gate = threading.Event()
+            self.estop_pending = threading.Event()
+            self.estop_generation = 0
+            self.safety_lock = threading.Lock()
+            self.safety = None
+            self.safety_available = False
             self.controller = None
             self.mapping, self.initial = mapping, list(initial)
             self.pending = None
@@ -96,9 +103,45 @@ def make_window(args, mapping, initial, settings, root):
                 max_workers=1, mp_context=multiprocessing.get_context("spawn")
             )
 
-        def send(self, action, *values):
+        def send(self, action, *values, remote=False):
+            if action == "estop":
+                # Set cancellation before any ROS work or queue operations.
+                # The motor owner alone performs stop/recovery transport calls.
+                with self.safety_lock:
+                    self.estop_generation += 1
+                    self.estop_gate.set()
+                    self.estop_pending.set()
+                self.cancel.set()
+                self.cancel_cause = "emergency_stop"
+                while True:
+                    try:
+                        self.commands.get_nowait()
+                    except queue.Empty:
+                        break
+                if not remote and self.safety is not None:
+                    self.safety.estop()
+                return
+            if action == "reset" and (self.controller is None or not (
+                self.controller.estopped or self.controller.fault
+            )):
+                return  # Another panel's R must not interrupt healthy welding.
+            if self.estop_gate.is_set() and action != "reset":
+                return
             if self.resetting.is_set():
                 return  # Recovery owns the transport; require fresh input afterward.
+            if action == "reset" and not remote and self.safety is not None:
+                try:
+                    self.safety.reconnect()
+                except RuntimeError:
+                    # The shared link records the reason for the status panel.
+                    # Keep local inhibition when remote reconnect cannot be sent.
+                    self.send("estop", remote=True)
+                # Connected links deliver this request once through ROS; the
+                # offline link invokes the same receive callback synchronously.
+                return
+            if action == "reset":
+                with self.safety_lock:
+                    values = (self.estop_generation,)
             if action in ("pause", "disable", "select", "reset"):
                 self.cancel_cause = {"select": "output_selection", "pause": "operator_input"}.get(action, action)
                 self.cancel.set()
@@ -132,6 +175,7 @@ def make_window(args, mapping, initial, settings, root):
                 self.foreground.is_set()
                 and not self.focus_stop.is_set()
                 and not self.cancel.is_set()
+                and not self.estop_gate.is_set()
                 and not self.finish.is_set()
                 and time.monotonic() - self.heartbeat < 0.15
             )
@@ -156,13 +200,18 @@ def make_window(args, mapping, initial, settings, root):
                 return "close"
             return self.cancel_cause if self.cancel.is_set() else "intent_cancelled"
 
-        def reset_motor_fault(self):
+        def reset_motor_fault(self, estop_generation):
             c = self.controller
-            if not c.fault or c.arm is None:
-                raise ValueError("No connected arm fault to reset")
-            self.clear_planning()
-            self.resetting.set()
+            with self.safety_lock:
+                # A reset already dequeued by this thread must not acknowledge
+                # an E-stop that arrived after the reset was requested.
+                if estop_generation != self.estop_generation:
+                    return
+                self.resetting.set()
             try:
+                if not c.estopped and (not c.fault or c.arm is None):
+                    raise ValueError("No E-stop or connected arm fault to reset")
+                self.clear_planning()
                 self.record_evidence("before_motor_reset")
                 self.status.emit(dict(
                     state="resetting", message="Saving fault evidence and verifying disabled, stationary motors…",
@@ -173,7 +222,21 @@ def make_window(args, mapping, initial, settings, root):
                     Path(journal).with_suffix(".json") if journal else
                     root / "build" / "weld" / f"reset-{time.time_ns()}.json"
                 )
-                c.reset_motor_fault(evidence)
+                if args.execute and not self.safety.connected:
+                    raise ValueError(self.safety.error or "Safety link unavailable; reconnect is inhibited")
+                c.reconnect(evidence)
+                with self.safety_lock:
+                    interrupted = self.estop_generation != estop_generation
+                    if not interrupted:
+                        self.estop_gate.clear()
+                if interrupted:
+                    # A new stop arrived during recovery; it wins over reset.
+                    c.emergency_stop()
+            except Exception:
+                # A peer may already have completed its independent recovery.
+                # Re-latch all participants when any owned recovery fails.
+                self.safety.estop()
+                raise
             finally:
                 while True:
                     try:
@@ -183,6 +246,14 @@ def make_window(args, mapping, initial, settings, root):
                 self.cancel.clear()
                 self.resetting.clear()
                 self.record_evidence("after_motor_reset")
+
+        def handle_emergency(self):
+            if self.estop_pending.is_set():
+                self.estop_pending.clear()
+                self.clear_planning()
+                self.safety.publish_light("R")
+                self.controller.emergency_stop()
+                self.cancel.clear()
 
         def clear_planning(self):
             if self.pending is not None:
@@ -228,6 +299,12 @@ def make_window(args, mapping, initial, settings, root):
             arm = chassis = None
             c = None
             try:
+                self.safety = SafetyLink(
+                    lambda: self.send("estop", remote=True),
+                    lambda: self.send("reset", remote=True),
+                    required=bool(args.execute),
+                )
+                self.safety_available = self.safety.start()
                 if getattr(args, "journal_path", None):
                     self.journal = SessionJournal(args.journal_path)
                     self.journal.record(
@@ -320,6 +397,9 @@ def make_window(args, mapping, initial, settings, root):
                 command_revision = 0
                 while not self.finish.is_set():
                     tick_start = time.monotonic()
+                    if args.execute and self.safety.error and not self.estop_gate.is_set():
+                        self.send("estop", remote=True)
+                    self.handle_emergency()
                     expired = tick_start - self.heartbeat > 0.15
                     newly_expired = expired and not self.heartbeat_expired
                     self.heartbeat_expired = expired
@@ -363,7 +443,7 @@ def make_window(args, mapping, initial, settings, root):
                             self.clear_planning()
                             c.disable_arm()
                         elif action == "reset":
-                            self.reset_motor_fault()
+                            self.reset_motor_fault(*values)
                         elif action == "calculate":
                             self.clear_planning()
                             c.pause(preserve_ready=False, cause="recalculate")
@@ -446,6 +526,7 @@ def make_window(args, mapping, initial, settings, root):
                         c.fail(exc)
                         if action == "reset":
                             c.message += f"; motor reset failed: {exc}"
+                    self.handle_emergency()
                     if self.cancel.is_set():
                         self.clear_planning()
                         c.pause(cause=self.cancel_cause)
@@ -457,6 +538,7 @@ def make_window(args, mapping, initial, settings, root):
                         displayed_plan = c.plan
                         self.preview_plan.emit(displayed_plan)
                     if tick_start - last_display > 0.1:
+                        self.safety.publish_light(c.signal_light)
                         rows = c.last_feedback
                         if arm is not None:
                             try:
@@ -484,7 +566,10 @@ def make_window(args, mapping, initial, settings, root):
                                 holding=c.arm_holding,
                                 measured_motion=c.motion_frequency.result if c.state == "welding" else None,
                                 planned_travel_deg=c.weld_travel_deg if c.plan is not None else None,
-                                reset_available=c.fault is not None and arm is not None,
+                                reset_available=c.estopped or (c.fault is not None and arm is not None),
+                                safety_available=self.safety_available,
+                                safety_error=self.safety.error,
+                                signal_light=c.signal_light,
                                 journal_error=(
                                     None if self.journal is None else self.journal.error
                                 ),
@@ -600,6 +685,9 @@ def make_window(args, mapping, initial, settings, root):
                         dropped_records=self.journal.dropped,
                         error=self.journal.error,
                     )
+                if self.safety is not None:
+                    self.safety.publish_light("R")
+                    self.safety.close()
                 self.executor.shutdown(wait=False, cancel_futures=True)
 
     class Window(QtWidgets.QWidget):
@@ -630,6 +718,10 @@ def make_window(args, mapping, initial, settings, root):
             self.state_label.setTextFormat(QtCore.Qt.PlainText)
             self.state_label.setObjectName("weldState")
             layout.addWidget(self.state_label)
+            self.safety_label = QtWidgets.QLabel("Safety link initializing; X stops locally, R reconnects disarmed.")
+            self.safety_label.setWordWrap(True)
+            layout.addWidget(self.safety_label)
+            layout.addWidget(QtWidgets.QLabel("Welding gun stop: unconfigured (awaiting interface documentation)."))
             self.next_action = QtWidgets.QLabel()
             self.next_action.setWordWrap(True)
             self.output_label = QtWidgets.QLabel("Arm output OFF · Chassis output OFF · Arm hold inactive")
@@ -662,12 +754,17 @@ def make_window(args, mapping, initial, settings, root):
             self.timing_label = QtWidgets.QLabel("No accepted path")
             self.timing_label.setWordWrap(True)
             stop_row.addWidget(self.timing_label, 1)
-            for label, action in (("Pause / Hold  [Space]", "pause"), ("Disable arm torque", "disable"), ("Reset motor fault  [R]", "reset")):
+            for label, action in (("Pause / Hold  [Space]", "pause"), ("Disable arm torque", "disable"), ("Reconnect / Reset  [R]", "reset"), ("E-STOP  [X]", "estop")):
                 button = QtWidgets.QPushButton(label)
                 button.setFocusPolicy(QtCore.Qt.NoFocus)
                 button.clicked.connect(lambda checked=False, a=action: self.worker.send(a))
                 stop_row.addWidget(button)
                 self.buttons[action] = button
+            self.buttons["estop"].setStyleSheet("background: #bd1721; color: white; font-weight: 700")
+            self.estop_shortcut = QtWidgets.QShortcut(QtGui.QKeySequence("X"), self)
+            self.estop_shortcut.setContext(QtCore.Qt.WidgetWithChildrenShortcut)
+            self.estop_shortcut.setAutoRepeat(False)
+            self.estop_shortcut.activated.connect(lambda: self.worker.send("estop"))
             self.buttons["pause"].setStyleSheet("background: #fff0c2; color: #674a00; font-weight: 600")
             self.buttons["disable"].setStyleSheet("color: #a52c35; border-color: #d7a3a8")
             self.buttons["initial"].setToolTip("Verify current-position hold, recover to standby, then move to the weld start.")
@@ -946,7 +1043,7 @@ def make_window(args, mapping, initial, settings, root):
             self.telemetry.update_samples(
                 value.get("telemetry"), captured_at=value["captured_at"],
                 stage=value["state"], run=value.get("run_id"),
-                stale=value["state"] in ("fault", "resetting"),
+                stale=value["state"] in ("fault", "resetting", "estopped"),
                 live_expected=feedback_live_expected(value),
             )
             self.next_telemetry_paint = time.monotonic() + .1
@@ -1072,20 +1169,27 @@ def make_window(args, mapping, initial, settings, root):
                 self.tracking_label.clear()
             # Older status snapshots can arrive between clicks on the two outputs.
             if (value.get("command_revision", 0) >= self.selection_revision
-                    or value["state"] in ("fault", "resetting")):
+                    or value["state"] in ("fault", "resetting", "estopped")):
                 self.selection_revision = 0
                 self.arm.setChecked(value["arm_on"])
                 self.chassis.setChecked(value["chassis_on"])
+            if "safety_available" in value:
+                self.safety_label.setText(
+                    "Safety link connected · X E-stop · R reconnect · signal " + value.get("signal_light", "R")
+                    if value["safety_available"] and not value.get("safety_error") else
+                    "Safety link unavailable: " + str(value.get("safety_error") or "ROS environment not sourced")
+                    + ". X stops this panel locally; remote controller stop is unavailable."
+                )
             self.buttons["initial"].setEnabled(value["state"] == "planned")
             self.buttons["weld"].setEnabled(value["state"] == "ready")
             self.buttons["reset"].setEnabled(bool(value.get("reset_available")))
             self.buttons["calculate"].setEnabled(
                 not value["pending"]
                 and value["state"] not in WeldController.ACTIVE
-                and value["state"] not in ("fault", "resetting")
+                and value["state"] not in ("fault", "resetting", "estopped")
             )
-            self.arm.setEnabled(args.arm and value["state"] not in ("fault", "resetting"))
-            self.chassis.setEnabled(args.chassis and value["state"] not in ("fault", "resetting"))
+            self.arm.setEnabled(args.arm and value["state"] not in ("fault", "resetting", "estopped"))
+            self.chassis.setEnabled(args.chassis and value["state"] not in ("fault", "resetting", "estopped"))
             goal = value.get("joint_goal")
             motion = value.get("measured_motion") if value["state"] == "welding" else None
             self.show_motor_frequency(value)
@@ -1169,6 +1273,10 @@ def make_window(args, mapping, initial, settings, root):
         def keyPressEvent(self, event):
             if event.key() in (QtCore.Qt.Key_Space, QtCore.Qt.Key_Escape):
                 self.worker.send("pause")
+                event.accept()
+            elif event.key() == QtCore.Qt.Key_X:
+                if not event.isAutoRepeat():
+                    self.worker.send("estop")
                 event.accept()
             elif event.key() == QtCore.Qt.Key_R:
                 if not event.isAutoRepeat() and self.buttons["reset"].isEnabled():

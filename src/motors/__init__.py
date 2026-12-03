@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes as ct
 from dataclasses import dataclass
+from copy import deepcopy
 import math
 import os
 from pathlib import Path
@@ -265,12 +266,18 @@ class MotorBus:
         self._lock = threading.RLock()
         self._closed = False
         self._active = set()
-        self._backend = (_Sim(configs, motor_slots=motor_slots) if simulate
-                         else _Native(interface, configs, library, motor_slots))
+        self._estopped = False
+        self._backend_closed = False
+        self._stopped_snapshot = None
+        self._backend_factory = (lambda: _Sim(configs, motor_slots=motor_slots)) if simulate else (
+            lambda: _Native(interface, configs, library, motor_slots))
+        self._backend = self._backend_factory()
 
     def _check(self):
         if self._closed:
             raise MotorError("MotorBus is closed")
+        if self._estopped:
+            raise MotorError("E-stop is latched; explicit reconnect is required")
         fault = self._backend.status()
         if fault:
             reason = {1: "command deadline missed", 2: "EtherCAT/timing failure",
@@ -310,6 +317,13 @@ class MotorBus:
                 raise MotorError("MotorBus is closed")
             if type(motor_id) is not int or motor_id not in self.configs:
                 raise ValueError("Unknown motor ID")
+            if self._estopped and self._backend_closed:
+                if self._stopped_snapshot is None:
+                    raise MotorError("No cached telemetry is available after E-stop")
+                row = next(m for m in self._stopped_snapshot['motors'] if m['motor_id'] == motor_id)
+                return MotorState(row['position_deg'], row['velocity_rpm'], row['current_a'],
+                                  row['temperature_c'], self._stopped_snapshot['captured_monotonic_s'],
+                                  row['error'])
             return self._backend.state(motor_id)
 
     def check(self):
@@ -326,6 +340,14 @@ class MotorBus:
         with self._lock:
             if self._closed:
                 raise MotorError('MotorBus is closed')
+            if self._estopped and self._backend_closed:
+                if self._stopped_snapshot is None:
+                    raise MotorError("No cached telemetry is available after E-stop")
+                sample = deepcopy(self._stopped_snapshot)
+                # Retain observation ages and original faults; this is historical data.
+                sample.update(estopped=True, output_shutdown=True)
+                sample['fault'] = sample['fault'] or 5
+                return sample
             return self._backend.snapshot()
 
     def wait_ready(self, timeout=2.0):
@@ -363,11 +385,68 @@ class MotorBus:
             for motor_id in self._active:
                 self.velocity(motor_id, 0.)
 
+    def emergency_stop(self):
+        """Latch command inhibition and shut down the existing bridge owner.
+
+        Native close sends immediate zero speed for 0.5 s, then clears outputs.
+        The available ENCOS protocol does NOT verify torque-disable or a brake;
+        a verified hardware power/enable interlock is still required for that.
+        Telemetry after shutdown is an explicitly faulted historical snapshot.
+        """
+        with self._lock:
+            if self._closed:
+                return
+            self._estopped = True  # Inhibit even if telemetry/cleanup fails.
+            self._active.clear()
+            if not self._backend_closed:
+                try:
+                    self._stopped_snapshot = self._backend.snapshot()
+                except Exception:
+                    pass
+                self._backend.close()
+                self._backend_closed = True
+
+    def reconnect(self, timeout=3.0):
+        """Explicit query-only reconnection; never replay commands or activate motors.
+
+        Failure preserves the E-stop latch. A normal close remains final.
+        """
+        with self._lock:
+            if self._closed:
+                raise MotorError("MotorBus is closed")
+            if not self._estopped:
+                return
+            if not self._backend_closed:
+                raise MotorError("Previous owner shutdown failed; reconnect is inhibited")
+            previous = self._backend
+            candidate = self._backend_factory()
+            if isinstance(previous, _Sim) and isinstance(candidate, _Sim):
+                candidate.positions = dict(previous.positions)
+            self._backend = candidate
+            self._backend_closed = False
+            # Only this serialized query-only readiness check bypasses the latch.
+            self._estopped = False
+            try:
+                self.wait_ready(timeout)
+                self._backend.snapshot()
+            except Exception:
+                self._estopped = True
+                try:
+                    candidate.close()
+                    self._backend_closed = True
+                finally:
+                    self._active.clear()
+                raise
+            self._active.clear()
+            self._stopped_snapshot = None
+
     def close(self):
         """Best-effort immediate zero speed for 0.5 s then clear outputs/release bridge."""
         with self._lock:
             if not self._closed:
-                self._backend.close()
+                if not self._backend_closed:
+                    self._backend.close()
+                    self._backend_closed = True
                 self._closed = True
 
     def __enter__(self):

@@ -1,5 +1,7 @@
 # Teleoperation: open work
 
+- [**SAFETY-01**](../../docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration): measure the blank SA/SD safety channels and verify operator input/reconnect behavior.
+
 Use the [consolidated registry](../../docs/ARM_LAYER_TODOS.md).
 
 - **ROS-02 (deferred by the operator on Nov 26):** connect teleoperation to the production lifecycle and shared

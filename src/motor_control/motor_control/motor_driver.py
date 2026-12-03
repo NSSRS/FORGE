@@ -9,10 +9,11 @@ from dataclasses import fields
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64MultiArray
+from std_msgs.msg import Empty, Float64MultiArray
 from geometry_msgs.msg import TwistStamped
 
 from motors import MotorBus, MotorConfig, MotorError
+from motors.safety import ESTOP_TOPIC, RECONNECT_TOPIC, SafetyEventOrder
 from .differential import CommandLease, DifferentialDrive
 from .telemetry import TelemetryPublisher, encos_frame
 
@@ -105,6 +106,10 @@ class ForgeMotorDriver(Node):
         self._targets = [0.0] * len(self._motor_ids)
         self._last_command: float | None = None
         self._closed = False
+        self._estopped = False
+        self._safety_order = SafetyEventOrder()
+        self._command_fence_ns = 0
+        self._awaiting_motion = False
 
         self._state_publisher = self.create_publisher(JointState, "/joint_states", 10)
         self._telemetry = TelemetryPublisher(self, self._state_publisher,
@@ -113,6 +118,9 @@ class ForgeMotorDriver(Node):
         self._command_subscription = self.create_subscription(
             TwistStamped if self._lease is not None else Float64MultiArray,
             topic, self._receive_chassis if self._lease is not None else self._receive_command, 1)
+        self._estop_publisher = self.create_publisher(Empty, ESTOP_TOPIC, 10)
+        self._estop_subscription = self.create_subscription(Empty, ESTOP_TOPIC, lambda msg, info: self.emergency_stop(msg, info), 10)
+        self._reconnect_subscription = self.create_subscription(Empty, RECONNECT_TOPIC, lambda msg, info: self.reconnect(msg, info), 10)
         self._timer = self.create_timer(0.02, self._update)
         mode = "simulation" if simulate else f"hardware on {interface}"
         self.get_logger().info(
@@ -120,16 +128,24 @@ class ForgeMotorDriver(Node):
         )
 
     def _receive_chassis(self, message: TwistStamped) -> None:
+        stamp_ns = message.header.stamp.sec * 10**9 + message.header.stamp.nanosec
+        if self._estopped or stamp_ns <= self._command_fence_ns:
+            return
         t = message.twist
+        if self._awaiting_motion and t.linear.x == 0 and t.angular.z == 0:
+            return  # Centered radio/keyboard heartbeats must not activate servo mode.
         try:
             self._lease.receive(
                 (t.linear.x, t.linear.y, t.linear.z, t.angular.x, t.angular.y, t.angular.z),
                 message.header.stamp.sec * 10**9 + message.header.stamp.nanosec,
                 message.header.frame_id, self.get_clock().now().nanoseconds, time.monotonic())
+            self._awaiting_motion = False
         except ValueError as error:
             self.get_logger().error(f"Rejected chassis command: {error}")
 
     def _receive_command(self, message: Float64MultiArray) -> None:
+        if self._estopped:
+            return
         values = list(message.data)
         valid = (
             len(values) == len(self._motor_ids)
@@ -145,11 +161,62 @@ class ForgeMotorDriver(Node):
         self._targets = values
         self._last_command = time.monotonic()
 
+    def _clear_commands(self):
+        self._targets = [0.0] * len(self._motor_ids)
+        self._last_command = None
+        if self._lease is not None:
+            self._lease = CommandLease(self._lease.drive, self._lease.timeout_s, self._lease.frame_id)
+
+    def emergency_stop(self, _message=None, info=None):
+        self._safety_order.stop(info)
+        self._estopped = True
+        self._awaiting_motion = True
+        self._clear_commands()
+        try:
+            self._bus.emergency_stop()
+            self.get_logger().warning('E-stop latched: ENCOS commands inhibited and bridge outputs shut down; torque disable is not verified')
+        except Exception as error:
+            self.get_logger().error(f'E-stop shutdown failed; reconnect inhibited: {error}')
+
+    def _broadcast_failed_reconnect(self):
+        # Receive-stop never republishes; one failed recovery relatches peers.
+        self._safety_order.stop()
+        try:
+            self._estop_publisher.publish(Empty())
+        except Exception as error:
+            self.get_logger().error(f'Failed to broadcast recovery failure; local E-stop remains latched: {error}')
+
+    def reconnect(self, _message=None, info=None):
+        if not self._safety_order.reconnect(info):
+            return
+        if not self._estopped:
+            return
+        if self._lease is None:
+            self.get_logger().error('Direct-RPM commissioning has unstamped commands; restart its stopped session explicitly')
+            self._broadcast_failed_reconnect()
+            return
+        try:
+            self._bus.reconnect()
+            self._clear_commands()
+            self._command_fence_ns = self.get_clock().now().nanoseconds
+            self._estopped = False
+            self.get_logger().info('ENCOS reconnected query-only; waiting for a new command stamped after recovery')
+        except Exception as error:
+            self._estopped = True
+            self.get_logger().error(f'Reconnect failed; E-stop stays latched: {error}')
+            self._broadcast_failed_reconnect()
+
     def _publish_state(self) -> None:
         sample = self._bus.snapshot()
         self._telemetry.publish(*encos_frame(sample, self._motor_ids, time.monotonic()))
 
     def _update(self) -> None:
+        if self._estopped:
+            try:
+                self._publish_state()
+            except (MotorError, ValueError) as error:
+                self._telemetry.error('encos', error)
+            return
         try:
             self._bus.check()
             targets = None

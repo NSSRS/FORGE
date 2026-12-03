@@ -5,12 +5,97 @@ from pathlib import Path
 import sys
 import time
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/motor_control"))
 
 
 @unittest.skipUnless(importlib.util.find_spec("rclpy"), "requires ROS 2 Jazzy")
 class RosChassisTests(unittest.TestCase):
+    def test_estop_topic_and_reconnect_reject_queued_commands(self):
+        import rclpy
+        from rclpy.executors import SingleThreadedExecutor
+        from rclpy.node import Node
+        from geometry_msgs.msg import TwistStamped
+        from std_msgs.msg import Empty
+        from motor_control.motor_driver import ForgeMotorDriver
+
+        rclpy.init(args=['--ros-args', '-p', 'simulate:=true', '-p', 'execute:=false'])
+        executor = SingleThreadedExecutor()
+        nodes = []
+        try:
+            driver = ForgeMotorDriver(); nodes.append(driver)
+            probe = Node('chassis_safety_test'); nodes.append(probe)
+            stop = probe.create_publisher(Empty, '/safety/estop', 10)
+            reconnect = probe.create_publisher(Empty, '/safety/reconnect', 10)
+            for node in nodes:
+                executor.add_node(node)
+
+            def spin(seconds):
+                end = time.monotonic() + seconds
+                while time.monotonic() < end:
+                    executor.spin_once(timeout_sec=.005)
+
+            spin(.3)
+            command = TwistStamped()
+            command.header.frame_id = 'base_link'
+            command.header.stamp = probe.get_clock().now().to_msg()
+            command.twist.linear.x = .02
+            driver._receive_chassis(command)
+            driver._update()
+            self.assertTrue(driver._bus._active)
+            stop.publish(Empty()); spin(.1)
+            self.assertTrue(driver._estopped)
+            self.assertEqual(driver._estop_subscription._callback_type.name, 'WithMessageInfo')
+            self.assertEqual(driver._reconnect_subscription._callback_type.name, 'WithMessageInfo')
+            with patch.object(driver._bus, 'reconnect') as recover:
+                driver.reconnect(None, {'source_timestamp': driver._safety_order.last_stop_ns - 1})
+                driver.reconnect(None, {'source_timestamp': 0})
+                recover.assert_not_called()
+            self.assertTrue(driver._estopped)
+            driver._receive_chassis(command)
+            self.assertIsNone(driver._lease.targets)
+            reconnect.publish(Empty()); spin(.1)
+            self.assertFalse(driver._estopped)
+            self.assertFalse(driver._bus._active)
+            self.assertFalse(driver._bus._backend.commands)
+            driver._receive_chassis(command)  # Queued pre-reconnect message.
+            driver._update()
+            self.assertFalse(driver._bus._active)
+            command.header.stamp = probe.get_clock().now().to_msg()
+            command.twist.linear.x = 0.
+            driver._receive_chassis(command)
+            driver._update()
+            self.assertFalse(driver._bus._active)  # Neutral heartbeats stay query-only.
+            command.header.stamp = probe.get_clock().now().to_msg()
+            command.twist.linear.x = .02
+            driver._receive_chassis(command)
+            driver._update()
+            self.assertTrue(driver._bus._active)
+            with patch.object(driver._estop_publisher, 'publish') as broadcast:
+                driver.emergency_stop()
+                broadcast.assert_not_called()  # Receive-stop must never form a publish loop.
+                with patch.object(driver._bus, 'reconnect', side_effect=RuntimeError('missing feedback')):
+                    driver.reconnect()
+                broadcast.assert_called_once()
+                self.assertIsInstance(broadcast.call_args.args[0], Empty)
+                self.assertTrue(driver._estopped)
+                broadcast.reset_mock()
+                driver._lease = None  # Unstamped direct-RPM refusal relatches peers too.
+                driver.reconnect()
+                broadcast.assert_called_once()
+                self.assertIsInstance(broadcast.call_args.args[0], Empty)
+            with patch.object(driver._estop_publisher, 'publish', side_effect=RuntimeError('DDS down')):
+                driver.reconnect()  # A publication failure must preserve the local latch.
+            self.assertTrue(driver._estopped)
+        finally:
+            for node in reversed(nodes):
+                executor.remove_node(node)
+                node.destroy_node()
+            executor.shutdown()
+            if rclpy.ok():
+                rclpy.shutdown()
+
     def test_chassis_topics_motor_feedback_and_publisher_loss(self):
         self.run_chassis()
 

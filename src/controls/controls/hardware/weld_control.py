@@ -67,9 +67,10 @@ class WeldController:
         self, arm=None, chassis=None, *, clock=time.monotonic, pose_check=None,
         allow_optimized_preparation=False, continuous_weld=False,
         tracking_settings=None, endpoint_check=None, intent_pause_cause=None,
-        recovery_check=None, weld_response_profile=None,
+        recovery_check=None, weld_response_profile=None, gun_stop=None,
     ):
         self.arm, self.chassis, self.clock = arm, chassis, clock
+        self.gun_stop = gun_stop  # Unconfigured until the gun interface is supplied.
         self.pose_check = pose_check
         self.endpoint_check = endpoint_check
         self.recovery_check = recovery_check
@@ -105,6 +106,7 @@ class WeldController:
         self.last_feedback = None
         self.events = []
         self.fault = None
+        self.estopped = False
         self.last_accepted_plan = None
         self.trace = deque(maxlen=30000)
         self.trace_dropped = 0
@@ -236,6 +238,8 @@ class WeldController:
         return self.last_feedback
 
     def select(self, arm, chassis):
+        if self.estopped:
+            raise ValueError("E-stop is latched; reconnect before selecting outputs")
         if self.fault:
             raise RuntimeError("Fault is latched; use Reset motor fault before selecting outputs")
         if type(arm) is not bool or type(chassis) is not bool:
@@ -254,7 +258,7 @@ class WeldController:
         self.message = "Selection does not enable motors. Calculate a fresh path; an existing hold is retained."
 
     def load_plan(self, plan):
-        if self.fault or self.state in self.ACTIVE:
+        if self.estopped or self.fault or self.state in self.ACTIVE:
             raise ValueError("Pause before accepting a plan")
         if plan.get("schema") != "forge.weld_motion_plan" or plan.get("version") != 1:
             raise ValueError("Unsupported weld plan")
@@ -677,6 +681,8 @@ class WeldController:
         )
 
     def pause(self, reason=None, *, preserve_ready=True, cause=None):
+        if self.estopped:
+            return
         # Attempt both actions even when one transport fails.
         keep_ready = bool(
             preserve_ready and self.state == "ready" and self.plan is not None
@@ -713,6 +719,90 @@ class WeldController:
         self.event("pause", reason=reason, cause=self.pause_cause, ready_preserved=keep_ready)
         if errors:
             self.fail(RuntimeError("; ".join(errors)))
+
+    @property
+    def signal_light(self):
+        """Owner state for the existing light bridge; E-stop always wins."""
+        if self.estopped or self.fault:
+            return "R"
+        return "Y" if self.state in self.ACTIVE else "G"
+
+    def emergency_stop(self):
+        """Latch first, invalidate motion, and attempt every owned stop output.
+
+        This stops welding motion. Actual welder arc-off requires a documented
+        output interface; the repository currently only has a read-only probe.
+        """
+        self.estopped = True
+        self.arm_on = self.chassis_on = self.arm_holding = False
+        self.plan, self.paths, self.preparation = None, {}, {}
+        self.started = self.settled = self.last_tick = None
+        self.state = "estopped"
+        self.pause_cause = "emergency_stop"
+        errors = []
+        if self.gun_stop is not None:
+            try:
+                self.gun_stop()
+            except Exception as exc:
+                errors.append("Welding gun stop: " + str(exc))
+        for port, operation in ((self.arm, "disable"), (self.chassis, "emergency_stop")):
+            if port is not None:
+                try:
+                    getattr(port, operation)()
+                except Exception as exc:
+                    errors.append(str(exc))
+        if errors and self.fault is None:
+            self.fault = "; ".join(errors)
+        self.message = "E-stop latched: welding motion cancelled; reconnect with R before new commands."
+        if errors:
+            self.message += " Stop errors: " + "; ".join(errors)
+        self.event("emergency_stop", cleanup_errors=errors, gun_stop_configured=self.gun_stop is not None)
+
+    def reconnect(self, report_path):
+        """Explicit recovery; check all owners, clear no latch on a failed check."""
+        if not self.estopped:
+            return self.reset_motor_fault(report_path)
+        self.event("reconnect_requested", report_path=str(report_path))
+        errors = []
+        if self.gun_stop is not None:
+            try:
+                self.gun_stop()
+            except Exception as exc:
+                errors.append("Welding gun stop: " + str(exc))
+        for port, operation, arguments in (
+            (self.arm, "recover", (report_path,)),
+            (self.chassis, "reconnect", ()),
+        ):
+            if port is not None:
+                try:
+                    getattr(port, operation)(*arguments)
+                    if port is self.arm:
+                        self.feedback(stationary=True)
+                    else:
+                        port.check()
+                except Exception as exc:
+                    errors.append(str(exc))
+        if errors:
+            # A partially recovered group remains stopped and cannot accept motion.
+            self.emergency_stop()
+            self.message += " Reconnect failed: " + "; ".join(errors)
+            self.event("reconnect_failed", errors=errors)
+            raise RuntimeError("; ".join(errors))
+        self.estopped = False
+        self.fault = None
+        self.arm_on = self.chassis_on = self.arm_holding = False
+        self.plan, self.paths, self.preparation = None, {}, {}
+        self.started = self.settled = self.last_tick = None
+        self.last_observation = None
+        self.recovery_stops = []
+        self.recovery_index = 0
+        self.hold_deviated = False
+        self.endpoint_policy = self.measured_start = None
+        self.endpoint_active = False
+        self.endpoint_minimum = None
+        self.state = "idle"
+        self.message = "Reconnect verified. Outputs remain disarmed; select outputs and calculate a fresh path."
+        self.event("reconnect_completed", outputs_armed=False)
 
     def disable_arm(self):
         self.pause(preserve_ready=False, cause="disable")
@@ -786,7 +876,7 @@ class WeldController:
         )
 
     def tick(self):
-        if self.fault:
+        if self.estopped or self.fault:
             return
         now = self.clock()
         try:

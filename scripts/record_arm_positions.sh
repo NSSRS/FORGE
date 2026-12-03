@@ -4,6 +4,10 @@
 set -euo pipefail
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd "$script_dir/.."
+# Hardware panels share E-stop/reconnect events with the radio and other owners.
+set +u
+source scripts/ros2_env.sh
+set -u
 mkdir -p build/arm_tests
 run=$(mktemp -d "$PWD/build/arm_tests/positions-$(date +%Y%m%d-%H%M%S)-XXXXXX")
 cat <<EOF

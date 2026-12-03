@@ -96,6 +96,57 @@ class MotorTests(unittest.TestCase):
             with b: raise RuntimeError("application failure")
         self.assertTrue(b._closed)
 
+    def test_emergency_stop_latches_and_reconnect_is_query_only(self):
+        self.bus.velocity(1, 3)
+        self.clock.advance(.1)
+        self.bus.state(1)
+        position = self.bus._backend.positions[1]
+        self.bus.emergency_stop()
+        self.bus.emergency_stop()
+        self.assertTrue(self.bus._backend_closed)
+        for call in (self.bus.check, lambda: self.bus.velocity(1, 3),
+                     lambda: self.bus.position(1, 20), self.bus.stop):
+            with self.assertRaisesRegex(MotorError, 'E-stop'):
+                call()
+        historical = self.bus.snapshot()
+        self.assertTrue(historical['estopped'])
+        self.assertEqual(historical['fault'], 5)
+        historical['motors'][0]['position_deg'] = 999
+        self.assertNotEqual(self.bus.snapshot()['motors'][0]['position_deg'], 999)
+        self.bus.reconnect()
+        self.bus.check()
+        self.assertFalse(self.bus._active)
+        self.assertFalse(self.bus._backend.commands)
+        self.assertEqual(self.bus._backend.positions[1], position)
+        self.assertTrue(all(v == 0 for v in self.bus._backend.velocities.values()))
+        self.bus.velocity(1, -1)  # Only a new command can activate.
+        self.assertEqual(self.bus._active, {1})
+
+    def test_reconnect_failure_stays_latched_and_final_close_cannot_reopen(self):
+        self.bus.emergency_stop()
+        with patch.object(self.bus, 'wait_ready', side_effect=MotorError('missing feedback')):
+            with self.assertRaisesRegex(MotorError, 'missing feedback'):
+                self.bus.reconnect()
+        self.assertTrue(self.bus._estopped)
+        self.assertTrue(self.bus._backend_closed)
+        with self.assertRaisesRegex(MotorError, 'E-stop'):
+            self.bus.velocity(1, 1)
+        self.bus.close()
+        with self.assertRaisesRegex(MotorError, 'closed'):
+            self.bus.reconnect()
+
+    def test_failed_shutdown_blocks_reconnect_even_without_cached_snapshot(self):
+        with patch.object(self.bus._backend, 'snapshot', side_effect=MotorError('lost telemetry')):
+            with patch.object(self.bus._backend, 'close', side_effect=MotorError('shutdown failed')):
+                with self.assertRaisesRegex(MotorError, 'shutdown failed'):
+                    self.bus.emergency_stop()
+        self.assertTrue(self.bus._estopped)
+        with self.assertRaisesRegex(MotorError, 'shutdown failed'):
+            self.bus.reconnect()
+        self.bus.emergency_stop()  # Explicit stop retry may complete cleanup.
+        self.bus.reconnect()
+        self.assertFalse(self.bus._backend.commands)
+
     def test_hardware_requires_explicit_execution(self):
         with patch("motors._Native") as native:
             with self.assertRaises(ValueError): MotorBus([config()], interface="eth0")

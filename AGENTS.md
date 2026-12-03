@@ -247,6 +247,16 @@ FEEDBACK-01 follow the first qualified run; no gravity feedforward, Cartesian
 correction or ESO is active. JSONL and the offline hold analyzer use cached owner
 data without another owner or enabled-state register polling.
 
+## Software E-stop (2026-12-03)
+
+Keyboard/dashboard X and R use the shared software stop/reconnect path described
+in `docs/EMERGENCY_STOP.md`. Recovery stays disarmed. Pocket SA/SD channel
+assignments and the physical gun stop hook remain null by operator request;
+do not guess them. ENCOS output shutdown is not verified torque-off, and lamp
+wiring/output remains pending. Track remaining interfaces once under
+SAFETY-01/WELDER-01/SIGNAL-01. This requested software work does not resume the
+broader ROS-02 lifecycle, deferred hardware tests or protection campaigns.
+
 ## Source and verification
 
 The operator deferred ROS-02 development and physical ROS integration on Nov 26

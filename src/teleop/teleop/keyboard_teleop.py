@@ -8,6 +8,8 @@ import tty
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import TwistStamped
+from std_msgs.msg import Empty
+from motors.safety import ESTOP_TOPIC, RECONNECT_TOPIC, SafetyEventOrder
 
 from motor_control.differential import KeyboardCommand
 from .radio_input import Axis, RadioCommand, parse_channels
@@ -37,6 +39,14 @@ class KeyboardTeleop(Node):
         self._frame = value("command_frame")
         if not self._frame:
             raise ValueError("command_frame must not be empty")
+        self._estopped = False
+        self._safety_order = SafetyEventOrder()
+        self._estop_publisher = self._reconnect_publisher = None
+        if self._source != 'radio_monitor':
+            self._estop_publisher = self.create_publisher(Empty, ESTOP_TOPIC, 10)
+            self._reconnect_publisher = self.create_publisher(Empty, RECONNECT_TOPIC, 10)
+            self.create_subscription(Empty, ESTOP_TOPIC, lambda msg, info: self.emergency_stop(msg, info), 10)
+            self.create_subscription(Empty, RECONNECT_TOPIC, lambda msg, info: self.reconnect(msg, info), 10)
         self._radio = None
         if self._source == "radio":
             def axis(prefix):
@@ -49,9 +59,27 @@ class KeyboardTeleop(Node):
         self._publisher = (None if self._source == "radio_monitor" else
                            self.create_publisher(TwistStamped, "/cmd_vel", 1))
 
+    def emergency_stop(self, _message=None, info=None):
+        self._safety_order.stop(info)
+        self._estopped = True
+        self._keys.update('x', time.monotonic())
+        if self._radio:
+            self._radio.reset()
+        self.publish((0., 0.))
+
+    def reconnect(self, _message=None, info=None):
+        if not self._safety_order.reconnect(info):
+            return
+        self._keys.update('x', time.monotonic())
+        if self._radio:
+            self._radio.reset()
+        self._estopped = False
+
     def publish(self, target):
         if self._publisher is None:
             return
+        if self._estopped:
+            target = (0., 0.)
         msg = TwistStamped()
         msg.header.stamp = self.get_clock().now().to_msg()
         msg.header.frame_id = self._frame
@@ -116,7 +144,7 @@ class KeyboardTeleop(Node):
             raise RuntimeError("Keyboard teleop requires an interactive terminal")
         original = termios.tcgetattr(sys.stdin)
         directions = "W/S: forward/reverse; A/D: left/right"
-        print(f"Hold {directions}; Space/X: stop; Q/Esc: quit (chassis)")
+        print(f"Hold {directions}; Space: stop; X: E-STOP; R: reconnect; Q/Esc: quit (chassis)")
         last_target = (0.0, 0.0)
         try:
             tty.setcbreak(sys.stdin.fileno())
@@ -124,7 +152,13 @@ class KeyboardTeleop(Node):
                 rclpy.spin_once(self, timeout_sec=0.0)
                 ready, _, _ = select.select([sys.stdin], [], [], 0.02)
                 key = sys.stdin.read(1) if ready else None
-                target = self._keys.update(key, time.monotonic())
+                if key and key.lower() == 'x':
+                    self.emergency_stop()
+                    self._estop_publisher.publish(Empty())
+                elif key and key.lower() == 'r':
+                    self.reconnect()
+                    self._reconnect_publisher.publish(Empty())
+                target = self._keys.update(None if self._estopped else key, time.monotonic())
                 if target != (0.0, 0.0) or target != last_target or key in (" ", "x", "X"):
                     self.publish(target)
                 last_target = target

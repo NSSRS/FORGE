@@ -1,5 +1,7 @@
 # Bringup and deployment: open work
 
+- [**SAFETY-01**](../../docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration): complete shared safety peer/startup handling and the selected end-to-end check.
+
 Use the [consolidated registry](../../docs/ARM_LAYER_TODOS.md) and
 [current handoff](../../docs/ARM_SESSION_HANDOFF.md).
 

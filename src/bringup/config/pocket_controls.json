@@ -13,5 +13,9 @@
     "sc": {"channel": 7, "values": [191, 1004, 1792], "tolerance": 80},
     "se": {"channel": 8, "values": [191, 1792], "tolerance": 80}
   },
-  "arm": {"cw_raw_signs": [-1, -1, -1, -1, -1, -1], "speed_deg_s": 45, "window_deg": 90}
+  "arm": {"cw_raw_signs": [-1, -1, -1, -1, -1, -1], "speed_deg_s": 45, "window_deg": 90},
+  "safety": {
+    "estop": null,
+    "reconnect": null
+  }
 }

@@ -47,8 +47,11 @@ the dashboard when the window is narrow.
 The embedded viewer also has standby/staging, overview, side, wrist and contact
 views. A blocked plan has no playable route. Switching windows preserves
 planning and preview, but cancels queued starts and pauses active motor motion.
-Space/Escape and lost UI heartbeat cancel planning/motion. Returning never
-resumes motion automatically.
+Space/Escape and lost UI heartbeat cancel planning/motion while retaining the
+configured Pause / Hold behavior. **X / E-STOP** requests disable/output shutdown;
+**R / Reconnect / Reset** recovers without resuming motion. See
+[E-stop and reconnect](#emergency-stop-and-reconnect). Returning to the panel
+never resumes motion automatically.
 `--start-report PATH` seeds fake shafts from saved six-axis data and is rejected
 in hardware mode; `--no-preview` disables rendering.
 
@@ -552,12 +555,9 @@ Arm/chassis switches only gate output. Planning assumes nominal counterpart moti
 even when that output is OFF; no arm compensation is added for a disabled chassis.
 Changing selection invalidates the plan. An existing powered hold is retained;
 **Disable arm torque** is separate. Faults latch and never auto-reset/re-enable.
-**Reset motor fault (R)** performs explicit recovery through the connected arm
-owner. It verifies disabled/stationary feedback and saves the original fault
-before clearing the latch. Retained startup faults keep the panel open for this
-action. Failed recovery stays faulted; success leaves all motors disabled and
-requires fresh selection, planning and recovery. Queued actions during reset are
-discarded, and close waits for that same owner to finish recovery and cleanup.
+Retained startup faults keep the panel open for **Reconnect / Reset (R)**.
+The [E-stop and reconnect procedure](#emergency-stop-and-reconnect) uses the same
+owner and preserves the original fault evidence before reset.
 
 The operator's normal run contract is continuous welding until manual
 Pause / Hold, with no cycle-count completion. `--cycles` sets the finite checked
@@ -571,6 +571,38 @@ enable between blocks. Selected chassis feed remains continuous. Absolute elapse
 time and the repeat index remain in the bounded trace and live journal. Pause
 captures a fixed measured arm hold and stops feed; fault, focus, heartbeat,
 freshness, clearance, tracking and control-gap behavior remains unchanged.
+
+## Emergency stop and reconnect
+
+In the weld panel, **X** or **E-STOP** latches a stop independently of the arm
+and chassis selection checkboxes. It cancels the current welding motion,
+pending planning results and queued motion actions, requests all six owned
+Damiao joints to disable, requests the ENCOS owner's emergency output shutdown,
+and publishes **red** on `/arm/signal_light`. Space remains Pause / Hold.
+
+**R** or **Reconnect / Reset** uses the existing owners to check disabled/stationary
+arm feedback and reopen the chassis query-only. Retained arm faults are saved
+before reset. Success keeps both output selections off and invalidates the old
+path: select outputs, calculate again, then explicitly start preparation and
+welding. Failed recovery or a new stop keeps the latch. Requests received while
+healthy do not restart or interrupt the active run. Actions queued during reset
+are discarded; close waits for that owner to finish recovery and cleanup.
+
+The panel uses `motors.safety.SafetyLink` to exchange `/safety/estop` and
+`/safety/reconnect` events with the keyboard/radio participants. Source the ROS
+environment before a hardware panel launch and use the same `ROS_DOMAIN_ID` as
+the other participants. Hardware startup refuses an unavailable link before
+opening motor owners. Offline simulation can run without ROS; its panel displays
+that remote stop is unavailable, while X still stops the local simulated owners.
+ROS events are live, asynchronous requests, not a retained global latch or a
+hardwired safety circuit. Use the same user account for participants.
+
+The welding-gun interface remains **unconfigured** (`gun_stop=None`), so the
+application cancels welding motion but cannot confirm physical arc-off. ENCOS
+output shutdown uses zero speed and bridge close, which does not verify
+torque-disable. Lamp wiring/output enable also remain pending. The optional gun
+hook contract, proposed inactive SA/SD switches, transport semantics and physical
+limits are documented in [software E-stop and reconnect](EMERGENCY_STOP.md).
 
 ## Torque profiles and offline observation
 
@@ -592,8 +624,9 @@ telemetry; display-rate trends and peaks complement the full-rate journal.
 The weld window presents the current stage and next action above the controls.
 Output selection and active holding are distinct. **Calculate path**, **Start
 recovery** and **Start welding** remain separate explicit actions. The always
-visible Pause / Hold, Disable arm torque and Reset motor fault controls retain
-their existing behavior and keyboard shortcuts.
+visible controls are **Pause / Hold (Space)**, **Disable arm torque**,
+**Reconnect / Reset (R)** and **E-STOP (X)**. Pause can retain a fixed arm hold;
+E-stop latches motion off independently of the output selections.
 
 **Load & temperature** shows A1-A6 signed reported torque in Nm, absolute torque
 as a percentage of the active reactive trip, motor/MOS temperatures in °C and
@@ -653,7 +686,9 @@ Follow [ARM_RIG_TEST.md](ARM_RIG_TEST.md#weld-panel-with-embedded-model-preview)
 with the matching reviewed mapping/standby and supported fixture. Explicit
 `--execute --arm --supported` selects the real arm; chassis also requires explicit
 `--chassis --mapping-confirmed` and a complete four-wheel profile. Close competing
-owners before starting a session. Add `--optimize-preparation` to select checked
+owners before starting a session. Source `scripts/ros2_env.sh` and use the same
+ROS domain as the safety/light participants; hardware startup requires that link.
+Add `--optimize-preparation` to select checked
 staging on hardware; `--max-speed-deg-s 10` explicitly selects the speed used by
 the recorded five-second comparison. Fresh feedback determines the route, and
 the operator reviews the checked path before starting recovery.
@@ -662,5 +697,8 @@ the operator reviews the checked path before starting recovery.
 
 Run the [weld suites](../tests/README.md#supported-weld-motion-controller). They cover
 planning, native firmware with fake CAN motors, execution, holds, cached evidence,
-Qt focus/cancellation and actual model rendering. Fake motors do not qualify
+Qt focus/cancellation and actual model rendering. The
+[safety suites](../tests/README.md#software-e-stop-and-reconnect) additionally
+cover stop latching, cancellation, independent stop failures and disarmed
+recovery. Fake motors do not qualify
 physical stiffness, load pickup, stopping, thermal behavior or weld quality.

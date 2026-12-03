@@ -7,6 +7,8 @@ import time
 from motors.arm_bench import read_arm_plan, validate_plan
 from motor_control.arm_signal import ARM_LIGHT_TOPIC
 from .pocket_input import PocketMapping, PocketCommand
+from .pocket_safety import PocketSafety
+from motors.safety import ESTOP_TOPIC, RECONNECT_TOPIC, SafetyEventOrder
 from .pocket_arm import ArmWorker
 from .radio_stream import RadioStream
 from .pocket_display import dashboard_snapshot
@@ -61,6 +63,10 @@ def main(args=None):
             joints=read_arm_plan(self.value('arm_plan'))[1] if self.value('use_arm') else tuple(range(1,7))
             self.policy = PocketCommand(mapping, self.value('speed_m_s'), self.value('yaw_rate_rad_s'),
                                         available_joints=joints)
+            self.safety = PocketSafety(mapping, json.loads(Path(self.value('mapping_file')).read_text()))
+            self.safety_order = SafetyEventOrder()
+            self.estopped = False
+            self.reconnecting = False
             self.worker = None
             if self.value('use_arm'):
                 factory = arm_factory(mapping, execute=self.value('arm_execute'), unloaded=self.value('arm_unloaded'),
@@ -71,10 +77,45 @@ def main(args=None):
             self.status_publisher = self.create_publisher(String, '/arm/teleop_status', 1)
             self.last_status = None
             self.dashboard_publisher = self.create_publisher(String, '/pocket/telemetry', 1)
-            self.light_publisher = (self.create_publisher(String, ARM_LIGHT_TOPIC, 1)
-                                    if self.value('arm_signal_light') else None)
+            self.light_publisher = self.create_publisher(String, ARM_LIGHT_TOPIC, 1)
+            self.estop_publisher = self.create_publisher(Empty, ESTOP_TOPIC, 10)
+            self.reconnect_publisher = self.create_publisher(Empty, RECONNECT_TOPIC, 10)
+            self.create_subscription(Empty, ESTOP_TOPIC, lambda msg, info: self.emergency_stop(msg, info), 10)
+            self.create_subscription(Empty, RECONNECT_TOPIC, lambda msg, info: self.reconnect(msg, info), 10)
             self.create_subscription(Empty, '/pocket/stop', self.stop_controls, 1)
             self.next_dashboard = 0.
+
+        def emergency_stop(self, _message=None, info=None):
+            self.safety_order.stop(info)
+            if self.estopped and not self.reconnecting:
+                return
+            self.estopped = True
+            self.reconnecting = False
+            self.safety.stop()
+            self.policy.reset()
+            if self.worker:
+                self.worker.request_estop()
+            self.publish((0., 0.))
+            self.light_publisher.publish(String(data='R'))
+            self.get_logger().error('E-STOP latched: motion inhibited; explicit reconnect required')
+
+        def reconnect(self, _message=None, info=None):
+            if not self.safety_order.reconnect(info):
+                return
+            if not self.estopped or self.reconnecting:
+                return
+            if not self.safety.can_reconnect(time.monotonic()):
+                # Stop dominates a recovery sent from any other input device.
+                self.safety_order.stop()
+                self.estop_publisher.publish(Empty())
+                return
+            self.policy.reset()
+            if self.worker:
+                self.worker.request_reconnect()
+                self.reconnecting = True
+            else:
+                self.safety.reconnect(time.monotonic())
+                self.estopped = False
 
         def stop_controls(self, _message):
             self.policy.reset()
@@ -99,11 +140,40 @@ def main(args=None):
                 mode = ('HARDWARE, mechanically supported' if self.value('arm_supported') else
                         'HARDWARE, unloaded only') if self.value('arm_execute') else 'SIMULATED ARM'
                 self.get_logger().info(f'Pocket: LEFT chassis; RIGHT arm; SB=1/2/3 SC=4/5/6; hold SE. {mode}')
+                if not self.safety.configured:
+                    self.get_logger().warning('SA/SD safety channels are unconfigured; radio E-stop/reconnect unavailable. Dashboard X/R remain available.')
                 while rclpy.ok():
                     rclpy.spin_once(self, timeout_sec=0.)
                     now = time.monotonic()
                     for line in stream.poll(now):
-                        self.policy.receive(line, now)
+                        action = self.safety.receive(line, now)
+                        if action == 'estop' and (not self.estopped or self.reconnecting):
+                            self.emergency_stop()
+                            self.estop_publisher.publish(Empty())
+                        elif action == 'reconnect':
+                            self.reconnect()
+                            self.reconnect_publisher.publish(Empty())
+                        if not self.estopped:
+                            self.policy.receive(line, now)
+                    if self.safety.expired(now) and (not self.estopped or self.reconnecting):
+                        self.emergency_stop()
+                        self.estop_publisher.publish(Empty())
+                    if self.reconnecting and self.worker:
+                        if self.worker.recovery_error:
+                            self.reconnecting = False
+                            self.safety_order.stop()
+                            self.estop_publisher.publish(Empty())
+                        elif not self.worker.estopped.is_set():
+                            self.reconnecting = False
+                            self.estopped = not self.safety.reconnect(now)
+                            self.policy.reset()
+                            if self.estopped:
+                                self.worker.request_estop()
+                                self.safety_order.stop()
+                                self.estop_publisher.publish(Empty())
+                    if self.estopped:
+                        self.policy.reset()
+                        self.policy.status = 'E-STOP latched; release SA, center sticks and use SD or R to reconnect'
                     if self.worker and self.worker.error:
                         # Stop chassis and join cleanup first. close() raises
                         # the completed diagnostic once, after report capture.
@@ -129,10 +199,11 @@ def main(args=None):
                         self.dashboard_publisher.publish(msg)
                         if self.light_publisher:
                             age = state.get('sample_age_ms')
-                            healthy = state.get('ready') and not state.get('error') and age is not None and age < 250
+                            healthy = not self.estopped and state.get('ready') and not state.get('error') and age is not None and age < 250
                             color = ('Y' if state.get('moving') else 'G') if healthy else 'R'
                             self.light_publisher.publish(String(data=color))
-                            stream.write_light(color)
+                            if self.value('arm_signal_light'):
+                                stream.write_light(color)
                         self.next_dashboard = now + .1
                     time.sleep(.02)
             finally:
@@ -150,7 +221,7 @@ def main(args=None):
                             break
                 try:
                     if stream:
-                        if self.light_publisher:
+                        if self.value('arm_signal_light'):
                             stream.write_light('R')
                         stream.close()
                 finally:

@@ -41,7 +41,7 @@ class RosLightTests(unittest.TestCase):
         import pty
         import rclpy
         from rclpy.node import Node
-        from std_msgs.msg import String
+        from std_msgs.msg import String, Empty
 
         master, slave = pty.openpty()
         os.set_blocking(master, False)
@@ -53,6 +53,8 @@ class RosLightTests(unittest.TestCase):
         rclpy.init()
         node = Node("arm_signal_light_test")
         publisher = node.create_publisher(String, ARM_LIGHT_TOPIC, 1)
+        estop = node.create_publisher(Empty, '/safety/estop', 10)
+        reconnect = node.create_publisher(Empty, '/safety/reconnect', 10)
         process = subprocess.Popen(
             [sys.executable, "-c", "from teleop.arm_signal_light import main; main()",
              "--ros-args", "-p", f"serial_port:={os.ttyname(slave)}"],
@@ -84,6 +86,23 @@ class RosLightTests(unittest.TestCase):
             expect("R")
             expect("G", publish="G")
             expect("R", publish="invalid")
+            estop.publish(Empty())
+            expect("R", publish="G")
+            # Let in-flight old color frames drain, then sample the latch under
+            # sustained competing healthy updates.
+            time.sleep(.2)
+            try:os.read(master,4096)
+            except BlockingIOError:pass
+            received=bytearray();end=time.monotonic()+.35
+            while time.monotonic()<end:
+                publisher.publish(String(data='G'))
+                rclpy.spin_once(node,timeout_sec=.02)
+                try:received.extend(os.read(master,4096))
+                except BlockingIOError:pass
+            self.assertIn(bytes.fromhex('A5 52 AD'),received)
+            self.assertNotIn(bytes.fromhex('A5 47 B8'),received)
+            reconnect.publish(Empty())
+            expect('G',publish='G')
         finally:
             if process.poll() is None:
                 process.send_signal(signal.SIGINT)

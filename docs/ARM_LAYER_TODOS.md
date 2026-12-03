@@ -13,6 +13,37 @@ for a concrete change, observed problem or missing result needed by the next
 feature. Do not reopen completed captures, readbacks or motion checks because
 a broader production qualification remains unmeasured.
 
+### SAFETY-01 — software E-stop integration
+
+Owners: teleop, motor APIs, ROS motor control, controls and bringup.
+
+The [software path](EMERGENCY_STOP.md) is implemented and tested offline:
+X requests a latched stop, R requests disarmed recovery, welding motion and
+pending actions are cancelled, and E-stop requests red. The Dec 3 work does
+not reopen BASE-06/BASE-07 or qualify physical stopping.
+
+- [ ] Measure Pocket SA/SD channel assignments and both positions with the
+  read-only `--safety-only` calibration. Keep the shipped safety fields null
+  until measured; verify stop dominance, neutral/released-SE reconnect and
+  a fresh SD edge. Existing SB/SC/SE mappings remain unchanged.
+- [ ] Obtain the ENCOS model-specific torque-disable and recovery contract,
+  then implement it through the existing owner with fake-protocol coverage.
+  Current emergency shutdown sends zero speed and closes bridge outputs;
+  it does not establish drive torque-off.
+- [ ] Define peer registration/acknowledgement and startup/disconnect behavior
+  before treating ROS stop delivery as a robot-wide safety authority. Current
+  reliable live events require the same host/ROS domain and do not acknowledge
+  every peer or substitute for the independent circuit in the
+  [platform safety design](ROBOT_PLATFORM_ROADMAP.md#stop-and-estop-architecture).
+- [ ] After the selected interfaces are available, perform an operator-chosen
+  supported end-to-end check of stop, red indication, failed recovery and
+  explicit reconnect with no resumed commands. Record its actual scope and
+  timing; no hardware session is automatically scheduled by this TODO.
+
+The blank physical gun stop interface belongs to **WELDER-01**, and lamp wiring
+and output verification to **SIGNAL-01** below. Keep those tasks in their
+canonical entries rather than duplicating them here.
+
 ### CAL-01 — motor-position initialization and physical calibration
 
 Owner: robot description, motor APIs and the ROS coordinate adapter.
@@ -32,9 +63,12 @@ existing candidate/production status.
 
 Owner: [`src/welding_machine/`](../src/welding_machine/TODO.md).
 
-- [ ] Confirm the machine/register map, verify a documented status read, then
-  implement the required named status/command API. Machine communication is
-  separate from arm movement; details stay in the owning package.
+- [ ] Confirm the machine/register map and physical arc/trigger stop interface;
+  verify a documented status read, then implement the required status/command
+  API and the prepared `gun_stop=None` hook. Keep it unconfigured until the
+  operator supplies those details. Offline stop/failure coverage precedes
+  separate physical arc-off/interlock commissioning; details stay in the
+  owning package.
 
 ### SIGNAL-01 — arm signal-light wiring and testing
 
@@ -46,15 +80,17 @@ Owner: [teleop](../src/teleop/TODO.md).
   [wiring guide](ARM_SIGNAL_LIGHT.md#wiring).
 - [ ] With the drives disabled, use the [ROS 2 bench procedure](ARM_SIGNAL_LIGHT.md#run-from-ros-2)
   to check steady green, flashing yellow, steady red, and red on loss of status
-  while the ESP32 stays powered. Check idle-to-motion indication during the
-  next supported Pocket or ROS arm run.
+  while the ESP32 stays powered. Verify E-stop overrides healthy green/yellow
+  updates and failed reconnect returns peers to the stop latch. Check
+  idle-to-motion indication during the next selected supported run.
 
 ## Deferred integration, tests and tuning
 
 ### ROS-02 — production lifecycle and coordinated holding
 
-**Deferred by the operator on Nov 26.** Resume on another day; no ROS control
-implementation or physical ROS session is selected.
+**Broader production lifecycle deferred by the operator on Nov 26.** The
+separately requested Dec 3 software E-stop work is tracked under SAFETY-01;
+it does not select a physical ROS session or complete this lifecycle task.
 
 Owner: `src/motor_control/`, motor APIs and bringup.
 

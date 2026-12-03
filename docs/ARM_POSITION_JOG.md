@@ -1,6 +1,6 @@
 # Joint-angle API and manual arm jog
 
-Updated 2026-11-15. This is a reusable position port and fixture commissioning UI.
+Updated 2026-12-03. This is a reusable position port and fixture commissioning UI.
 For `--teach-file`, `--stop-map` and `--speed-trial`, see the [pose and speed tester guide](ARM_POSE_TEST.md).
 It is separate from ENCOS WASD driving. No hardware is automatically enabled
 at startup. Candidate measured alignment, multi-axis trajectories and collision
@@ -33,8 +33,9 @@ at 880 × 420 pixels with compact joint rows; longer fault messages can add
 height so the table and controls remain visible. Select a
 joint and arm once; holding an arrow moves continuously at 45°/s. Release
 stops and disables torque while retaining authorization for that selection.
-Switching motors, explicit stop, focus loss or faults disarm. Auto-repeat
-press/release events are ignored; they do not queue moves.
+Switching motors, ordinary stop, focus loss or faults disarm. In the explicit
+holding modes, release and Space can retain torque; **X** always requests the
+latched E-stop. Auto-repeat press/release events do not queue moves.
 
 ## Run
 
@@ -48,6 +49,7 @@ With the same six secured, unloaded, free-shaft motors, A1 on CAN1 and A2..A6
 on CAN2, and clearance for the selected window:
 
 ```bash
+source scripts/ros2_env.sh
 python3 scripts/jog_dm_arm.py --execute --unloaded \
   --plan src/robot_description/config/arm_jog.json \
   --port /dev/ttyACM0 \
@@ -68,8 +70,11 @@ still require explicit recovery. Stop other motor-owning processes first.
 | Hold Right / Up | Move continuously in positive direction |
 | Hold Left / Down | Move continuously in negative direction |
 | Release arrow | Disable motion; selected motor stays armed |
-| Space / X / Escape | Stop and disarm |
-| R / Recover fault button | Explicit disabled recovery; stays disarmed, then E + fresh arrow |
+| Space / Escape | Stop and disarm; retain the configured hold in holding modes |
+| X / E-STOP button | Latch the shared software E-stop and request all owned arm torque disabled |
+| R / Reconnect / recover button | Explicit disabled recovery; no resumed movement |
+| H with --hold-all | Activate holding of all configured joints |
+| D in holding modes | Disable torque |
 | Q / window close | Stop, restore original modes and exit |
 
 Example: `1`, `E`, hold Right, release, hold Left. No second E is needed.
@@ -78,7 +83,12 @@ Speed is 45 degrees/s. Motion stops at the session window (default ±90 degrees
 from startup, narrowed with `--window-deg`); holding does not mean unlimited
 rotation. Startup does not change hardware zero. Positive is raw drive direction.
 Two direction keys stop motion; release all before choosing a direction again.
-A window focus loss stops and disarms. Faults lock further motion until recovery.
+A window focus loss stops and disarms, retaining the configured hold in holding
+modes. E-stop and faults lock further motion until explicit recovery. Hardware
+startup requires the sourced ROS environment; other safety participants and the
+light bridge must use the same ROS domain. Offline simulation can run without
+ROS, but then X/R affect only this owner. See [software E-stop and reconnect](EMERGENCY_STOP.md)
+for the gun, chassis and lamp boundaries.
 
 PyQt5 is required (`python3-pyqt5` on Ubuntu; installed on this NUC). The UI is
 a desktop window, and does not require an interactive terminal. Idle positions
@@ -87,13 +97,16 @@ No IDs, gains, current limits or saved parameters are written.
 
 ## Recover a trip inside the keyboard window
 
-After a speed/torque trip or host motion timeout, release all arrows, inspect
-and address the cause, then press **R** or click **Recover fault**. The window
-remains responsive and displays RECOVERING. It saves first-fault evidence before
-clearing the MC02 software latch, verifies all retained motors disabled and
+After E-stop, a speed/torque trip or host motion timeout, release all arrows,
+inspect and address the cause, then press **R** or click **Reconnect / recover**.
+The window remains responsive and displays RECOVERING. For a retained fault,
+it saves first-fault evidence before clearing the MC02 software latch. Recovery
+verifies all retained motors disabled and
 stationary, and re-prepares mode/ranges/timeout. Successful recovery stays
-disarmed; press **E**, then a fresh arrow. Ordinary arm/disarm never clears a
-latched fault. R does not reboot MC02 or require a power cycle for these trips.
+disarmed; reactivate the configured hold with **H** when required, then press
+**E** and a fresh arrow. A new E-stop during recovery keeps the stop latched.
+Ordinary arm/disarm never clears a latched fault. R does not reboot MC02 or
+require a power cycle for these trips.
 
 The same window opens in fault lockout if a disabled MC02 already retains a
 fault at startup. Recovery failures remain locked and show the cause; R can be
