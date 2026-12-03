@@ -33,7 +33,8 @@ with patch('teleop.pocket_teleop.arm_factory', return_value=fail):
     main()
 '''
                 env=dict(os.environ)
-                env['PYTHONPATH']=os.pathsep.join([str(ROOT/'src'),str(ROOT/'src/teleop'),env.get('PYTHONPATH','')])
+                env['PYTHONPATH']=os.pathsep.join([str(ROOT/'src'),str(ROOT/'src/teleop'),
+                    str(ROOT/'src/motor_control'),env.get('PYTHONPATH','')])
                 process=subprocess.Popen([sys.executable,'-c',program,'--ros-args',
                     '-p',f'mapping_file:={mapping}','-p',f'serial_port:={os.ttyname(slave)}',
                     '-p','arm_execute:=false','-p',f'report:={report}'],
@@ -68,6 +69,7 @@ with patch('teleop.pocket_teleop.arm_factory', return_value=fail):
         from geometry_msgs.msg import TwistStamped
         from std_msgs.msg import String, Empty
         master,slave=pty.openpty()
+        os.set_blocking(master, False)
         process=None;probe=None
         rclpy.init()
         try:
@@ -89,16 +91,23 @@ with patch('teleop.pocket_teleop.arm_factory', return_value=fail):
                 report=Path(directory)/'report.json'
                 with (Path(directory)/'node.log').open('w+') as log:
                     env=dict(os.environ)
-                    env['PYTHONPATH']=os.pathsep.join([str(ROOT/'src'),str(ROOT/'src/teleop'),env.get('PYTHONPATH','')])
+                    env['PYTHONPATH']=os.pathsep.join([str(ROOT/'src'),str(ROOT/'src/teleop'),
+                        str(ROOT/'src/motor_control'),env.get('PYTHONPATH','')])
                     process=subprocess.Popen([sys.executable,'-c','from teleop.pocket_teleop import main; main()',
                         '--ros-args','-p',f'mapping_file:={mapping}','-p',f'serial_port:={os.ttyname(slave)}',
-                        '-p','arm_execute:=false','-p',f'arm_plan:={plan}','-p',f'report:={report}'],env=env,stdout=log,stderr=log)
+                        '-p','arm_execute:=false','-p','arm_signal_light:=true',
+                        '-p',f'arm_plan:={plan}','-p',f'report:={report}'],env=env,stdout=log,stderr=log)
+                    light_frames = bytearray()
 
                     def spin(seconds,values=None):
                         end=time.monotonic()+seconds;next_send=0
                         while time.monotonic()<end:
                             if values is not None and time.monotonic()>=next_send:
                                 os.write(master,(row(**values)+'\n').encode());next_send=time.monotonic()+.08
+                            try:
+                                light_frames.extend(os.read(master, 4096))
+                            except BlockingIOError:
+                                pass
                             rclpy.spin_once(probe,timeout_sec=.005)
 
                     spin(2,{})
@@ -107,6 +116,7 @@ with patch('teleop.pocket_teleop.arm_factory', return_value=fail):
                     self.assertTrue(commands)
                     self.assertTrue(dashboards)
                     self.assertTrue(dashboards[-1]['radio_fresh'])
+                    self.assertIn(bytes.fromhex('A5 47 B8'), light_frames)
                     self.assertEqual([r['joint'] for r in dashboards[-1]['arm']['rows']],joints)
                     self.assertEqual(dashboards[-1]['available_joints'],joints)
                     spin(.3,dict(forward=1811))
@@ -119,6 +129,7 @@ with patch('teleop.pocket_teleop.arm_factory', return_value=fail):
                     spin(.15,dict(sb=992,se=1811))
                     spin(.3,dict(sb=992,se=1811,y=1811,forward=1811))
                     self.assertTrue(any('A2: CW' in s for s in statuses))
+                    self.assertIn(bytes.fromhex('A5 59 A6'), light_frames)
                     self.assertEqual(commands[-1].twist.linear.x,.08)
                     if manual:
                         spin(1.5,dict(sb=992,se=1811,y=1811))

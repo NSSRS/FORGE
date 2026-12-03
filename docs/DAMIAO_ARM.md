@@ -297,6 +297,8 @@ the example's main loop and CDC receive callback. ST source notices remain
 in those copies. The fetch does not download motor firmware or flash hardware.
 
 Outputs: `build/dm_mc02/forge_arm.elf`, `forge_arm.bin`, and `forge_arm.map`.
+For the optional NUC/ROS 2 status light and ESP32 wiring, see
+[Arm signal light](ARM_SIGNAL_LIGHT.md).
 The linker targets internal flash at 0x08000000 and DTCM RAM. USB DMA and CPU
 data cache are not enabled. A full SDK installation can use the default
 compiler name; a relocated toolchain can be supplied via `--cc`.

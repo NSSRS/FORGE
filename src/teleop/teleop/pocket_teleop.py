@@ -5,6 +5,7 @@ from pathlib import Path
 import time
 
 from motors.arm_bench import read_arm_plan, validate_plan
+from motor_control.arm_signal import ARM_LIGHT_TOPIC
 from .pocket_input import PocketMapping, PocketCommand
 from .pocket_arm import ArmWorker
 from .radio_stream import RadioStream
@@ -46,7 +47,8 @@ def main(args=None):
                                 ('speed_m_s',.08), ('yaw_rate_rad_s',.28),
                                 ('command_frame','base_link'), ('use_arm',True),
                                 ('arm_execute',False), ('arm_unloaded',False), ('arm_supported',False),
-                                ('arm_plan',''), ('arm_port',''), ('report','')):
+                                ('arm_plan',''), ('arm_port',''), ('report',''),
+                                ('arm_signal_light', False)):
                 self.declare_parameter(name, value)
             self.value = lambda key: self.get_parameter(key).value
             if not self.value('serial_port') or not self.value('command_frame'):
@@ -69,6 +71,8 @@ def main(args=None):
             self.status_publisher = self.create_publisher(String, '/arm/teleop_status', 1)
             self.last_status = None
             self.dashboard_publisher = self.create_publisher(String, '/pocket/telemetry', 1)
+            self.light_publisher = (self.create_publisher(String, ARM_LIGHT_TOPIC, 1)
+                                    if self.value('arm_signal_light') else None)
             self.create_subscription(Empty, '/pocket/stop', self.stop_controls, 1)
             self.next_dashboard = 0.
 
@@ -123,6 +127,12 @@ def main(args=None):
                                                      hardware_arm=self.value('arm_execute'))
                         msg = String(); msg.data = json.dumps(payload, allow_nan=False)
                         self.dashboard_publisher.publish(msg)
+                        if self.light_publisher:
+                            age = state.get('sample_age_ms')
+                            healthy = state.get('ready') and not state.get('error') and age is not None and age < 250
+                            color = ('Y' if state.get('moving') else 'G') if healthy else 'R'
+                            self.light_publisher.publish(String(data=color))
+                            stream.write_light(color)
                         self.next_dashboard = now + .1
                     time.sleep(.02)
             finally:
@@ -140,6 +150,8 @@ def main(args=None):
                             break
                 try:
                     if stream:
+                        if self.light_publisher:
+                            stream.write_light('R')
                         stream.close()
                 finally:
                     try:

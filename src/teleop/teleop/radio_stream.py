@@ -1,4 +1,4 @@
-"""Single-owner, nonblocking reader for the existing ESP32 CSV protocol."""
+"""Single-owner ESP32 USB stream for radio CSV and optional light status."""
 import time
 
 
@@ -7,7 +7,7 @@ class RadioStream:
         if serial_factory is None:
             from serial import Serial
             serial_factory = Serial
-        self.stream = serial_factory(port, 115200, timeout=0, exclusive=True)
+        self.stream = serial_factory(port, 115200, timeout=0, write_timeout=0, exclusive=True)
         self.stream.reset_input_buffer()
         self.pending = bytearray()
         self.last_poll = time.monotonic()
@@ -29,3 +29,12 @@ class RadioStream:
 
     def close(self):
         self.stream.close()
+
+    def write_light(self, color):
+        state = ord(color)
+        try:
+            self.stream.write(bytes((0xA5, state, state ^ 0xFF)))
+        except OSError:
+            # A congested or disconnected light output must not stall radio input.
+            # The ESP32 turns red on silence and resynchronizes at the next frame.
+            pass

@@ -42,6 +42,11 @@ and connector positive pin remain disconnected. GPIO26 is configured as TX but
 unconnected. The receiver is independently powered through XT30; the ESP32 board
 uses PC USB power. GPIO numbers are board labels, not module pad numbers.
 
+The optional arm light reserves GPIO25, GPIO32 and GPIO33. Leave these
+pins open until the lamp inputs are identified. The ESP32's existing USB
+cable carries light commands.
+See the [ESP32 header pin table](ARM_SIGNAL_LIGHT.md#esp32-header-pins).
+
 The ESP32 receives non-inverted 420000 baud 8N1 CRSF, validates length/CRC and
 decodes type 0x16 into sixteen 11-bit raw ticks. USB output is **115200 baud**,
 about 10 rows/s: `age_ms,ch1,...,ch16`. These are neither microseconds nor
