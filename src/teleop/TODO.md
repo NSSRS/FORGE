@@ -6,6 +6,8 @@ Use the [consolidated registry](../../docs/ARM_LAYER_TODOS.md).
   BASE-07 stop/recovery behavior.
 - **SPEED-01:** broader manual-jog investigation is deferred; the selected
   holding/teaching speeds are already implemented.
+- [**SIGNAL-01**](../../docs/ARM_LAYER_TODOS.md#signal-01--arm-signal-light-wiring-and-testing)
+  tracks the remaining lamp wiring and hardware checks.
 
 Preserve fresh intent, input deadlines, cancellation during enable, recovery
 staying disarmed and the existing release/hold behavior. GUI telemetry must not

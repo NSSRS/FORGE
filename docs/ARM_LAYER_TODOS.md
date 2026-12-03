@@ -1,6 +1,6 @@
 # Arm cross-layer TODO registry
 
-Updated 2026-11-26 on `nathan`. This is the consolidated work list.
+Updated 2026-12-03 on `nathan`. This is the consolidated work list.
 [Current status and completed checks](ARM_SESSION_HANDOFF.md) live in the handoff;
 procedures live in [ARM_RIG_TEST.md](ARM_RIG_TEST.md), and contracts in
 [ARM_BASE_LAYER.md](ARM_BASE_LAYER.md). Package TODOs point here rather than
@@ -35,6 +35,19 @@ Owner: [`src/welding_machine/`](../src/welding_machine/TODO.md).
 - [ ] Confirm the machine/register map, verify a documented status read, then
   implement the required named status/command API. Machine communication is
   separate from arm movement; details stay in the owning package.
+
+### SIGNAL-01 — arm signal-light wiring and testing
+
+Owner: [teleop](../src/teleop/TODO.md).
+
+- [ ] Identify the lamp's supply voltage, power and control terminals, input
+  polarity and logic levels. Verify a compatible interface before wiring the
+  lamp or enabling the ESP32 outputs. Record the actual connections in the
+  [wiring guide](ARM_SIGNAL_LIGHT.md#wiring).
+- [ ] With the drives disabled, use the [ROS 2 bench procedure](ARM_SIGNAL_LIGHT.md#run-from-ros-2)
+  to check steady green, flashing yellow, steady red, and red on loss of status
+  while the ESP32 stays powered. Check idle-to-motion indication during the
+  next supported Pocket or ROS arm run.
 
 ## Deferred integration, tests and tuning
 
