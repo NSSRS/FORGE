@@ -24,6 +24,10 @@ WIRE_TIP = (0, -.00054214, -.18834214)  # distal wire face in the D6 CAD frame, 
 WIRE_AXIS = (0, -1, -1)  # nozzle-to-tip direction of the APW503 wire in the D6 frame
 WIRE_GAP = .002  # wire tip above the actual wheel-contact floor, m
 SEAM_XY = (-.440, 0.)  # DOF1-zero centerline, m
+from controls.tools.context import current_tool_id
+if current_tool_id() == "apg35f_air":
+    from controls.tools.air_demo import seam_xy
+    SEAM_XY = seam_xy()
 SEAM_WIDTH = .020  # edge to edge, m
 WIRE_TO_FLOOR_DEG = 80.  # flat butt joint, 10° drag along +X travel
 POSE_GAIN = 400.  # resolved-rate pose feedback, per second
@@ -39,6 +43,10 @@ TARGET_WIRE = wire_direction(WIRE_TO_FLOOR_DEG)
 
 
 def floor_scene(seam_length=.072):
+    from controls.tools.context import current_tool_id
+    if current_tool_id() == "apg35f_air":
+        from controls.tools.air_cooled import floor_scene as air_cooled_floor_scene
+        return air_cooled_floor_scene(seam_length)
     spec = mj.MjSpec.from_file(str(MODEL_DIR / "scene.xml"))
     if sys.platform == "win32":
         # Python opens the Unicode CAD filenames on NTFS and WSL shares.

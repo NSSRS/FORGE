@@ -130,6 +130,10 @@ def evaluate(job):
                 None if settings.limit_profile == "weld" else settings.max_accel_deg_s2
             ),
         )
+        from controls.tools.air_dynamics import allocate_weld_acceleration
+        dynamics = allocate_weld_acceleration(
+            dynamics, path.peaks()[1], enabled=settings.limit_profile == "weld"
+        )
         metrics = objective(
             path,
             settings,
@@ -385,7 +389,12 @@ def main(argv=None):
             (root / "src/robot_description/config/arm_calibration_measured.json").read_text()
         )
     )
-    pose = json.loads((root / "src/robot_description/config/arm_initial_measured.json").read_text())
+    pose_path = root / "src/robot_description/config/arm_initial_measured.json"
+    from controls.tools.context import current_tool_id
+    if current_tool_id() == "apg35f_air":
+        from robot_description.tool_profiles import profile_initial_pose
+        pose_path = profile_initial_pose("apg35f_air")
+    pose = json.loads(pose_path.read_text())
     experiment = json.loads((root / "src/controls/config/weld_experiment.json").read_text())
     settings = Settings(
         hz=experiment["frequency_hz"],

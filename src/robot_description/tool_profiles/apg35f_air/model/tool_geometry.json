@@ -1,0 +1,260 @@
+{
+  "schema": "forge.tool_geometry",
+  "version": 2,
+  "tool": "APG35F 45 degree",
+  "body": "l6_arm_linkage_d6",
+  "joint": "b7_arm_d6",
+  "units": "metres",
+  "wire_tip_site": "wire_tip",
+  "wire_stickout_m": 0.02,
+  "wire_tip_d6_m": [
+    -5e-05,
+    -0.000530410989,
+    -0.223164003944
+  ],
+  "wire_axis_d6": [
+    0.0,
+    -0.707106781187,
+    -0.707106781187
+  ],
+  "material_assumption": {
+    "material": "6061 aluminum",
+    "density_kg_m3": 2700,
+    "scope": "All seven replacement mesh parts",
+    "source": "Operator assumption on 2026-12-07",
+    "measured": false
+  },
+  "inertia": {
+    "mass_kg": 0.571890575269477,
+    "center_d6_m": [
+      -2.693326867619934e-05,
+      0.09459651679594305,
+      -0.03253832922125463
+    ],
+    "fullinertia_kg_m2": [
+      0.0032288461516840022,
+      0.0022460067223065852,
+      0.0010884341793054877,
+      1.9881990423672956e-07,
+      -3.9071938853117695e-07,
+      -0.0004344833136293185
+    ]
+  },
+  "parts": [
+    {
+      "part": "bracket",
+      "mesh": "arm_d6_2_风冷_焊枪支架45.stl",
+      "triangles": 2552,
+      "volume_m3": 7.938014808720137e-05,
+      "mass_kg": 0.21432639983544371,
+      "center_d6_m": [
+        -1.706296046994932e-07,
+        0.06522300717859113,
+        -0.003772530575453771
+      ]
+    },
+    {
+      "part": "cap",
+      "mesh": "arm_d6_3_焊枪支架_上半部分盖子.stl",
+      "triangles": 109704,
+      "volume_m3": 1.883132756735618e-05,
+      "mass_kg": 0.05084458443186169,
+      "center_d6_m": [
+        6.5964030940670465e-09,
+        0.13936226787209036,
+        0.000999991302626499
+      ]
+    },
+    {
+      "part": "gun_body",
+      "mesh": "arm_ref3_apg35f_45_body.stl",
+      "triangles": 5154,
+      "volume_m3": 5.583666423964595e-05,
+      "mass_kg": 0.15075899344704408,
+      "center_d6_m": [
+        -4.993037663453746e-05,
+        0.12665154265858874,
+        0.007962562946227752
+      ]
+    },
+    {
+      "part": "gun_wire",
+      "mesh": "arm_ref3_apg35f_45_wire.stl",
+      "triangles": 96,
+      "volume_m3": 2.236201453881416e-08,
+      "mass_kg": 6.037743925479823e-05,
+      "center_d6_m": [
+        -5.0000020795284124e-05,
+        0.006540657036589177,
+        -0.21609293579514227
+      ]
+    },
+    {
+      "part": "gun_neck",
+      "mesh": "arm_ref3_apg35f_45_neck.stl",
+      "triangles": 1362,
+      "volume_m3": 3.191431397715144e-05,
+      "mass_kg": 0.08616864773830889,
+      "center_d6_m": [
+        -5.072832320091197e-05,
+        0.1166597671730532,
+        -0.08588704087868812
+      ]
+    },
+    {
+      "part": "gun_sleeve",
+      "mesh": "arm_ref3_apg35f_45_sleeve.stl",
+      "triangles": 164,
+      "volume_m3": 7.66696480868601e-06,
+      "mass_kg": 0.02070080498345223,
+      "center_d6_m": [
+        -4.999988974087225e-05,
+        0.07742810915620597,
+        -0.1452054801191628
+      ]
+    },
+    {
+      "part": "gun_nozzle",
+      "mesh": "arm_ref3_apg35f_45_nozzle.stl",
+      "triangles": 1796,
+      "volume_m3": 1.8159543479300575e-05,
+      "mass_kg": 0.04903076739411155,
+      "center_d6_m": [
+        -4.955962210489432e-05,
+        0.046593905243116324,
+        -0.1760403897551447
+      ]
+    }
+  ],
+  "provenance": {
+    "bracket": "Supplied millimetre STL; converted into D6 metres",
+    "cap": "Corrected STEP with 37 x 22 mm mounting pattern; centered on bracket holes",
+    "gun": "Per-solid extraction from supplied SolidWorks assembly and its referenced parts",
+    "bracket_native_to_d6": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.127
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        -0.041999999999999996
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "cap_native_to_d6": [
+      [
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.127
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0,
+        0.0010000000000000009
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "gun_assembly_to_d6": [
+      [
+        0.0,
+        0.0,
+        -1.0,
+        -5e-05
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        -0.0029
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0995
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "source_sha256": {
+      "arm_ref3_APG35F_45度.SLDASM": "5a903dd19b11dc1b704a7180e98e72a18252c89044f92e2169f0d88b605ee7ba",
+      "arm_d6_3_焊枪支架_上半部分盖子.STEP": "ffeed2388518dd37034502e70a2739d969e65d7f58adaa7542db4f7e6209eee9",
+      "arm_d6_2_风冷_焊枪支架45.STL": "dccf281aa9a35771f005ca8e639072c2691a4f555116020699392437cb288c5d"
+    }
+  },
+  "limitations": [
+    "Mounting orientation is corrected; physical encoder zero is not recalibrated.",
+    "Uniform 6061 aluminum inertia is a preview estimate; internal materials, cables and fasteners are not identified.",
+    "Historical APW503 plans and response compensation retain their old model fingerprints.",
+    "Existing saved wall poses are retained: flat-wall wire overlap 10.485 mm, curved/bumpy 12.632 mm. Automatic spawn fitting rejects them; adjust preview pose before dynamic use."
+  ],
+  "mounting": {
+    "basis": "Operator corrected the reversed D6 mount on 2026-12-07; all seven parts are turned together.",
+    "motor_face_d6_z_m": 0.0,
+    "bracket_native_mating_face_z_m": 0.042,
+    "bracket_native_outer_face_z_m": 0.027,
+    "mounting_plate_d6_z_extent_m": [
+      -0.015,
+      0
+    ],
+    "description": "Native bracket +Z faces the motor; the 42 mm face seats at D6 Z=0 and the 27 mm counterbored face is outward at Z=-15 mm. Gun-to-bracket placement is retained.",
+    "correction_from_reversed_candidate": [
+      [
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0,
+        -0.015
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}

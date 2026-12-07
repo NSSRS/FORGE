@@ -11,7 +11,7 @@ sys.path[:0] = [
         for name in ("controls", "motor_control", "simulation", "robot_description")
     ),
 ]
-from controls.controller.weld_search import main
+from controls.tools.runtime import optimize_main as main
 
 if __name__ == "__main__":
     raise SystemExit(main())

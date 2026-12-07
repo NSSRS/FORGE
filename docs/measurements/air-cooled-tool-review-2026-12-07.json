@@ -1,0 +1,287 @@
+{
+  "date": "2026-12-07",
+  "schema": "forge.air_cooled_tool_review",
+  "version": 1,
+  "scope": "Offline model, planning and simulated controller validation; no hardware operated",
+  "hardware_qualified": false,
+  "hardware_used": false,
+  "source_profile": {
+    "id": "apg35f_air",
+    "profile_fingerprint": "89f2a91ee6291c5db8c88161a532bdb4207c50ee6ec99d35bd119e088188703b",
+    "scene_fingerprint": "0e59f5eb5de7856cbc4ba61e34e573f39be4d28892e5cd6f7432e3e5a6a437bf"
+  },
+  "comparison": [
+    {
+      "case": "historical_water_v7",
+      "effective_hz": 1.729909669715139,
+      "selected": "free_D1_motor_weighted",
+      "A1_requested_acceleration_deg_s2": 2624.7064623564715,
+      "A1_allocated_acceleration_deg_s2": 2042.998017844783,
+      "A5_static_torque_nm": 0.2276028009056847,
+      "A5_inertia_row_sum_kg_m2": 0.02888496836001332,
+      "torque_budget_nm": [
+        10.0,
+        6.0,
+        6.0,
+        1.75,
+        1.75,
+        1.75
+      ],
+      "commissioning_weld_acceleration_cap": null
+    },
+    {
+      "case": "current_water_unchanged",
+      "effective_hz": 1.729907163258501,
+      "selected": "free_D1_motor_weighted",
+      "A1_requested_acceleration_deg_s2": 2624.71406297721,
+      "A1_allocated_acceleration_deg_s2": 2042.9980137650327,
+      "A5_static_torque_nm": 0.22760280090468393,
+      "A5_inertia_row_sum_kg_m2": 0.028884968395909746,
+      "torque_budget_nm": [
+        10.0,
+        6.0,
+        6.0,
+        1.75,
+        1.75,
+        1.75
+      ],
+      "commissioning_weld_acceleration_cap": null
+    },
+    {
+      "case": "air_original_speed_weighted_box",
+      "effective_hz": 0.8197374303930066,
+      "selected": "free_D1_motor_weighted",
+      "A1_requested_acceleration_deg_s2": 2525.15321127662,
+      "A1_allocated_acceleration_deg_s2": 441.3443975080298,
+      "A5_static_torque_nm": 0.8655304890404719,
+      "A5_inertia_row_sum_kg_m2": 0.09656560478356403,
+      "torque_budget_nm": [
+        10.0,
+        6.0,
+        6.0,
+        1.75,
+        1.75,
+        1.75
+      ],
+      "commissioning_weld_acceleration_cap": null
+    },
+    {
+      "case": "air_path_proportional_box",
+      "effective_hz": 1.6944602217114992,
+      "selected": "free_D1_equal_utilization",
+      "A1_requested_acceleration_deg_s2": 2532.655148051705,
+      "A1_allocated_acceleration_deg_s2": 1891.381633909231,
+      "A5_static_torque_nm": 0.8655271458493846,
+      "A5_inertia_row_sum_kg_m2": 0.09657528728967345,
+      "torque_budget_nm": [
+        10.0,
+        6.0,
+        6.0,
+        1.75,
+        1.75,
+        1.75
+      ],
+      "commissioning_weld_acceleration_cap": null
+    }
+  ],
+  "mass_assumption": {
+    "material": "6061 aluminum",
+    "density_kg_m3": 2700,
+    "air_tool_mass_kg": 0.571890575269477,
+    "measured": false
+  },
+  "unchanged": {
+    "water_model": true,
+    "measured_calibration": true,
+    "motor_torque_budgets": true,
+    "speed_current_trips": true,
+    "torque_reserve_fraction": 0.5,
+    "retime_margin": 1.02,
+    "preparation_policy": true
+  },
+  "demonstration": {
+    "seam_xy_m": [
+      -0.46,
+      0
+    ],
+    "standby_model_deg": [
+      0,
+      20,
+      -18,
+      0,
+      78,
+      0
+    ],
+    "full_stroke_mm": 20,
+    "nominal_feed_per_cycle_mm": 6,
+    "requested_hz": 2,
+    "preparation_speed_deg_s": 5
+  },
+  "validation": [
+    {
+      "mode": "strict-simulation",
+      "passed": true,
+      "effective_hz": 1.6944602217114992,
+      "effective_feed_m_s": 0.010166761330268996,
+      "preparation_timing": {
+        "target_s": 5.0,
+        "nominal_total_s": 7.149090625763554,
+        "minimum_settling_s": 0.6000000000000001,
+        "lower_bound_total_s": 3.647186012268359,
+        "acceleration_only_lower_bound_s": 1.9857655755578316,
+        "nominal_meets_target": false,
+        "ruled_out_by_limits": false,
+        "stages": [
+          {
+            "stage": "home",
+            "nominal_motion_s": 0.5,
+            "lower_bound_s": 0.0
+          },
+          {
+            "stage": "approach",
+            "nominal_motion_s": 6.049090625763554,
+            "lower_bound_s": 3.0471860122683587
+          }
+        ],
+        "hardware_qualified": false
+      },
+      "spatial_clearance_policy": "enforced",
+      "strict_path_resampling": [
+        {
+          "stage": "home",
+          "samples": 26,
+          "duration_s": 0.5,
+          "minimum_wire_tip_floor_gap_mm": 74.417823873408,
+          "minimum_reported_contact_distance_mm": null,
+          "strict_spatial_and_stop_checks_passed": true,
+          "enforced_contact_clearance_mm": 2.0
+        },
+        {
+          "stage": "approach",
+          "samples": 304,
+          "duration_s": 6.049090625763554,
+          "minimum_wire_tip_floor_gap_mm": 1.9999999999984752,
+          "minimum_reported_contact_distance_mm": null,
+          "strict_spatial_and_stop_checks_passed": true,
+          "enforced_contact_clearance_mm": 0.5
+        },
+        {
+          "stage": "weld",
+          "samples": 1297,
+          "duration_s": 3.54095063614988,
+          "minimum_wire_tip_floor_gap_mm": 1.999999202357411,
+          "minimum_reported_contact_distance_mm": null,
+          "strict_spatial_and_stop_checks_passed": true,
+          "enforced_contact_clearance_mm": 0.5
+        }
+      ]
+    },
+    {
+      "mode": "physical-policy",
+      "passed": true,
+      "effective_hz": 1.6944602217114992,
+      "effective_feed_m_s": 0.010166761330268996,
+      "preparation_timing": {
+        "target_s": 5.0,
+        "nominal_total_s": 7.149090625763554,
+        "minimum_settling_s": 0.6000000000000001,
+        "lower_bound_total_s": 3.647186012268359,
+        "acceleration_only_lower_bound_s": 1.9857655755578316,
+        "nominal_meets_target": false,
+        "ruled_out_by_limits": false,
+        "stages": [
+          {
+            "stage": "home",
+            "nominal_motion_s": 0.5,
+            "lower_bound_s": 0.0
+          },
+          {
+            "stage": "approach",
+            "nominal_motion_s": 6.049090625763554,
+            "lower_bound_s": 3.0471860122683587
+          }
+        ],
+        "hardware_qualified": false
+      },
+      "spatial_clearance_policy": "advisory",
+      "strict_path_resampling": [
+        {
+          "stage": "home",
+          "samples": 26,
+          "duration_s": 0.5,
+          "minimum_wire_tip_floor_gap_mm": 74.417823873408,
+          "minimum_reported_contact_distance_mm": null,
+          "strict_spatial_and_stop_checks_passed": true,
+          "enforced_contact_clearance_mm": 2.0
+        },
+        {
+          "stage": "approach",
+          "samples": 304,
+          "duration_s": 6.049090625763554,
+          "minimum_wire_tip_floor_gap_mm": 1.9999999999984752,
+          "minimum_reported_contact_distance_mm": null,
+          "strict_spatial_and_stop_checks_passed": true,
+          "enforced_contact_clearance_mm": 0.5
+        },
+        {
+          "stage": "weld",
+          "samples": 1297,
+          "duration_s": 3.54095063614988,
+          "minimum_wire_tip_floor_gap_mm": 1.999999202357411,
+          "minimum_reported_contact_distance_mm": null,
+          "strict_spatial_and_stop_checks_passed": true,
+          "enforced_contact_clearance_mm": 0.5
+        }
+      ]
+    }
+  ],
+  "additional_checks": {
+    "archived_v7_mapping_complete_paths": true,
+    "regular_and_irregular_fake_pid_repeat_and_pause": true,
+    "coupled_dispatched_acceleration_checks": true,
+    "independent_mesh_inertia_check": true
+  },
+  "previous_controller": "arm-weld-v7-baseline-2026-11-24.json",
+  "explanation": "Air-only acceleration allocation follows the actual path peak proportions within the unchanged coupled half-reserve and 2% retiming margin; the existing planner/controller and water-cooled behavior are preserved.",
+  "limitations": [
+    "Air-gun response and dynamics are not measured on physical hardware.",
+    "Old v7 response coefficients remain specific to the recorded water-cooled setup.",
+    "Saved native wall poses overlap the longer air gun; floor-control validation does not validate those poses."
+  ],
+  "reproduction": {
+    "guide": "../WELDING_GUN_SELECTION.md",
+    "plan_command": ".venv/bin/python scripts/control_weld.py --gun apg35f_air --plan-only --arm --profile weld --cycles 6",
+    "tests": "See tests/README.md: Welding-gun selection (2026-12-07)"
+  },
+  "software_verification": {
+    "tests_passed": 187,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "elapsed_seconds": 104.738,
+    "suites": [
+      "test_welding_tool_profiles",
+      "test_tool_runtime",
+      "test_tool_geometry",
+      "test_air_cooled_control",
+      "test_tool_selection",
+      "test_tool_standby",
+      "test_air_dynamics",
+      "test_weld_panel",
+      "test_weave_xy_z",
+      "test_weld_response",
+      "test_weld_preview",
+      "test_model_compatibility",
+      "test_weld_constraints",
+      "test_weld_search",
+      "test_weld_tracking",
+      "test_weld_command_sampling"
+    ],
+    "packages_built": [
+      "controls",
+      "robot_description"
+    ],
+    "all_tool_modules_and_assets_packaged": true,
+    "local_documentation_links_checked": true
+  }
+}

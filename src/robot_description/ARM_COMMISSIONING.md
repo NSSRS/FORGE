@@ -64,6 +64,11 @@ Corrected A3 ends are 72.77/151.39 deg; standby raw A3 149.39 deg is a calculate
 initial anchors. Independently validate these candidates before production use.
 See [weld motion](../../docs/WELD_MOTION.md); no loaded weld has been qualified.
 
+The APG35F air-gun profile is separate from those calibration files. Selecting
+it converts its authored standby through the selected unchanged mapping and
+checks a new tool-specific path; it does not change encoder zero or promote
+physical qualification. See [welding-gun selection](../../docs/WELDING_GUN_SELECTION.md).
+
 `urdf/damiao_motor.xacro` identifies families; model poses/clearance-study ranges
 are not hardware targets. `config/chassis_motors.json` remains ENCOS-only.
 Use [the rig guide](../../docs/ARM_RIG_TEST.md) for current keyboard/disabled

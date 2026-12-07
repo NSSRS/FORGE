@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 for package in ("controls", "simulation", "robot_description"):
     sys.path.insert(0, str(ROOT / "src" / package))
 
-from controls.simulation.weave_xy_z import main
+from controls.tools.runtime import weave_main as main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

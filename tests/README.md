@@ -1,5 +1,42 @@
 # Controls, sensors, and robot-model tests
 
+## Welding-gun selection (2026-12-07)
+
+Run the profile, corrected-geometry, session-routing and fake-owner dropdown checks:
+
+```bash
+QT_QPA_PLATFORM=offscreen PYTHONPATH=tests .venv/bin/python -m unittest \
+  test_welding_tool_profiles test_tool_runtime test_tool_geometry \
+  test_air_cooled_control test_tool_selection test_tool_standby test_air_dynamics \
+  test_weld_panel -v
+```
+
+`test_air_cooled_control` includes a real spawned planner worker with selected
+APG35F geometry, stale/wrong-tool plan rejection and request-hash preservation.
+`test_tool_runtime` covers clean restart, per-gun response/solution/start arguments,
+headless audits and early incompatible-compensation rejection. Profile tests
+verify the legacy model identity and complete-cache integrity. All use offline
+models or fake owners; none opens physical motor hardware.
+
+The unchanged water-cooled trajectory/response regressions are:
+
+```bash
+QT_QPA_PLATFORM=offscreen MUJOCO_GL=egl PYTHONPATH=tests .venv/bin/python -m unittest \
+  test_weave_xy_z test_weld_response test_weld_preview test_model_compatibility -v
+```
+
+The air-tool profile uses the approved seam at X=-0.460 m and its own standby.
+Full strict-simulation and physical-policy paths pass offline geometry checks;
+actual PID control also completes preparation, repeated welding and pause with
+fake shafts at regular and irregular tick intervals. The air-only acceleration
+allocation reaches about 1.69 Hz within the unchanged coupled torque budget;
+tests verify the full box inequality and preserve exact water defaults. Air
+standby conversion also retains the operator-selected archived v7 calibration.
+Air tracking starts with documented zero/unmeasured lag estimates;
+water tracking reports retain exact legacy defaults. See
+[tool selection and planning limits](../docs/WELDING_GUN_SELECTION.md).
+
+
 ## Software E-stop and reconnect
 
 Run the focused policy, owner and Qt tests without motors or serial devices:

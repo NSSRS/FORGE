@@ -4,6 +4,8 @@
 
 Status and acceptance scope live in the [consolidated registry](../../docs/ARM_LAYER_TODOS.md).
 Implementation and reproduction live in [WELD_MOTION.md](../../docs/WELD_MOTION.md).
+The Dec 7 [air/water gun selection](../../docs/WELDING_GUN_SELECTION.md) is
+implemented and checked offline; it does not reopen deferred physical tuning.
 
 - **ROS-02 (deferred by the operator on Nov 26):** integrate the production lifecycle using the atomic target API;
   reuse the coordinated owner's existing stop/recovery tests. Weld trajectory

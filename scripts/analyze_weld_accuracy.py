@@ -8,7 +8,7 @@ sys.path[:0] = [
     str(source),
     *(str(source / package) for package in ("controls", "simulation", "robot_description")),
 ]
-from controls.hardware.weld_accuracy import main
+from controls.tools.runtime import analysis_main as main
 
 if __name__ == "__main__":
     raise SystemExit(main())

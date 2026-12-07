@@ -4,7 +4,7 @@ Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 
-## Current status — December 3
+## Current status — December 7
 
 - **Software E-stop:** keyboard/dashboard **X** latches stop and **R** requests
   recovery without resuming old commands. The arm requests torque disable,
@@ -13,7 +13,14 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   ENCOS torque-off and lamp wiring remain unverified. See the
   [controls and limits](docs/EMERGENCY_STOP.md) and
   [remaining integration work](docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration).
-- **Welding:** the operator selected **v7**, with exact sampled commands and
+- **Welding-gun selection:** simulation and physical-control panels now offer
+  APW503 water-cooled and APG35F air-cooled profiles. The corrected air tool has
+  separate geometry, TCP, estimated inertia, standby and tracking data. It reuses
+  the existing controller and plans 1.694 Hz versus the unchanged water baseline
+  at 1.730 Hz, with the same 20 mm stroke and 6 mm feed per cycle. These new-gun
+  results are offline, not measured hardware performance. See
+  [selection and comparison](docs/WELDING_GUN_SELECTION.md).
+- **Water-cooled welding:** the operator selected **v7**, with exact sampled commands and
   bounded A1/A6 response compensation. Matched-cycle tip RMS is 2.168 mm and
   orientation peak 0.759 deg; startup still peaks at 1.095 deg. Further tuning
   and ILC are deferred. Preserve the [baseline and reusable scheme](docs/measurements/arm-weld-v7-baseline-2026-11-24.json).
@@ -87,6 +94,17 @@ still disables torque on stop. See the
 owning modules, profiles, entry points and report/log locations.
 
 ## Robot model and preview
+
+The original APW503 model remains the default. To inspect the corrected APG35F
+tool in the weld panel with fake motors and outputs initially off:
+
+```bash
+.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld --gun apg35f_air
+```
+
+Gun-specific source assets live in `src/robot_description/tool_profiles/`;
+selection creates a separate cached model and preserves the original MJCF.
+See the [robot-description package](src/robot_description/README.md).
 
 See [model setup, coordinates, collisions and compatibility](docs/ONSHAPE_ARM_PREVIEW.md).
 From this checkout, create .venv and install src/simulation/requirements.txt, then:
@@ -170,7 +188,7 @@ ROS 2 nodes, teleoperation, localization, trajectory tracking, and ESTOP archite
 src/
   encos_driver/    ENCOS chassis C11 EtherCAT driver and bench utilities
   damiao_firmware/ DM-MC02 arm firmware, USB protocol and watchdogs
-  robot_description/ Shared MJCF/meshes, chassis/arm inventories and motor Xacro macros
+  robot_description/ Shared MJCF/meshes, independent welding-tool profiles and motor inventories
   controls/       Shared planners, simulation control and real ENCOS/Damiao weld execution
   welding_machine/ Read-only Modbus RTU/TCP commissioning probe
   simulation/     MuJoCo previews, CAD integration, terrain and rendering
@@ -255,6 +273,7 @@ the combined motor launch retains its existing transport settings.
 | [Protocol reference](docs/ENCOS_BRINGUP.md) | Packet units/encoding, vendor findings, and original bring-up design |
 | [Platform roadmap](docs/ROBOT_PLATFORM_ROADMAP.md) | Planned chassis control, localization, and safety architecture |
 | [Motor telemetry](docs/MOTOR_TELEMETRY.md) | ENCOS/Damiao cached data, ROS topics, units and freshness limits |
+| [Welding-gun selection](docs/WELDING_GUN_SELECTION.md) | Independent water/air profiles, corrected mounting, calibration routing and speed comparison |
 | [Weld motion](docs/WELD_MOTION.md) | Measured alignment, motor constraints, CMA-ES, hardware control and plan animation |
 | [Open work](docs/ARM_LAYER_TODOS.md) | Arm welding acceptance, deferred load compensation and sensor/ESO feedback |
 | [Chassis/model open work](docs/CHASSIS_MODEL_COMMS_TODOS.md) | Geometry, four-wheel mapping, communication and physical acceptance |

@@ -135,6 +135,30 @@ explicitly labeled offline. Code and interface text remain English.
 
 ## Weld panel with embedded model preview
 
+Use the **Welding gun** dropdown for APW503 water-cooled or APG35F air-cooled.
+The selection is available in both simulation and physical-control modes.
+Changing guns requires outputs and retained hold off; the old session shuts
+down before the new panel starts with outputs off and no accepted plan.
+
+For the approved air-gun demo without hardware:
+
+```bash
+.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld --gun apg35f_air
+```
+
+Keep the operator's reviewed `--mapping` when using a different calibration.
+Without an explicit `--initial-pose`, air mode derives its own matching standby
+from the unchanged model angles; a water standby or response profile is not an
+air-tool calibration. Explicit initial-pose overrides remain checked against
+the selected map. Physical mode still starts from fresh feedback and retains
+the existing fixture, port and motor-profile requirements. Common connection
+and preparation options persist across dropdown changes, so inspect the new
+route. The 1.694 Hz air result uses default 5 deg/s preparation and no raised
+approach override; the old 30 deg/s loaded-trial settings below are separate.
+
+Air journals default to `build/weld/apg35f_air/sessions/<session>/`; water retains
+`build/weld/latest/`. See [tool details and offline evidence](WELDING_GUN_SELECTION.md).
+
 The panel defaults to `--tracker pid` for bounded host PID position tracking and
 velocity lead. Preparation now slows its common clock when shafts trail the
 reference, with command braking inside the existing correction envelope;
@@ -403,6 +427,7 @@ offline simulation starts at the configured mapping's simulation pose.
 
 ## Weld motion accuracy test
 
+This test and command describe the original APW503 water-cooled gun.
 The operator-selected baseline is restored v7 with the exact version-1 bounded
 A1/A6 response profile from the physical v7 run. Further weld tuning is deferred.
 For later welding, close the previous panel

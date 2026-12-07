@@ -88,6 +88,22 @@ larger mismatches require a geometry review. Source CAD and visual/collision mes
 remain unchanged. Saved flat/curved/bumpy poses are reclosed after this correction.
 This dimension does not calibrate motor zeros or certify physical joint limits.
 
+## Welding-gun profiles (2026-12-07)
+
+The default model and existing control path remain the original APW503
+water-cooled gun. The weld panel now includes a gun dropdown in simulation and
+physical-control modes. APG35F air-cooled geometry, corrected D6 mounting, TCP
+and 6061 preview inertia are stored separately and selected in a fresh session.
+See [gun selection, data and current planning limits](WELDING_GUN_SELECTION.md).
+
+The selected air-cooled model has its own identity and cannot reuse water-cooled
+response compensation. Its approved floor demonstration uses a separate seam
+at X=-0.460 m and standby with 74.4 mm tip clearance. The complete path passes
+offline checks; air-specific acceleration allocation reaches about 1.69 Hz from
+a 2 Hz request within the same coupled torque budget. Water planning is unchanged.
+Saved native wall poses still need clearance adjustment for the longer gun.
+The original measured limits and calibration remain unchanged.
+
 ## Full simulation
 
 Space runs/pauses; WASD drives; X clears wheel targets; R resets and pauses.

@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>robot_description</name><version>0.1.0</version>
-  <description>Shared MJCF assets, motor inventories and visual macros</description>
+  <description>Shared MJCF assets, independent welding-tool profiles, motor inventories and visual macros</description>
   <maintainer email="forge@example.invalid">FORGE developers</maintainer>
   <license>Proprietary</license>
   <buildtool_depend>ament_python</buildtool_depend>

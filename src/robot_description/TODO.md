@@ -8,6 +8,11 @@ Use the [consolidated registry](../../docs/ARM_LAYER_TODOS.md) for status and
 - **LOAD-01 / FEEDBACK-01:** future mass/inertia and sensor-frame work when those
   features are selected, not another current motor-test sequence.
 
+Separate APW503/APG35F tool profiles, corrected air mounting/cap/TCP and the
+approved floor demonstration are implemented; see the [package guide](README.md).
+The air inertia remains an assumed 6061 estimate. Saved native wall poses still
+overlap the longer gun and need separate posing before dynamic use.
+
 The reference captures, return round and A5 visual comparison are already
 recorded. Only investigate a new discrepancy or needed range; do not repeat
 those rounds. Support/stop evidence belongs to BASE-07, deployment identity to

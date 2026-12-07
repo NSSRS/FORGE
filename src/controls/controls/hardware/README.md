@@ -15,6 +15,13 @@ point; production lifecycle integration remains separate work.
 | `weld_plan.py` | Compatibility exports from `controller/weld_plan.py` |
 | `simulation.weld_preview` | Separate renderer process; receives poses, never transport handles |
 
+The panel's gun dropdown and `--gun` are routed by sibling `../tools/` before
+model imports. APW503 retains the original execution class and v7 data. APG35F
+uses a separate controller subclass, unmeasured tracking defaults and
+profile/model identity checks while sharing the same owner/state machine.
+Its path allocation retains the existing coupled torque budget and runtime
+command guards. See [tool selection](../../../../docs/WELDING_GUN_SELECTION.md).
+
 ## Adapter contract
 
 The execution thread owns `begin_cycle`, `poll`, feedback reads, activation, `command`,
@@ -27,7 +34,7 @@ ArmGroupHoldPort -> ArmBus -> DM-MC02 -> CAN`. Native mode 2 carries position
 and speed allowance. Firmware with capability `0x04000000` receives one complete
 type-30 batch; older firmware retains sequential type 4. The report records
 `group_command_transport` and `usb_command_type`. An explicit `--weld-response-profile` selects the
-operator-selected v7 bounded periodic A1/A6 response baseline, with the original
+operator-selected water-cooled v7 bounded periodic A1/A6 response baseline, with the original
 quintic first-cycle blend and capped residual feedback (0.20/0.05 deg).
 Its exact physical-run profile is restored; preparation is unchanged.
 The plan, preview and accuracy analyzer share `weld_entry`; only periodic lag
@@ -138,7 +145,8 @@ not a deadline. The current loaded trial explicitly uses 30 deg/s, a 10 s goal,
 a 30 mm raised approach and 2.3 s final-lowering minimum; defaults remain unchanged.
 Generated plans/logs stay ignored. Explicitly preserved session reports are
 indexed in [the evidence archive](../../../../docs/measurements/weld/2026-11-17/README.md).
-Normal launches need no `--output`: `build/weld/latest/session.jsonl` exposes the
+Air sessions default to their own `build/weld/apg35f_air/sessions/<session>/`
+report and live journal. Water launches need no `--output`: `build/weld/latest/session.jsonl` exposes the
 live journal and `build/weld/latest/session.json` the final report after close.
 Each run writes to its own directory under `build/weld/sessions/`; the latest
 link changes atomically without redirecting an earlier writer or deleting evidence.

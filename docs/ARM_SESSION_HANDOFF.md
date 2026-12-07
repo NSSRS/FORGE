@@ -1,11 +1,26 @@
 # Arm and chassis session handoff
 
-Updated 2026-12-03 on `nathan`. This file describes the current baseline;
+Updated 2026-12-07 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Current status and next session
+
+The Dec 7 APG35F air-cooled integration is complete in the existing weld panel:
+gun selection, corrected D6/cap/gun geometry, independent TCP/inertia data and
+calibration-aware standby. The original APW503 water-cooled v7 setup remains
+the default and is unchanged. See [tool selection](WELDING_GUN_SELECTION.md)
+and the [offline comparison record](measurements/air-cooled-tool-review-2026-12-07.json).
+
+The approved air demo plans 1.694460 Hz / 10.166761 mm/s, with the same 20 mm
+stroke and 6 mm advance per cycle as the 1.729910 Hz water baseline. It reuses
+the controller and allocates acceleration within the same coupled torque
+budget; the preliminary 0.82 Hz result is superseded. Complete strict and
+physical-policy paths, the archived v7 mapping, and regular/irregular PID
+fake-shaft replay passed. Physical air-gun response remains unmeasured. The
+6061 mass/inertia is a labeled estimate; no hardware session or recalibration
+was performed. Original CAD sources remain untouched.
 
 The operator selected software E-stop/reconnect work on Dec 3. **X** now
 requests a shared latched stop and red indication; **R** requests recovery with
@@ -53,7 +68,7 @@ the BIN SHA-256 is
 `3af088b745878d6b302b784cebd8f23e947d17a9795133b977885f4c6b23c7df`.
 This is software evidence, not new physical qualification or a v7 tuning change.
 
-The operator selected **v7 for welding** and deferred further weld tuning.
+The operator selected **v7 for water-cooled welding** and deferred further weld tuning.
 The operator removed the gun-off/gun-on paired hold comparison from the test
 plan on Nov 26; do not request gun removal for that comparison.
 PROTECT-01 is also deferred by the operator. The
@@ -69,7 +84,8 @@ USB identity/cached state and the invalid readback request described above.
 | Subsystem | Current entry point | Status |
 | --- | --- | --- |
 | Software stop and reconnect | [E-stop guide](EMERGENCY_STOP.md) | X/R implemented offline; SA/SD, gun, ENCOS torque-off and physical lamp boundaries remain open |
-| Arm welding | [V7 operator command](ARM_RIG_TEST.md#weld-motion-accuracy-test) | ACCURACY-01 measurement/review complete Nov 26; further tuning remains deferred under SPEED-01. V7 remains selected |
+| Water-cooled welding | [V7 operator command](ARM_RIG_TEST.md#weld-motion-accuracy-test) | Original physical v7 baseline retained; further physical tuning remains deferred |
+| Air-cooled welding | [Gun selection](WELDING_GUN_SELECTION.md) | Corrected model and separate profile; 1.694 Hz offline path/controller checks passed; hardware tracking unmeasured |
 | Four ENCOS motors | `bash scripts/run_motor_test.sh --four-motors` | IDs 1/2 CAN1, 3/4 CAN2; slots 0/1/3/4; 5 RPM, 2 A trial limits |
 | Combined sensors/Pocket | [Full-system guide](FULL_SYSTEM_TEST.md) | Deferred by operator on Nov 26; chassis not assembled. When resumed, explicitly select `chassis_four_motor_bench.yaml` for four |
 
@@ -125,6 +141,9 @@ stop latency. USB remained connected; moving stop distance, physical stop timing
 and other failure cases remain unmeasured. They are not new automatic test tasks.
 
 ## V7 baseline and reusable control scheme
+
+This section describes the recorded APW503 water-cooled setup. Its measured
+response coefficients do not apply to the new APG35F profile.
 
 The active `src/controls/config/weld_response_gun_20261124.json` exactly matches
 physical session `20261124T101206.334308Z-lz462pcc`: tracker version **7**,

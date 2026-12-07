@@ -11,7 +11,7 @@ sys.path[:0] = [
         for name in ("controls", "motor_control", "simulation", "robot_description", "teleop")
     ),
 ]
-from controls.hardware.weld_app import main
+from controls.tools.runtime import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,0 +1,73 @@
+{
+  "schema": "forge.welding_tool_profile",
+  "version": 1,
+  "id": "apg35f_air",
+  "label": "APG35F - air cooled",
+  "description": "Corrected arm_d6_2 bracket, STEP cap and APG35F 45-degree gun.",
+  "mass_kg": 0.571890575269477,
+  "mass_source": "Preview estimate: all replacement solids assumed homogeneous 6061 aluminum at 2700 kg/m3; not measured.",
+  "wire_tip_d6_m": [
+    -5e-05,
+    -0.000530410989,
+    -0.223164003944
+  ],
+  "wire_axis_d6": [
+    0.0,
+    -0.707106781187,
+    -0.707106781187
+  ],
+  "geometry_file": "model/tool_geometry.json",
+  "model_overlay": "model",
+  "remove_base_assets": [
+    "arm_d6_1_焊枪支架45_1.stl",
+    "arm_d6_ref2_焊枪apw503_45度_1.stl",
+    "arm_d6_ref2_焊枪apw503_45度_1__ebom_freeparts_1_solid1.stl",
+    "arm_d6_ref2_焊枪apw503_45度_1__ebom_freeparts_1_solid2.stl",
+    "arm_d6_ref2_焊枪apw503_45度_1__ebom_freeparts_1_solid3.stl"
+  ],
+  "response_profile": null,
+  "response_profile_note": "The water-cooled APW503 v7 response compensation is incompatible with this tool.",
+  "hardware_calibration_changed": false,
+  "production_qualified": false,
+  "limitations": [
+    "Mounting orientation is corrected; physical encoder zero is not recalibrated.",
+    "Uniform 6061 aluminum inertia is a preview estimate; internal materials, cables and fasteners are not identified.",
+    "Historical APW503 plans and response compensation retain their old model fingerprints.",
+    "Existing saved wall poses are retained: flat-wall wire overlap 10.485 mm, curved/bumpy 12.632 mm. Automatic spawn fitting rejects them; adjust preview pose before dynamic use."
+  ],
+  "initial_pose_file": "arm_initial_demo.json",
+  "demo": {
+    "seam_xy_m": [
+      -0.46,
+      0.0
+    ],
+    "source": "Operator-approved separate air-cooled demo park above the floor on 2026-12-07",
+    "calibration_changed": false,
+    "hardware_qualified": false,
+    "standby_model_deg": [
+      0.0,
+      20.0,
+      -18.0,
+      0.0,
+      78.0,
+      0.0
+    ]
+  },
+  "tracking": {
+    "initial_lead_time_s": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "initial_estimate_source": "APG35F air: unmeasured initial lag (zero); bounded preparation adaptation remains enabled"
+  },
+  "dynamics_policy": {
+    "weld_acceleration_allocation": "path_proportional",
+    "minimum_requested_acceleration_deg_s2": 1.0,
+    "acceleration_torque_reserve_fraction": 0.5,
+    "source": "Air-only allocation within unchanged coupled torque envelope; provisional CAD model"
+  }
+}

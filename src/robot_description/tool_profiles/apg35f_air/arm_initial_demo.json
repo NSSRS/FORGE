@@ -1,0 +1,203 @@
+{
+  "joint_angles_rad": {
+    "b2_arm_d1": 0.0,
+    "b3_arm_d2": 0.3490658503988659,
+    "b4_arm_d3": -0.3141592653589793,
+    "b5_arm_d4": 0.0,
+    "b6_arm_d5": 1.361356816555577,
+    "b7_arm_d6": 0.0
+  },
+  "raw_output_shaft_deg": [
+    -174.69159564640077,
+    -75.88724205982143,
+    144.72764404296873,
+    173.1834352361486,
+    -80.01792682514441,
+    64.16104853467226
+  ],
+  "description": "Air-cooled demo standby parked above the floor, selected by offline path and clearance checks. Raw angles use the unchanged measured calibration; this is not a new measurement or hardware qualification.",
+  "mapping_fingerprint": "ee33d723e915d69fb26413d64eeae9e4a3e55de3994f294b88257feedb706eff",
+  "derivation": {
+    "schema": "forge.measured_alignment",
+    "version": 1,
+    "fit": {
+      "1": {
+        "method": "sign_plus_offset",
+        "gain": -1.0,
+        "offset_deg": -174.69159564640077,
+        "residual_deg": [
+          0.0
+        ],
+        "affine_comparison": null,
+        "reference_basis": "Nov 12 full-precision physical initial anchor"
+      },
+      "2": {
+        "method": "sign_plus_offset",
+        "gain": -1.0,
+        "offset_deg": -55.88724205982144,
+        "residual_deg": [
+          0.4563102702196957,
+          -0.4563102702196957
+        ],
+        "affine_comparison": {
+          "gain": -1.0065837694510555,
+          "offset_deg": -56.36405827599419,
+          "residual_deg": [
+            7.105427357601002e-15,
+            7.105427357601002e-15
+          ]
+        },
+        "reference_basis": "measured endpoints paired with prior CAD stop estimates; contact not independently verified"
+      },
+      "3": {
+        "method": "sign_plus_offset",
+        "gain": -1.0,
+        "offset_deg": 126.72764404296873,
+        "residual_deg": [
+          -0.10577255249022244,
+          0.10577255249022244
+        ],
+        "affine_comparison": {
+          "gain": -0.9973092711144685,
+          "offset_deg": 126.4260671494783,
+          "residual_deg": [
+            8.526512829121202e-14,
+            5.684341886080802e-14
+          ]
+        },
+        "reference_basis": "measured endpoints paired with prior CAD stop estimates; contact not independently verified"
+      },
+      "4": {
+        "method": "sign_plus_offset",
+        "gain": -1.0,
+        "offset_deg": 173.1834352361486,
+        "residual_deg": [
+          0.0
+        ],
+        "affine_comparison": null,
+        "reference_basis": "Nov 12 full-precision physical initial anchor"
+      },
+      "5": {
+        "method": "sign_plus_offset",
+        "gain": -1.0,
+        "offset_deg": -2.017926825144416,
+        "residual_deg": [
+          0.0
+        ],
+        "affine_comparison": null,
+        "reference_basis": "Nov 12 full-precision physical initial anchor"
+      },
+      "6": {
+        "method": "sign_plus_offset",
+        "gain": -1.0,
+        "offset_deg": 64.16104853467226,
+        "residual_deg": [
+          0.0
+        ],
+        "affine_comparison": null,
+        "reference_basis": "Nov 12 full-precision physical initial anchor"
+      }
+    },
+    "initial": [
+      {
+        "joint": 1,
+        "requested_raw_deg": -174.69159564640077,
+        "standby_raw_deg": -174.69159564640077,
+        "measured_initial": true,
+        "adjusted": false
+      },
+      {
+        "joint": 2,
+        "requested_raw_deg": -61.357358006883345,
+        "standby_raw_deg": -75.88724205982143,
+        "measured_initial": false,
+        "adjusted": true,
+        "source_record": {
+          "joint": 2,
+          "requested_raw_deg": -61.357358006883345,
+          "standby_raw_deg": -61.357358006883345,
+          "measured_initial": false,
+          "adjusted": false
+        },
+        "adjustment_basis": "Air-cooled demo park above the floor; unchanged measured mapping, not a measured initial pose."
+      },
+      {
+        "joint": 3,
+        "requested_raw_deg": 152.0453228774108,
+        "standby_raw_deg": 144.72764404296873,
+        "measured_initial": false,
+        "adjusted": true,
+        "source_record": {
+          "joint": 3,
+          "requested_raw_deg": 152.0453228774108,
+          "standby_raw_deg": 149.39,
+          "measured_initial": false,
+          "adjusted": true
+        },
+        "adjustment_basis": "Air-cooled demo park above the floor; unchanged measured mapping, not a measured initial pose."
+      },
+      {
+        "joint": 4,
+        "requested_raw_deg": 173.1834352361486,
+        "standby_raw_deg": 173.1834352361486,
+        "measured_initial": true,
+        "adjusted": false
+      },
+      {
+        "joint": 5,
+        "requested_raw_deg": 8.753679723315061,
+        "standby_raw_deg": -80.01792682514441,
+        "measured_initial": false,
+        "adjusted": true,
+        "source_record": {
+          "joint": 5,
+          "requested_raw_deg": 8.753679723315061,
+          "standby_raw_deg": 8.753679723315061,
+          "measured_initial": true,
+          "adjusted": false
+        },
+        "adjustment_basis": "Air-cooled demo park above the floor; unchanged measured mapping, not a measured initial pose."
+      },
+      {
+        "joint": 6,
+        "requested_raw_deg": 64.16104853467226,
+        "standby_raw_deg": 64.16104853467226,
+        "measured_initial": true,
+        "adjusted": false
+      }
+    ],
+    "endpoint_backoff_deg": 2.0,
+    "source_fingerprints": {
+      "prior_mapping": "d7c6c37a7f9ae6abe76045bfd9c54801483cb9e4d99352148a34dcdf89463764",
+      "capture": "e5f589dc8dfa8455ed5c3a31e319b51aa22a810dcdbb2f06b4a5c109b1da71bd",
+      "authored_pose": "6b1ccddb43a27b961cda02a2e37b7bd419df490f0fc23039c8648d43ce208d21",
+      "a4_cable_policy": "a906278bff92968a0a1b5ed2b0db597b8e6fb0a0a4b12aeb0f2b8fc08138f829"
+    },
+    "production_qualified": false
+  },
+  "hardware_qualified": false,
+  "demo_adjustment": {
+    "schema": "forge.tool_demo_pose",
+    "version": 1,
+    "tool_id": "apg35f_air",
+    "source": "Operator-approved separate air-cooled demo park above the floor on 2026-12-07",
+    "source_pose_file": "arm_initial_measured.json",
+    "source_pose_sha256": "74f5eb3d51202ac5a51b54e272b39eca926320b501292a6c6d107e2c6891b222",
+    "joint_model_angles_deg": {
+      "b2_arm_d1": 0.0,
+      "b3_arm_d2": 20.0,
+      "b4_arm_d3": -18.0,
+      "b5_arm_d4": 0.0,
+      "b6_arm_d5": 78.0,
+      "b7_arm_d6": 0.0
+    },
+    "joint_model_delta_deg": {
+      "b3_arm_d2": 14.529884052938094,
+      "b4_arm_d3": 4.662355957031252,
+      "b6_arm_d5": 88.77160654845947
+    },
+    "selection_basis": "Offline full-path checks with 2 mm task clearance and unchanged 5 deg/s preparation speed.",
+    "calibration_changed": false,
+    "hardware_qualified": false
+  }
+}

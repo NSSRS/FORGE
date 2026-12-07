@@ -16,15 +16,15 @@ from motors.arm_calibration import CalibrationMap, digest
 from motors.safety import SafetyLink
 from controls.controller.calibration import select_a1_encoder_branch, nearest_a1_recovery_branch
 from controls.controller.limits import MAX_PREPARATION_SPEED_DEG_S
-from controls.controller.tracking import TrackingSettings
+from controls.tools.tracking import tracking_settings as selected_tracking_settings
 from controls.controller.weld_plan import (
     Settings,
     WeldGeometry,
     initial_from_model,
-    build_plan,
     audit,
 )
 from .weld_control import WeldController
+from controls.tools.planning import build_plan, controller_class, selected_tool_identity
 from .weld_recording import SessionJournal, cached_arm_evidence, new_session_report
 from .weld_dashboard import controller_presentation, state_summary, feedback_live_expected
 
@@ -56,7 +56,7 @@ def make_window(args, mapping, initial, settings, root):
 
     a1_trial = getattr(args, "weld_a1_shaper_only", False)
     tracker_settings = (
-        TrackingSettings(weld_a1_shaper_only=a1_trial)
+        selected_tracking_settings(weld_a1_shaper_only=a1_trial)
         if getattr(args, "tracker", "pid") == "pid" else None
     )
     tracker_document = None if tracker_settings is None else tracker_settings.document()
@@ -364,11 +364,14 @@ def make_window(args, mapping, initial, settings, root):
                         )
                     else:
                         start = getattr(args, "start_raw_deg", None)
-                        arm = SimulatedArm(
-                            start
-                            if start is not None
-                            else list(mapping.simulation_pose().values())
-                        )
+                        if start is None:
+                            from controls.tools.context import current_tool_id
+                            start = (
+                                list(self.initial)
+                                if current_tool_id() == "apg35f_air" and not getattr(args, "demo_initial", False)
+                                else list(mapping.simulation_pose().values())
+                            )
+                        arm = SimulatedArm(start)
                 if args.chassis:
                     import yaml
 
@@ -378,7 +381,7 @@ def make_window(args, mapping, initial, settings, root):
                         execute=args.execute,
                         mapping_confirmed=args.mapping_confirmed,
                     )
-                c = self.controller = WeldController(
+                c = self.controller = controller_class()(
                     arm,
                     chassis,
                     pose_check=None if geometry is None else geometry.check,
@@ -731,6 +734,8 @@ def make_window(args, mapping, initial, settings, root):
             summary.addWidget(self.next_action, 1)
             summary.addWidget(self.output_label, 1)
             layout.addLayout(summary)
+            from controls.tools.selection import add_gun_selector
+            self.gun_selector = add_gun_selector(self, layout)
             controls = QtWidgets.QHBoxLayout()
             self.arm = QtWidgets.QCheckBox("Arm output")
             self.arm.setToolTip("Selection does not enable motors. Changing outputs keeps an existing hold and invalidates the plan.")
@@ -1463,6 +1468,9 @@ def main(argv=None):
         help="optional new report path; default: build/weld/latest/session.json, with each run retained in build/weld/sessions/",
     )
     args = parser.parse_args(argv)
+    from controls.tools.context import current_tool_id
+    if current_tool_id() == "apg35f_air" and args.weld_response_profile is not None:
+        parser.error("APG35F has no measured response profile; APW503 compensation belongs to the water-cooled gun only")
     if args.max_speed_deg_s is None:
         args.max_speed_deg_s = 5.0
     experiment = json.loads(
@@ -1513,6 +1521,7 @@ def main(argv=None):
         parser.error("--start-report requires simulation or --plan-only")
     output = args.output
     try:
+        tool_identity = selected_tool_identity() if current_tool_id() == "apg35f_air" else None
         if output is not None and output.exists():
             raise ValueError("Output already exists; omit --output to save a new session automatically")
         mapping = CalibrationMap(json.loads(args.mapping.read_text()))
@@ -1618,6 +1627,8 @@ def main(argv=None):
             window.worker.wait()
             result = window.worker.report
             exit_code = 2 if window.worker.failed else 0
+        if tool_identity is not None:
+            result["welding_gun"] = tool_identity
         result.setdefault("encoder_branch_selection", mapping.document.get("encoder_branch_selection"))
         output.parent.mkdir(parents=True, exist_ok=True)
         with output.open("x") as stream:

@@ -50,6 +50,16 @@ Start with [WELD_MOTION.md](../../docs/WELD_MOTION.md),
 [the current handoff](../../docs/ARM_SESSION_HANDOFF.md), and [open work](TODO.md).
 The sections below describe the original dynamic simulation baseline.
 
+## Welding-gun selection (2026-12-07)
+
+The existing simulation/physical weld panel has a **Welding gun** dropdown.
+APW503 water-cooled remains the default with its original model, tuning and
+control behavior. APG35F air-cooled uses separate corrected geometry/data and
+controller adapters; select it with the dropdown or `--gun apg35f_air`.
+See [selection, independent profiles and current planning limits](../../docs/WELDING_GUN_SELECTION.md).
+
+The sections below describe the original water-cooled simulation baseline.
+
 ## WEAVE_XY_Z = 1 on a 20 mm floor seam
 
 The ENCOS wheel drives feed the chassis along +X at a requested 12 mm/s. The arm

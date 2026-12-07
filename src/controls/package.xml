@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>controls</name><version>0.1.0</version>
-  <description>Coordinated motion for the FORGE chassis and arm</description>
+  <description>Coordinated FORGE arm/chassis motion with selectable welding-tool profiles</description>
   <maintainer email="forge@example.invalid">FORGE developers</maintainer>
   <license>Proprietary</license>
   <buildtool_depend>ament_python</buildtool_depend>

@@ -1,0 +1,24 @@
+{
+  "schema": "forge.welding_tool_profile",
+  "version": 1,
+  "id": "apw503_water",
+  "label": "APW503 - water cooled",
+  "description": "Existing water-cooled gun, arm_d6_1 mount and unchanged legacy control behavior.",
+  "mass_kg": 0.197009,
+  "mass_source": "Unchanged legacy MJCF tool inertia; the separate recorded loaded-controller setup used an operator-confirmed 1.96 kg end effector.",
+  "wire_tip_d6_m": [
+    0,
+    -0.00054214,
+    -0.18834214
+  ],
+  "wire_axis_d6": [
+    0,
+    -0.7071067811865475,
+    -0.7071067811865475
+  ],
+  "model_overlay": null,
+  "response_profile": "weld_response_gun_20261124.json",
+  "response_profile_note": "Existing explicit response-profile selection and its identity checks remain unchanged.",
+  "hardware_calibration_changed": false,
+  "production_qualified": false
+}

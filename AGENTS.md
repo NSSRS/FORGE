@@ -62,7 +62,33 @@ trips remain 1.5 rad/s. Current protection, thermal endurance and physical stopp
 remain unqualified. Do not increase reactive trips or claim jitter resolved.
 The operator confirmed the earlier A1 undervoltage issue was fixed.
 
-## Current welding implementation (2026-11-24)
+## Welding-gun selection (2026-12-07)
+
+The existing simulation and hardware panels select APW503 water-cooled (default)
+or APG35F air-cooled. Read `docs/WELDING_GUN_SELECTION.md` before tool changes.
+Keep the original water MJCF, calibration, response profile and behavior intact;
+air assets/data live under `src/robot_description/tool_profiles/apg35f_air/`,
+and its adapters under `src/controls/controls/tools/`. Never edit the original
+operator CAD sources; work with copies in the designated workspace.
+
+The air mount direction and corrected STEP cap are applied together with TCP
+and inertia. All seven replacement solids use the operator's 6061 aluminum
+estimate, 2700 kg/m3 and 0.571891 kg total; this is not measured load data.
+The approved air demo uses seam X=-0.460 m and standby model angles
+[0,20,-18,0,78,0] degrees. Convert through the selected unchanged mapping; do
+not reuse a raw standby from another calibration or substitute it for feedback.
+
+Air planning reaches 1.694460 Hz at 20 mm stroke and 6 mm feed per cycle by
+allocating the existing coupled torque reserve to actual path acceleration.
+Torque budgets, the half-reserve margin, speed/current trips and preparation
+limits are unchanged. The earlier 0.819737 Hz estimate is superseded; water
+still reproduces 1.729910 Hz. Reuse the existing planner/controller/optimizer.
+Air tracking starts with explicitly unmeasured zero lag; never transplant the
+water v7 response coefficients or rewrite old plan identities. Full paths and
+regular/irregular fake-shaft replay pass; no air-tool hardware was operated.
+Saved native wall poses still overlap the longer gun and need separate posing.
+
+## Water-cooled welding baseline (2026-11-24)
 
 ACCURACY-01 measurement/review completed on Nov 26; remaining startup/stroke
 improvements belong to deferred SPEED-01. See the dated accuracy review linked

@@ -10,7 +10,7 @@ setup(
     ],
     install_requires=["setuptools", "numpy"], zip_safe=False,
     maintainer="FORGE developers", maintainer_email="forge@example.invalid",
-    description="Coordinated motion for the FORGE chassis and arm", license="Proprietary",
-    entry_points={"console_scripts": ["preview_weave = controls.simulation.weave_xy_z:main",
-                                     "control_weld = controls.hardware.weld_app:main"]},
+    description="Coordinated FORGE arm/chassis motion with selectable welding-tool profiles", license="Proprietary",
+    entry_points={"console_scripts": ["preview_weave = controls.tools.runtime:weave_main",
+                                     "control_weld = controls.tools.runtime:main"]},
 )

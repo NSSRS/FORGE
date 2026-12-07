@@ -7,6 +7,27 @@ adapters; `controls/simulation/` is its sibling. Rendering lives in the separate
 [hardware API guide](../src/controls/controls/hardware/README.md), and
 [current handoff](ARM_SESSION_HANDOFF.md).
 
+## Select the welding gun
+
+The existing panel has a **Welding gun** dropdown in both simulation and physical
+modes. APW503 water-cooled remains the default; `--gun apg35f_air` selects the
+corrected air gun before model-dependent imports. Switching requires idle,
+disabled outputs and closes the current owner/session before a fresh process.
+The original planner, controller, waveform and water v7 settings are reused.
+
+The air tool has separate geometry, standby, tracking data and acceleration
+allocation within the same coupled torque budget. Its approved demo checks at
+1.694460 Hz versus 1.729910 Hz for water, with unchanged 20 mm stroke, dwell
+pattern and 6 mm feed per cycle. These air values are offline results. The old
+v7 response compensation remains water-only; air initial lag is unmeasured.
+An explicit `--mapping` converts the air default model standby through that
+unchanged calibration; explicit `--initial-pose` files must match it.
+
+See [profiles, CLI examples, data and comparison](WELDING_GUN_SELECTION.md).
+Historical v7 measurements and loaded-trial commands below retain their
+water-cooled scope. Common preparation overrides persist when switching guns;
+inspect the newly calculated route rather than assuming old preparation timing.
+
 ## Run without hand-calculating timing
 
 From the repository root, with the simulation/calibration environment installed:

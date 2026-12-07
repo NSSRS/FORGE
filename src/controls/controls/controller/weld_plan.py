@@ -781,6 +781,10 @@ def solve_weave(geometry, settings, root):
                     else settings.max_accel_deg_s2
                 ),
             )
+            from controls.tools.air_dynamics import allocate_weld_acceleration
+            dynamics = allocate_weld_acceleration(
+                dynamics, path.peaks()[1], enabled=settings.limit_profile == "weld"
+            )
             acceleration = np.asarray(dynamics["raw_acceleration_deg_s2"])
             final, factor = retime(
                 path, deployment, acceleration, automatic=settings.auto_retime

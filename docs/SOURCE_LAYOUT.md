@@ -22,7 +22,8 @@ Native Linux is the deployment target. The ROS Python packages use ament_python:
 
 The motor simulator remains with motors because it substitutes for hardware.
 Full physics simulation and the arm/chassis CAD model live in this checkout.
-The previews and motor overview read src/robot_description/mujoco/ directly.
+By default, native previews and the motor overview read src/robot_description/mujoco/ directly.
+Selected weld sessions use the validated complete cache for their tool.
 The seam_detection package contains the initial image-space edge detector.
 robot_description contains the shared MJCF model, motor inventories and Xacro macros; no localization package has been created.
 
@@ -34,13 +35,14 @@ owns the acceleration-bounded path clock, progress watchdog and preparation-time
 budget report used during recovery/approach. `controller/tracking.py` owns bounded
 PID/velocity lead, finite-leg braking and exact sampled-reference command shaping.
 `controller/weld_response.py` owns bounded A1/A6 periodic response compensation
-and the shared startup reference; v7 is the active baseline.
+and the shared startup reference; v7 is the water-cooled baseline.
 `controller/motion_feedback.py` estimates mechanical Hz/travel from cached samples.
 These controller modules do not own transport or write drive parameters.
 Sibling `hardware/` owns
 `weld_ports.py`, `weld_control.py` and `weld_app.py`; sibling `simulation/` keeps
 the original dynamic weave controller. The hardware `weld_plan.py` is a small
-compatibility export; all planner implementation lives in `controller/`.
+compatibility export; the shared planning algorithms live in `controller/`,
+with selected-tool adapters in `tools/`.
 `controller/preparation_search.py` compares bounded staging candidates and
 preserves the full weld endpoint and requested raised approach. Hardware use
 requires explicit `--optimize-preparation` and Start recovery in the panel;
@@ -81,6 +83,14 @@ ENCOS snapshot ABI/cache belongs to `src/encos_driver/`, its Python wrapper to
 `src/motors/`. ROS messages are built in `src/motor_control/motor_control/telemetry.py`
 and published by the existing arm/chassis owners. No extra bus owner or enabled
 CAN register polling is added. See [MOTOR_TELEMETRY.md](MOTOR_TELEMETRY.md).
+
+`src/controls/controls/tools/` owns gun selection, fresh-session routing and the
+separate air geometry, tracking, standby and acceleration-allocation adapters.
+It reuses the shared planner/controller and sole transport owner. Package data
+and corrected meshes live in `src/robot_description/tool_profiles/`; the
+`robot_description.tool_profiles` module validates profiles and materializes
+complete, identity-bound model caches. The original `mujoco/` stays unchanged.
+See [gun profiles and compatibility](WELDING_GUN_SELECTION.md).
 
 ## Software safety ownership
 
@@ -153,6 +163,8 @@ only runs the driver/firmware tests and has no model dependency.
 | `build/arm_tests/` | Generated arm commissioning/check/jog JSON reports |
 | `build/simulation/` | Generated clearance-study JSON, MP4 and still images |
 | `build/weld/` | Candidate search reports, fingerprinted plans, controller traces and rendered animations |
+| `build/simulation/tool-models/` | Complete validated per-tool MJCF caches, separate from source assets |
+| `build/weld/apg35f_air/` | Separate air session reports and calibration-bound derived standby poses |
 | `install/ros2/` | Installed ROS executables, resources, and environment setup |
 | `logs/` | Colcon and local run logs |
 | `logs/arm_tests/` | Dated software-test/build evidence and artifact manifests; not physical acceptance |
@@ -165,7 +177,7 @@ The source snapshot remains locally at `tmp/before-package-reorganization.tar.gz
 
 ## Robot descriptions and displays
 
-The full-robot MuJoCo MJCF model lives in src/robot_description/mujoco/ and is
+The original water-cooled full-robot MuJoCo model lives in src/robot_description/mujoco/ and is
 used by the previews and motor viewer. robot_description packages the MJCF assets; motor Xacro macros and inventories remain installed too; a calibrated full-robot URDF remains unavailable. See [Damiao arm](DAMIAO_ARM.md).
 Robot-to-IMU and robot-to-camera mounting transforms are not implemented yet.
 The stereo camera driver supplies its internal optical transforms and image
