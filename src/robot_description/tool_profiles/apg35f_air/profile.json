@@ -4,8 +4,8 @@
   "id": "apg35f_air",
   "label": "APG35F - air cooled",
   "description": "Corrected arm_d6_2 bracket, STEP cap and APG35F 45-degree gun.",
-  "mass_kg": 0.571890575269477,
-  "mass_source": "Preview estimate: all replacement solids assumed homogeneous 6061 aluminum at 2700 kg/m3; not measured.",
+  "mass_kg": 1.75,
+  "mass_source": "Operator physical measurement on 2026-12-07: 1.75 kg, applied to the selected D6 tool assembly.",
   "wire_tip_d6_m": [
     -5e-05,
     -0.000530410989,
@@ -31,7 +31,7 @@
   "production_qualified": false,
   "limitations": [
     "Mounting orientation is corrected; physical encoder zero is not recalibrated.",
-    "Uniform 6061 aluminum inertia is a preview estimate; internal materials, cables and fasteners are not identified.",
+    "Total tool mass is measured at 1.75 kg; part masses, center of mass and inertia remain CAD-distribution estimates. Internal materials, cables and fasteners are not individually identified.",
     "Historical APW503 plans and response compensation retain their old model fingerprints.",
     "Existing saved wall poses are retained: flat-wall wire overlap 10.485 mm, curved/bumpy 12.632 mm. Automatic spawn fitting rejects them; adjust preview pose before dynamic use."
   ],
@@ -68,6 +68,6 @@
     "weld_acceleration_allocation": "path_proportional",
     "minimum_requested_acceleration_deg_s2": 1.0,
     "acceleration_torque_reserve_fraction": 0.5,
-    "source": "Air-only allocation within unchanged coupled torque envelope; provisional CAD model"
+    "source": "Air-only allocation within unchanged coupled torque envelope; measured total mass with estimated CAD mass distribution"
   }
 }

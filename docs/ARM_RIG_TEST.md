@@ -140,7 +140,8 @@ The selection is available in both simulation and physical-control modes.
 Changing guns requires outputs and retained hold off; the old session shuts
 down before the new panel starts with outputs off and no accepted plan.
 
-For the approved air-gun demo without hardware:
+To open the selected air-gun panel without hardware (the measured-mass model
+currently rejects a wire/floor contact during simulated startup):
 
 ```bash
 .venv/bin/python scripts/control_weld.py --simulate --arm --profile weld --gun apg35f_air
@@ -153,8 +154,9 @@ air-tool calibration. Explicit initial-pose overrides remain checked against
 the selected map. Physical mode still starts from fresh feedback and retains
 the existing fixture, port and motor-profile requirements. Common connection
 and preparation options persist across dropdown changes, so inspect the new
-route. The 1.694 Hz air result uses default 5 deg/s preparation and no raised
-approach override; the old 30 deg/s loaded-trial settings below are separate.
+route. The prior 1.694 Hz air result used the superseded CAD mass, default
+5 deg/s preparation and no raised approach override; it does not validate the
+current 1.75 kg model. The old 30 deg/s loaded-trial settings below are separate.
 
 Air journals default to `build/weld/apg35f_air/sessions/<session>/`; water retains
 `build/weld/latest/`. See [tool details and offline evidence](WELDING_GUN_SELECTION.md).

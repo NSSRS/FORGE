@@ -3,7 +3,7 @@
 The existing weld panel has a **Welding gun** dropdown in both simulated and
 physical-control sessions. The default remains **APW503 - water cooled**.
 Select **APG35F - air cooled** for the corrected D6 bracket, STEP cap and new gun.
-The selection shows the assembly mass assumption and tool center point (TCP).
+The selection shows the assembly mass, its source and tool center point (TCP).
 
 ```bash
 # Existing water-cooled behavior and tuning remain the default.
@@ -42,13 +42,20 @@ the old water-cooled report locations remain unchanged.
 | Bracket | Original `arm_d6_1` | Corrected `arm_d6_2` and STEP cap |
 | TCP in D6, mm | `(0, -0.542140, -188.342140)` | `(-0.050000, -0.530411, -223.164004)` |
 | Wire direction in D6 | `(0, -1, -1) / sqrt(2)` | `(0, -1, -1) / sqrt(2)` |
-| Tool mass | Original MJCF retained | 0.571891 kg preview estimate |
+| Tool mass | Original MJCF retained | **1.75 kg**, operator physical measurement, 2026-12-07 |
 | Measured response compensation | Existing explicit v7 profile retained | None; water-cooled compensation is rejected |
 | Initial PID lag estimates | Original measured defaults retained | Six zero estimates, explicitly unmeasured |
 
-All seven APG35F replacement solids use the requested homogeneous **6061 aluminum,
-2700 kg/m3** assumption. The mass, center of mass and inertia are estimates, not
-measurements. The bracket's native 42 mm flat flange face seats at D6 Z=0; the
+The operator's measured **1.75 kg** is the total mass assigned to the selected
+D6 tool body, containing all seven APG35F replacement solids. It replaces the
+0.571891 kg estimate from homogeneous 6061 aluminum at 2700 kg/m3. Individual
+part masses and the inertia tensor are scaled by **3.06002594845**, preserving
+the existing CAD mass distribution and center of mass. Only the total mass is
+measured; the part allocations, center of mass and tensor remain estimates.
+The source properties are in `profile.json` and `model/tool_geometry.json`;
+all five air MJCF variants use mass 1.75 kg and the same scaled tensor.
+
+The bracket's native 42 mm flat flange face seats at D6 Z=0; the
 27 mm face with enlarged bolt openings faces outward at D6 Z=-15 mm. Bracket,
 cap, gun, TCP and inertia use the same corrected rigid transform.
 
@@ -79,7 +86,22 @@ and must match the selected mapping. The archived physical v7 mapping was also
 checked offline with this air pose; it gives A5 raw +23.514058 degrees for model
 78 degrees. Physical startup still uses fresh measured feedback.
 
-## Approved air-cooled demonstration
+## Current mass verification
+
+With the measured 1.75 kg mass, the existing air floor-scene initialization
+rejects a wire/floor contact during its one-second simulated settling phase:
+`Arm contact between preview_floor and collision_d6_gun_wire`. Offline planning
+therefore stops before calculating an effective weld rate. The lighter CAD
+model passes that same startup check. This is a simulation result, not a
+physical collision observation. See the
+[measured-mass review](measurements/air-cooled-tool-mass-review-2026-12-07.json).
+
+The previous 1.694460 Hz result and fake-shaft replay below belong to the
+superseded 0.571891 kg model. They do not validate the measured-mass model.
+The mass update does not change gains, collision checks, torque budgets,
+calibration, standby geometry or hardware qualification.
+
+## Approved air-cooled demonstration geometry
 
 The air profile has its own floor seam at **X=-0.460 m, Y=0**, moved 20 mm
 outward from the water-cooled demonstration. Its model-angle standby is
@@ -88,8 +110,8 @@ floor. These model angles are converted through the unchanged encoder mapping;
 they are not raw shaft commands. Physical sessions still start from measured
 feedback, never from an assumed demonstration pose.
 
-At the default 5 degrees/s preparation speed, the checked preparation takes
-7.149 s including home and minimum settling. The full home, approach and
+For the previous 0.571891 kg model, at the default 5 degrees/s preparation speed,
+the checked preparation took 7.149 s including home and minimum settling. The full home, approach and
 six-cycle weave passed both strict simulation and physical-controller planning
 policies. The latter plan was also rechecked with strict geometry offline.
 The actual air controller with simulated shafts reached ready in 7.22 s,
@@ -97,15 +119,17 @@ continued through a complete repeated-weld block and held its target on pause.
 Minimum planned wire-tip floor clearance was approximately 2.0 mm.
 
 Requested weave settings are 20 mm full width, 2 Hz and 12 mm/s. The air-only
-allocation described below produces **1.694460 Hz and 10.166761 mm/s**. The
-panel and plan report the effective rates. No joint limits, encoder calibration,
+allocation described below produced **1.694460 Hz and 10.166761 mm/s** with the
+previous 0.571891 kg model. The panel and plan report the effective rates.
+No joint limits, encoder calibration,
 torque budgets, speed/current trips or collision policy were changed. This is
 offline validation; air-tool dynamics and tracking remain unmeasured on hardware.
 
 ## Comparison with the previous controller
 
 The [Dec 7 offline review](measurements/air-cooled-tool-review-2026-12-07.json)
-records the selected model identity, matched comparison and verification scope.
+records the previous 0.571891 kg model identity, matched comparison and
+verification scope; its numerical results are retained as historical evidence.
 
 The archived physical v7 plan used 1.729910 Hz. Re-running the unchanged water
 planner reproduces 1.729907 Hz. Both use the same 20 mm stroke, dwell waveform,
@@ -118,7 +142,8 @@ That allocation gives all six axes acceleration in fixed rated-speed proportions
 The new payload estimate loads A5 more heavily, reducing a common allocation even
 though A5 moves little in the actual weave. The old MJCF modeled the tool as
 0.197009 kg; the physical v7 record's 1.96 kg payload was separate response
-metadata. The new 0.571891 kg homogeneous-aluminum model is also an estimate.
+metadata. The earlier air model's 0.571891 kg homogeneous-aluminum estimate has
+now been replaced by the operator's 1.75 kg measurement.
 
 `controls/tools/air_dynamics.py` keeps the same sampled absolute reduced-inertia
 matrix and reserves half of the same remaining static torque. It allocates the
@@ -129,15 +154,16 @@ The runtime constrains the total shaped commands, including PID correction, to
 this box. Preparation retains its original allocation and limits. Water-cooled
 planning returns the original allocation unchanged.
 
-Full plans pass under both strict simulation and physical-control policies,
-including the archived v7 mapping. PID fake-shaft replay also passes at fixed and
+With the previous CAD mass, full plans passed under both strict simulation and
+physical-control policies, including the archived v7 mapping. PID fake-shaft replay also passed at fixed and
 irregular tick intervals, through continuous repeat and Pause. The existing
 CMA-ES engine and historical numerical seeds were rechecked; none beat the new
 default air path. Historical solution fingerprints were not rewritten.
 
-The old water-cooled seam and standby are unchanged. The new air defaults avoid
-the calibrated-bound and floor-clearance failures caused by applying those
-water-cooled defaults to the longer tool.
+The old water-cooled seam and standby are unchanged. The separate air defaults
+address the kinematic bound and clearance issues caused by applying those
+water-cooled defaults to the longer tool; simulated settling with the updated
+mass is the current blocker described above.
 
 The saved wall poses also need adjustment for this longer gun: flat-wall wire
 overlap is 10.485 mm; curved/bumpy overlap reaches 12.632 mm. Static inspection

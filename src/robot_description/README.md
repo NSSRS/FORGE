@@ -21,14 +21,17 @@ changes require a fresh session; altered caches and stale plans are rejected.
 Both profiles and all overlay assets are installed with the package.
 
 The new tool uses the corrected bracket mounting direction and the replacement
-37 x 22 mm STEP cap hole pattern. All seven replacement solids use the
-operator's homogeneous 6061 aluminum estimate (2700 kg/m3, 0.571891 kg total).
-This does not identify the physical gun's actual materials, cables or dynamics.
+37 x 22 mm STEP cap hole pattern. The operator measured its total mass as
+**1.75 kg on 2026-12-07**, replacing the 0.571891 kg CAD estimate in the profile
+and all five air MJCF variants. Part masses and inertia are scaled uniformly
+by 3.06002594845; center of mass and tensor remain CAD-based estimates.
+This does not identify individual materials, cable loads or physical dynamics.
 Model poses remain distinct from raw encoder coordinates and measured startup.
 
 The approved air floor demo uses seam X=-0.460 m and a separate standby. Its
-1.694460 Hz offline result preserves a 20 mm stroke and 6 mm feed per cycle;
-the water baseline remains 1.729910 Hz. Saved native wall poses still overlap
+previous 1.694460 Hz offline result used the old CAD mass. At 1.75 kg, the
+simulated startup rejects a wire/floor contact before planning. The water
+baseline remains unchanged. Saved native wall poses still overlap
 the longer tool and require separate posing before dynamic use.
 
 Use the existing weld panel's gun dropdown or:

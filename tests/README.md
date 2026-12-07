@@ -26,15 +26,23 @@ QT_QPA_PLATFORM=offscreen MUJOCO_GL=egl PYTHONPATH=tests .venv/bin/python -m uni
 ```
 
 The air-tool profile uses the approved seam at X=-0.460 m and its own standby.
-Full strict-simulation and physical-policy paths pass offline geometry checks;
-actual PID control also completes preparation, repeated welding and pause with
+With the previous 0.571891 kg CAD mass, full strict-simulation and physical-policy
+paths passed offline geometry checks;
+actual PID control also completed preparation, repeated welding and pause with
 fake shafts at regular and irregular tick intervals. The air-only acceleration
-allocation reaches about 1.69 Hz within the unchanged coupled torque budget;
+allocation reached about 1.69 Hz within the unchanged coupled torque budget;
 tests verify the full box inequality and preserve exact water defaults. Air
 standby conversion also retains the operator-selected archived v7 calibration.
 Air tracking starts with documented zero/unmeasured lag estimates;
 water tracking reports retain exact legacy defaults. See
 [tool selection and planning limits](../docs/WELDING_GUN_SELECTION.md).
+
+The operator-measured 1.75 kg mass now replaces that estimate. Mass-property
+checks compile all five air MJCF variants and verify the total, center of mass,
+estimated tensor and part allocations. The existing spawned-air-worker test
+and `--plan-only` currently encounter a wire/floor contact in simulated startup;
+the earlier successful full-path/fake-shaft results do not cover this mass.
+See the [mass review](../docs/measurements/air-cooled-tool-mass-review-2026-12-07.json).
 
 
 ## Software E-stop and reconnect
@@ -72,6 +80,20 @@ ENCOS torque-off, the unconfigured physical gun stop, lamp wiring or loaded stop
 times. See [implementation boundaries](../docs/EMERGENCY_STOP.md).
 
 ## General checks
+
+The standalone signal-light CLI has no ROS or motor dependency. Its tests use
+only dry-run, fake serial failures and a POSIX pseudo-terminal. They check exact
+USB framing, the finite color sequence, a one-second silent interval, and red
+cleanup on interruption/failure. The firmware test compiles the actual sketch
+and header with `g++` and fake Arduino IO. It checks Reserved mode, LOW preload
+before pin enable, red startup, exclusive color switching, 1 Hz blinking,
+invalid/fragmented frames and the 300 ms timeout across clock rollover. This is
+a host build, not an ESP32 toolchain build or physical lamp verification:
+
+```bash
+PYTHONPATH=tests python3 -m unittest test_arm_signal_light_cli test_arm_signal_light_firmware -v
+python3 scripts/test_arm_signal_light.py --dry-run
+```
 
 ENCOS motor-4 commissioning: CTest builds socket-free versions of the actual
 query and ID-assignment CLIs. `test_encos_cli` checks both buses, empty passages,

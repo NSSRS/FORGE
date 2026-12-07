@@ -18,7 +18,7 @@ class Profile:
     description: str
 
     def metadata(self):
-        return dict(mass_kg=.571890575269477, mass_source='6061 aluminum preview estimate',
+        return dict(mass_kg=1.75, mass_source='Operator physical measurement on 2026-12-07',
                     wire_tip_d6_m=[-.00005, -.000530410989, -.223164003944])
 
 

@@ -1,6 +1,6 @@
 # Arm cross-layer TODO registry
 
-Updated 2026-12-03 on `nathan`. This is the consolidated work list.
+Updated 2026-12-07 on `nathan`. This is the consolidated work list.
 [Current status and completed checks](ARM_SESSION_HANDOFF.md) live in the handoff;
 procedures live in [ARM_RIG_TEST.md](ARM_RIG_TEST.md), and contracts in
 [ARM_BASE_LAYER.md](ARM_BASE_LAYER.md). Package TODOs point here rather than
@@ -74,15 +74,40 @@ Owner: [`src/welding_machine/`](../src/welding_machine/TODO.md).
 
 Owner: [teleop](../src/teleop/TODO.md).
 
-- [ ] Identify the lamp's supply voltage, power and control terminals, input
-  polarity and logic levels. Verify a compatible interface before wiring the
-  lamp or enabling the ESP32 outputs. Record the actual connections in the
-  [wiring guide](ARM_SIGNAL_LIGHT.md#wiring).
-- [ ] With the drives disabled, use the [ROS 2 bench procedure](ARM_SIGNAL_LIGHT.md#run-from-ros-2)
-  to check steady green, flashing yellow, steady red, and red on loss of status
-  while the ESP32 stays powered. Verify E-stop overrides healthy green/yellow
-  updates and failed reconnect returns peers to the stop latch. Check
+The selected interface is the Haikui four-channel MOS module, **3.3V信号**,
+Taobao item 724932566921 / SKU 6085986397086. Arduino and USB test code are
+prepared; outputs remain `Reserved` until wiring is checked. The lamp is the
+operator-confirmed **24 V DC** CL50S. See the [wiring guide](ARM_SIGNAL_LIGHT.md).
+
+- [ ] Confirm the delivered module is the 3.3 V input version and its output
+  topology matches the guide's unpowered continuity checks. Set H jumpers,
+  wire D25/D32/D33 to IN1/IN2/IN3, and inspect the separate control/load supplies.
+  The proposed low-side circuit uses lamp black at +24 V, with the white buzzer
+  lead insulated and channel 4 unused. Record actual terminals and deviations.
+- [ ] Enable `ActiveHigh3V3` and upload the standalone sketch on a dedicated
+  light board, or integrate the header into the existing ER12 sketch. Preserve
+  GPIO27/26 and radio CSV; do not replace the radio sketch with the light-only one.
+- [ ] With the drives disabled, use the [quick USB test](ARM_SIGNAL_LIGHT.md#quick-usb-test-without-ros)
+  to check steady green, flashing yellow, steady red, and red on loss of frames
+  while the ESP32 stays powered. Then use the [ROS 2 bench procedure](ARM_SIGNAL_LIGHT.md#run-from-ros-2)
+  to verify red on lost status, E-stop overriding healthy green/yellow updates,
+  and failed reconnect returning peers to the stop latch. Check
   idle-to-motion indication during the next selected supported run.
+
+### TOOL-01 — air-tool startup with measured mass
+
+Owner: [robot description](../src/robot_description/TODO.md) and controls.
+
+The APG35F tool now uses the operator's **1.75 kg physical measurement** in its
+profile and all five air MJCF variants. COM, part allocations and inertia are
+still estimates from the normalized CAD distribution.
+
+- [ ] Resolve the observed simulated wire/floor contact during startup at this
+  mass, then rerun the spawned-air-worker and complete planning checks. Preserve
+  the measured mass and collision checks; do not reuse the old 0.571891 kg
+  model's 1.694 Hz result as current evidence. See the
+  [measured-mass review](measurements/air-cooled-tool-mass-review-2026-12-07.json).
+  This is offline follow-up, not authorization for physical tuning or a motor run.
 
 ## Deferred integration, tests and tuning
 

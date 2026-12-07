@@ -1,62 +1,59 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE svg
-  PUBLIC '-//W3C//DTD SVG 1.0//EN'
-  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
-<svg width="1508" height="682" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1508 682" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
-	<title>...</title>
-	<desc>...</desc>
-	<clipPath id="clip">
-		<rect x="0" y="0" width="1508" height="682"/>
-	</clipPath>
-	<g id="group" transform="scale(1,-1) translate(0,-682)" style="clip-path: url(#clip)">
-		<g transform="">
-			<rect x="0" y="0" width="1508" height="682" style="stroke: none; stroke-linecap: butt; stroke-width: 1.5; fill: rgb(96%,98%,98%); fill-rule: evenodd;"/>
-			<text x="55" y="621" style="font-family: Helvetica-Bold; font-size: 44px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,1242) scale(1,-1)">FORGE arm signal light</text>
-			<text x="57" y="587" style="font-family: Helvetica; font-size: 25px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,1174) scale(1,-1)">USB control prepared. Lamp wiring pending.</text>
-			<path d="M 56,565 L 1452,565 Z" style="stroke: rgb(72%,78%,84%); stroke-linecap: butt; stroke-width: 1.5;"/>
-			<rect x="60" y="403" width="277" height="126" rx="12" ry="12" style="stroke: rgb(72%,78%,84%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="82" y="489" style="font-family: Helvetica-Bold; font-size: 25px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,978) scale(1,-1)">Damiao DM-MC02</text>
-			<text x="273.88" y="450" style="font-family: Helvetica; font-size: 20px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,900) scale(1,-1)">USB</text>
-			<rect x="559" y="403" width="256" height="126" rx="12" ry="12" style="stroke: rgb(72%,78%,84%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="583" y="489" style="font-family: Helvetica-Bold; font-size: 27px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,978) scale(1,-1)">NUC / ROS 2</text>
-			<text x="583" y="447" style="font-family: Helvetica; font-size: 19px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,894) scale(1,-1)">/arm/signal_light</text>
-			<rect x="559" y="106" width="404" height="249" rx="12" ry="12" style="stroke: rgb(72%,78%,84%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="583" y="315" style="font-family: Helvetica-Bold; font-size: 28px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,630) scale(1,-1)">ESP32</text>
-			<text x="583" y="278" style="font-family: Helvetica-Bold; font-size: 17px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,556) scale(1,-1)">Existing radio pins</text>
-			<text x="583" y="243" style="font-family: Helvetica; font-size: 16px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,486) scale(1,-1)">IO27  CRSF RX</text>
-			<text x="583" y="203" style="font-family: Helvetica; font-size: 16px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,406) scale(1,-1)">IO26  CRSF TX</text>
-			<text x="583" y="182" style="font-family: Helvetica; font-size: 15px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,364) scale(1,-1)">TX left open</text>
-			<text x="583" y="139" style="font-family: Helvetica; font-size: 16px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,278) scale(1,-1)">GND  ER12 ground</text>
-			<text x="752" y="278" style="font-family: Helvetica-Bold; font-size: 17px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,556) scale(1,-1)">Reserved light pins</text>
-			<path d="M 337,457 L 559,457 Z" style="stroke: rgb(9%,38%,65%); stroke-linecap: butt; stroke-width: 3;"/>
-			<circle cx="337" cy="457" r="4.5" style="stroke: rgb(9%,38%,65%); stroke-linecap: butt; stroke-width: 2.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<circle cx="559" cy="457" r="4.5" style="stroke: rgb(9%,38%,65%); stroke-linecap: butt; stroke-width: 2.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="392.5675" y="475" style="font-family: Helvetica; font-size: 19px;fill: rgb(9%,38%,65%); stroke:none;" transform="translate(0,950) scale(1,-1)">Existing USB</text>
-			<path d="M 651,403 L 651,355 Z" style="stroke: rgb(9%,38%,65%); stroke-linecap: butt; stroke-width: 3;"/>
-			<circle cx="651" cy="403" r="4.5" style="stroke: rgb(9%,38%,65%); stroke-linecap: butt; stroke-width: 2.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<circle cx="651" cy="355" r="4.5" style="stroke: rgb(9%,38%,65%); stroke-linecap: butt; stroke-width: 2.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="670" y="372" style="font-family: Helvetica; font-size: 19px;fill: rgb(9%,38%,65%); stroke:none;" transform="translate(0,744) scale(1,-1)">USB data + power</text>
-			<rect x="60" y="191" width="323" height="164" rx="12" ry="12" style="stroke: rgb(72%,78%,84%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="82" y="308" style="font-family: Helvetica-Bold; font-size: 25px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,616) scale(1,-1)">12 V DC supply</text>
-			<text x="82" y="268" style="font-family: Helvetica; font-size: 20px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,536) scale(1,-1)">Reserved for the lamp</text>
-			<text x="82" y="228" style="font-family: Helvetica-Bold; font-size: 19px;fill: rgb(65%,27%,7%); stroke:none;" transform="translate(0,456) scale(1,-1)">Leave the leads open</text>
-			<rect x="1082" y="106" width="375" height="249" rx="12" ry="12" style="stroke: rgb(72%,78%,84%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="1108" y="309" style="font-family: Helvetica-Bold; font-size: 26px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,618) scale(1,-1)">Signal light</text>
-			<text x="1108" y="266" style="font-family: Helvetica; font-size: 20px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,532) scale(1,-1)">Confirm the lamp's voltage</text>
-			<text x="1108" y="236" style="font-family: Helvetica; font-size: 20px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,472) scale(1,-1)">and control terminals</text>
-			<text x="1108" y="138" style="font-family: Helvetica-Bold; font-size: 20px;fill: rgb(65%,27%,7%); stroke:none;" transform="translate(0,276) scale(1,-1)">Wiring pending</text>
-			<text x="753" y="241" style="font-family: Helvetica-Bold; font-size: 18px;fill: rgb(9%,38%,65%); stroke:none;" transform="translate(0,482) scale(1,-1)">IO25 / 25</text>
-			<text x="902.998" y="241" style="font-family: Helvetica-Bold; font-size: 18px;fill: rgb(73%,21%,24%); stroke:none;" transform="translate(0,482) scale(1,-1)">Red</text>
-			<circle cx="963" cy="247" r="4.5" style="stroke: rgb(73%,21%,24%); stroke-linecap: butt; stroke-width: 2.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="753" y="197" style="font-family: Helvetica-Bold; font-size: 18px;fill: rgb(9%,38%,65%); stroke:none;" transform="translate(0,394) scale(1,-1)">IO32 / 32</text>
-			<text x="879.976" y="197" style="font-family: Helvetica-Bold; font-size: 18px;fill: rgb(57%,39%,0%); stroke:none;" transform="translate(0,394) scale(1,-1)">Yellow</text>
-			<circle cx="963" cy="203" r="4.5" style="stroke: rgb(57%,39%,0%); stroke-linecap: butt; stroke-width: 2.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<text x="753" y="153" style="font-family: Helvetica-Bold; font-size: 18px;fill: rgb(9%,38%,65%); stroke:none;" transform="translate(0,306) scale(1,-1)">IO33 / 33</text>
-			<text x="884.98" y="153" style="font-family: Helvetica-Bold; font-size: 18px;fill: rgb(8%,43%,33%); stroke:none;" transform="translate(0,306) scale(1,-1)">Green</text>
-			<circle cx="963" cy="159" r="4.5" style="stroke: rgb(8%,43%,33%); stroke-linecap: butt; stroke-width: 2.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
-			<path d="M 56,74 L 1452,74 Z" style="stroke: rgb(72%,78%,84%); stroke-linecap: butt; stroke-width: 1.5;"/>
-			<text x="57" y="43" style="font-family: Helvetica-Bold; font-size: 21px;fill: rgb(7%,15%,22%); stroke:none;" transform="translate(0,86) scale(1,-1)">Leave the light GPIOs open until the lamp inputs are verified.</text>
-			<text x="57" y="16" style="font-family: Helvetica; font-size: 19px;fill: rgb(27%,35%,43%); stroke:none;" transform="translate(0,32) scale(1,-1)">ESP32 signals are 3.3 V. Keep 12 V on the lamp power side.</text>
-		</g>
-	</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="870" viewBox="0 0 1440 870">
+  <title>CL50S 24 V lamp with 3.3 V Haikui four-channel MOS board</title>
+  <desc>Conditional low-side wiring: confirm VIN is common to OUT positive terminals before connecting the lamp. Control and load supplies use separate connectors.</desc>
+  <style>
+    text{font-family:Arial,sans-serif;font-size:20px;fill:#152238}
+    .title{font-size:29px;font-weight:bold}.head{font-size:23px;font-weight:bold}
+    .small{font-size:18px}.box{fill:#f5f8fc;stroke:#74869c;stroke-width:2}
+    .wire{fill:none;stroke:#304964;stroke-width:3}.power{fill:none;stroke:#bc2933;stroke-width:4}
+    .red{fill:none;stroke:#bc2933;stroke-width:4}.yellow{fill:none;stroke:#b17b00;stroke-width:4}
+    .green{fill:none;stroke:#178344;stroke-width:4}
+  </style>
+  <rect width="1440" height="870" fill="white"/>
+  <text x="35" y="45" class="title">24 V CL50S signal light · selected 3.3 V MOS module</text>
+  <text x="35" y="83">PRECONDITION: unpowered VIN ↔ each OUT+ must be a direct connection.</text>
+  <text x="35" y="115">Each OUT− must be a separate switched output. Confirm against ARM_SIGNAL_LIGHT.md before wiring.</text>
+  <text x="35" y="147" class="small">Functional wiring only; terminal positions are illustrative. Physical output and isolation are unverified.</text>
+  <rect class="box" x="35" y="240" width="300" height="360" rx="12"/>
+  <text x="55" y="275" class="head">ESP32-WROOM-32E</text>
+  <text x="55" y="305" class="small">HUABLOCK · USB-C · 30 pins</text>
+  <text x="55" y="355">3V3</text><text x="55" y="395">GND</text>
+  <text x="55" y="445">D25 / GPIO25</text><text x="55" y="485">D32 / GPIO32</text>
+  <text x="55" y="525">D33 / GPIO33</text>
+  <text x="55" y="570" class="small">NUC USB: power + data</text>
+  <rect class="box" x="475" y="240" width="400" height="360" rx="12"/>
+  <text x="495" y="275" class="head">Haikui 4-channel MOS</text>
+  <text x="495" y="305" class="small">3.3 V signal SKU · all jumpers H</text>
+  <text x="495" y="355">VCC</text><text x="495" y="395">GND (control)</text>
+  <text x="495" y="445">IN1</text><text x="495" y="485">IN2</text><text x="495" y="525">IN3</text>
+  <text x="705" y="335">VIN (load)</text>
+  <text x="705" y="385">OUT1−</text><text x="705" y="435">OUT2−</text>
+  <text x="705" y="485">OUT3−</text><text x="705" y="575">GND (load)</text>
+  <text x="495" y="565" class="small">IN4 → control GND</text>
+  <path class="wire" d="M335 350H475 M335 390H475 M335 440H475 M335 480H475 M335 520H475"/>
+  <text x="360" y="633" class="small">10 kΩ from each IN1/2/3 to control GND</text>
+  <rect class="box" x="1040" y="240" width="325" height="360" rx="12"/>
+  <text x="1060" y="275" class="head">CL50S · 24 V DC</text>
+  <text x="1060" y="315">Black: common +24 V</text>
+  <text x="1060" y="385">Red: red light</text>
+  <text x="1060" y="435">Yellow: yellow light</text>
+  <text x="1060" y="485">Green: green light</text>
+  <text x="1060" y="540" class="small">White: buzzer unused</text>
+  <text x="1060" y="570" class="small">Insulate white separately</text>
+  <path class="red" d="M875 380H1040"/>
+  <path class="yellow" d="M875 430H1040"/>
+  <path class="green" d="M875 480H1040"/>
+  <rect class="box" x="1040" y="650" width="325" height="115" rx="12"/>
+  <text x="1060" y="685" class="head">24 V DC supply</text>
+  <text x="1060" y="718">0 V / negative</text>
+  <text x="1195" y="750">+24 V</text>
+  <path class="power" d="M1365 745H1400V195H950V330H875 M1200 195V240"/>
+  <circle cx="1200" cy="195" r="5" fill="#bc2933"/>
+  <text x="975" y="185" class="small">+24 V common rail</text>
+  <path class="wire" d="M1040 710H960V570H875"/>
+  <text x="35" y="695">OUT1+ / OUT2+ / OUT3+ / OUT4±: no external wires.</text>
+  <text x="35" y="727">Keep D27 for ER12 TX; D26 stays unwired.</text>
+  <text x="35" y="759">Control GND and load GND go to their respective supplies.</text>
+  <text x="35" y="812" class="head">Never route 24 V to ESP32 pins or MOS control VCC.</text>
+  <text x="35" y="845" class="small">Firmware: Reserved until wiring is checked; then ActiveHigh3V3. HIGH = on. Channel 4 / buzzer not controlled.</text>
 </svg>

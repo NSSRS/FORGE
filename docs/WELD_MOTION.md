@@ -16,9 +16,10 @@ disabled outputs and closes the current owner/session before a fresh process.
 The original planner, controller, waveform and water v7 settings are reused.
 
 The air tool has separate geometry, standby, tracking data and acceleration
-allocation within the same coupled torque budget. Its approved demo checks at
-1.694460 Hz versus 1.729910 Hz for water, with unchanged 20 mm stroke, dwell
-pattern and 6 mm feed per cycle. These air values are offline results. The old
+allocation within the same coupled torque budget. Its total mass is now the
+operator-measured 1.75 kg, with estimated mass distribution and inertia. The
+prior 1.694460 Hz demo used the old CAD mass; current simulated startup rejects
+a wire/floor contact before planning. The water baseline is unchanged. The old
 v7 response compensation remains water-only; air initial lag is unmeasured.
 An explicit `--mapping` converts the air default model standby through that
 unchanged calibration; explicit `--initial-pose` files must match it.

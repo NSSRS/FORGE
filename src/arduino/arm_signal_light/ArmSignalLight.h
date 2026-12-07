@@ -2,6 +2,7 @@
 #define FORGE_ARM_SIGNAL_LIGHT_H
 
 #include <Arduino.h>
+#include <initializer_list>
 
 class ArmSignalLight {
 public:
@@ -13,8 +14,9 @@ public:
     void begin() {
         if (outputMode != OutputMode::ActiveHigh3V3) return;
         for (int pin : {redPin, yellowPin, greenPin}) {
-            pinMode(pin, OUTPUT);
+            // Preload OFF before enabling the output on an H-trigger MOS input.
             digitalWrite(pin, LOW);
+            pinMode(pin, OUTPUT);
         }
         setLamp(redPin);
     }
@@ -61,7 +63,8 @@ public:
     }
 
 private:
-    // Lamp header pins IO25, IO32 and IO33. GPIO26 and GPIO27 belong to CRSF.
+    // ESP32 D25/D32/D33 -> MOS IN1/IN2/IN3, each jumper set to H.
+    // GPIO26/27 belong to CRSF. Channel 4 / white buzzer is not assigned.
     static constexpr int redPin = 25;
     static constexpr int yellowPin = 32;
     static constexpr int greenPin = 33;

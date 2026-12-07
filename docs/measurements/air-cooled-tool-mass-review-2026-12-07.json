@@ -1,0 +1,140 @@
+{
+  "schema": "forge.air_cooled_tool_mass_review",
+  "version": 1,
+  "date": "2026-12-07",
+  "scope": "Operator-reported physical mass measurement; agent changed model data and ran offline checks only",
+  "hardware_used_by_agent": false,
+  "hardware_qualified": false,
+  "mass_measurement": {
+    "mass_kg": 1.75,
+    "measured": true,
+    "source": "Operator physical measurement",
+    "date": "2026-12-07",
+    "model_scope": "Selected D6 tool body: all seven APG35F replacement parts"
+  },
+  "inertia_estimate": {
+    "mass_kg": 1.75,
+    "center_d6_m": [
+      -2.693326867619934e-05,
+      0.09459651679594305,
+      -0.03253832922125463
+    ],
+    "fullinertia_kg_m2": [
+      0.00988035300771389,
+      0.0068728388506567924,
+      0.003330636831857342,
+      6.083940660332242e-07,
+      -1.195611467468877e-06,
+      -0.0013295302138753196
+    ],
+    "source": "CAD mass distribution uniformly scaled to the operator-measured total mass; center of mass and inertia tensor are not measured",
+    "cad_reference_mass_kg": 0.571890575269477,
+    "mass_scale_factor": 3.0600259484524526,
+    "center_measured": false,
+    "tensor_measured": false
+  },
+  "updated_mjcf_variants": [
+    "cad_robot.xml",
+    "robot.xml",
+    "arm_preview.xml",
+    "scene_curved.xml",
+    "scene_bumpy.xml"
+  ],
+  "source_profile": {
+    "id": "apg35f_air",
+    "profile_fingerprint": "d2b6df182bcfe6555e83b4102c1899c0f518f4eec669f8636b7808a06812ee81",
+    "scene_fingerprint": "7503c08ec4dd08a48831b2f46cf713f5632486d9b93814fce0590db822ed8fd7"
+  },
+  "previous_evidence": {
+    "file": "air-cooled-tool-review-2026-12-07.json",
+    "mass_kg": 0.571890575269477,
+    "status": "Historical results retained; its effective rates, full-path checks and fake-shaft replay do not validate the measured-mass model"
+  },
+  "startup_comparison": {
+    "previous_cad_mass": {
+      "mass_kg": 0.57189057526948,
+      "time_s": 1.0000000000000007,
+      "tip_height_m": 0.02333392564738554,
+      "passed": true
+    },
+    "measured_mass": {
+      "mass_kg": 1.75,
+      "time_s": 0.1470000000000001,
+      "tip_height_m": -0.00018703403209305303,
+      "passed": false,
+      "error": "Arm contact between preview_floor and collision_d6_gun_wire"
+    }
+  },
+  "startup_comparison_method": "Fresh processes run the same unmodified air floor_scene initialization and contact checks. The previous-mass case uses the five air XMLs and tool_geometry.json from f6d12d9 in a temporary model directory; meshes, standby and code are unchanged.",
+  "planning_check": {
+    "command": ".venv/bin/python scripts/control_weld.py --gun apg35f_air --plan-only --arm --profile weld --cycles 6",
+    "exit_code": 2,
+    "passed": false,
+    "stage": "Air floor-scene simulated startup, before planning or rate calculation",
+    "error": "Arm contact between preview_floor and collision_d6_gun_wire",
+    "effective_hz": null,
+    "effective_feed_m_s": null
+  },
+  "unchanged": [
+    "water-cooled MJCF and v7 response profile",
+    "CAD meshes and mounting transforms",
+    "TCP",
+    "center of mass",
+    "encoder calibration and bounds",
+    "controller gains",
+    "motor torque budgets and trips",
+    "collision checks",
+    "hardware qualification flags"
+  ],
+  "limitations": [
+    "Only the total tool mass is physically measured. Part allocations, center of mass and inertia tensor remain estimates from the previous CAD distribution.",
+    "The simulated floor contact does not establish physical collision behavior or measured motor response.",
+    "Current air planning and its spawned-worker integration test stop at startup contact. Earlier path and speed results apply only to the previous mass."
+  ],
+  "software_verification": {
+    "focused_pre_push_rerun": {
+      "tests_run": 16,
+      "passed": 15,
+      "errors": 1,
+      "error_test": "test_air_cooled_control.AirCooledControlTests.test_spawned_air_worker_uses_corrected_tcp_inertia_and_request_identity",
+      "error": "Arm contact between preview_floor and collision_d6_gun_wire",
+      "todo": "TOOL-01",
+      "command": "QT_QPA_PLATFORM=offscreen MUJOCO_GL=egl PYTHONPATH=tests .venv/bin/python -m unittest test_tool_geometry test_welding_tool_profiles test_air_cooled_control.AirCooledControlTests.test_spawned_air_worker_uses_corrected_tcp_inertia_and_request_identity -v"
+    },
+    "mass_and_model_regressions": {
+      "tests_run": 29,
+      "passed": 29,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "suites": [
+        "test_tool_geometry",
+        "test_model_compatibility",
+        "test_motor_overview_models",
+        "test_body_colors",
+        "test_magnetic",
+        "test_velocity_control",
+        "test_terrain"
+      ],
+      "command": "QT_QPA_PLATFORM=offscreen MUJOCO_GL=egl PYTHONPATH=tests .venv/bin/python -m unittest test_tool_geometry test_model_compatibility test_motor_overview_models test_body_colors test_magnetic test_velocity_control test_terrain -q"
+    },
+    "tool_and_session_regressions": {
+      "tests_run": 108,
+      "passing_after_geometry_rerun": 107,
+      "remaining_errors": 1,
+      "remaining_error_test": "test_air_cooled_control.AirCooledControlTests.test_spawned_air_worker_uses_corrected_tcp_inertia_and_request_identity",
+      "remaining_error": "Arm contact between preview_floor and collision_d6_gun_wire",
+      "note": "The initial new tensor reconstruction assertion also failed five model subtests because MuJoCo diagonalization left a 2.81e-10 kg m2 residual. Its numerical tolerance was corrected; all six geometry tests then passed in the model-regression run. The spawned-worker startup contact remains unresolved.",
+      "suites": [
+        "test_welding_tool_profiles",
+        "test_tool_runtime",
+        "test_tool_geometry",
+        "test_air_cooled_control",
+        "test_tool_selection",
+        "test_tool_standby",
+        "test_air_dynamics",
+        "test_weld_panel"
+      ]
+    }
+  }
+}

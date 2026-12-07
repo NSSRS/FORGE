@@ -107,8 +107,10 @@ requests zero speed, and output shutdown is not proof of torque removal.
 Damiao's existing owner supplies the arm-disable and explicit recovery path.
 Physical disable and stop-time qualification remain separate from offline tests.
 
-The [signal-light wiring](ARM_SIGNAL_LIGHT.md) remains pending lamp-terminal
-identification, and Arduino output mode is disabled by default. Software red
+The [signal-light wiring](ARM_SIGNAL_LIGHT.md) now specifies the seller-identified
+CL50S leads and the selected 3.3 V Haikui MOS interface; output-topology,
+assembly and physical output checks remain
+pending, and Arduino output mode is disabled by default. Software red
 requests do not establish that a physical red lamp is connected or energized.
 This host/ROS/radio path is a software stop feature; it does not replace an
 independent hardware E-stop or demonstrate safety-rated stopping performance.

@@ -105,20 +105,38 @@ class ToolGeometryTests(unittest.TestCase):
         self.assertEqual(int(np.count_nonzero(radius < 2e-7)), 2)
         np.testing.assert_allclose(radius[radius >= 2e-7], .0006, atol=2e-7)
 
-    def test_6061_preview_inertia_is_consistent_and_positive(self):
+    def test_measured_total_mass_and_estimated_inertia_are_consistent(self):
         metadata = json.loads((MODEL/"tool_geometry.json").read_text())
         self.assertEqual(metadata["material_assumption"]["density_kg_m3"], 2700)
         self.assertFalse(metadata["material_assumption"]["measured"])
+        self.assertTrue(metadata["mass_measurement"]["measured"])
+        self.assertEqual(metadata["mass_measurement"]["mass_kg"], 1.75)
+        self.assertFalse(metadata["inertia"]["center_measured"])
+        self.assertFalse(metadata["inertia"]["tensor_measured"])
         parts = metadata["parts"]
         self.assertEqual({p["part"] for p in parts}, PARTS)
+        density = 1.75 / sum(p["volume_m3"] for p in parts)
         for p in parts:
-            self.assertAlmostEqual(p["mass_kg"], 2700*p["volume_m3"], places=10)
+            self.assertAlmostEqual(p["mass_kg"], density*p["volume_m3"], places=10)
         expected = sum(p["mass_kg"] for p in parts)
+        self.assertAlmostEqual(expected, 1.75, places=10)
+        self.assertEqual(metadata["inertia"]["mass_kg"], 1.75)
+        center = sum(p["mass_kg"] * np.array(p["center_d6_m"]) for p in parts) / expected
+        np.testing.assert_allclose(center, metadata["inertia"]["center_d6_m"], atol=1e-12)
+        xx, yy, zz, xy, xz, yz = metadata["inertia"]["fullinertia_kg_m2"]
+        tensor = np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]])
         for name in ("cad_robot.xml", "robot.xml", "arm_preview.xml", "scene_curved.xml", "scene_bumpy.xml"):
             with self.subTest(model=name):
                 m = mujoco.MjModel.from_xml_path(str(MODEL/name))
                 body = m.body("l6_arm_linkage_d6")
                 self.assertAlmostEqual(float(body.mass[0]), expected, places=10)
+                np.testing.assert_allclose(body.ipos, center, atol=1e-12)
+                axes = np.empty(9)
+                mujoco.mju_quat2Mat(axes, body.iquat)
+                axes = axes.reshape(3, 3)
+                # MuJoCo's diagonalization introduces small numerical residuals.
+                np.testing.assert_allclose(axes @ np.diag(body.inertia) @ axes.T,
+                                           tensor, rtol=1e-6, atol=5e-10)
                 self.assertTrue(np.all(body.inertia > 0))
                 self.assertLessEqual(float(body.inertia.max()), float(body.inertia.sum()-body.inertia.max()) + 1e-12)
 

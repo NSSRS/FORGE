@@ -72,20 +72,25 @@ and its adapters under `src/controls/controls/tools/`. Never edit the original
 operator CAD sources; work with copies in the designated workspace.
 
 The air mount direction and corrected STEP cap are applied together with TCP
-and inertia. All seven replacement solids use the operator's 6061 aluminum
-estimate, 2700 kg/m3 and 0.571891 kg total; this is not measured load data.
+and inertia. The operator measured the air tool at 1.75 kg on Dec 7; use that
+total for its D6 body and all five air MJCF variants. The previous homogeneous
+6061 CAD distribution is normalized to that total (factor 3.06002594845).
+Part masses, center of mass and inertia remain estimates, not measurements.
 The approved air demo uses seam X=-0.460 m and standby model angles
 [0,20,-18,0,78,0] degrees. Convert through the selected unchanged mapping; do
 not reuse a raw standby from another calibration or substitute it for feedback.
 
-Air planning reaches 1.694460 Hz at 20 mm stroke and 6 mm feed per cycle by
-allocating the existing coupled torque reserve to actual path acceleration.
+The previous 0.571891 kg air model reached 1.694460 Hz at 20 mm stroke and 6 mm
+feed per cycle by allocating the existing torque reserve to path acceleration.
+At 1.75 kg, the existing simulated startup rejects a wire/floor contact before
+planning; no current effective rate is validated. See the measured-mass review
+linked in `docs/WELDING_GUN_SELECTION.md`. Do not hide this by changing guards.
 Torque budgets, the half-reserve margin, speed/current trips and preparation
 limits are unchanged. The earlier 0.819737 Hz estimate is superseded; water
 still reproduces 1.729910 Hz. Reuse the existing planner/controller/optimizer.
 Air tracking starts with explicitly unmeasured zero lag; never transplant the
-water v7 response coefficients or rewrite old plan identities. Full paths and
-regular/irregular fake-shaft replay pass; no air-tool hardware was operated.
+water v7 response coefficients or rewrite old plan identities. Earlier full-path
+and fake-shaft results belong to the old mass; no air-tool hardware was operated.
 Saved native wall poses still overlap the longer gun and need separate posing.
 
 ## Water-cooled welding baseline (2026-11-24)

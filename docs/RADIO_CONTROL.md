@@ -43,7 +43,9 @@ unconnected. The receiver is independently powered through XT30; the ESP32 board
 uses PC USB power. GPIO numbers are board labels, not module pad numbers.
 
 The optional arm light reserves GPIO25, GPIO32 and GPIO33. Leave these
-pins open until the lamp inputs are identified. The ESP32's existing USB
+pins open until the [selected 3.3 V MOS interface](ARM_SIGNAL_LIGHT.md#selected-mos-module)
+is assembled and checked, with channel jumpers set to H.
+Never connect the 24 V lamp leads directly to GPIOs. The ESP32's existing USB
 cable carries light commands.
 See the [ESP32 header pin table](ARM_SIGNAL_LIGHT.md#esp32-header-pins).
 
@@ -56,7 +58,9 @@ resetting radio motion to zero; those lines are never interpreted as channels.
 
 The user confirms Pocket movement changes the displayed channels. ER12 firmware
 4.1.0 is confirmed; the final Pocket version, EdgeTX version, packet rate,
-switch mode, channel assignments and exact ESP32 module suffix remain unverified.
+switch mode and channel assignments remain unverified. The supplied board
+listing identifies a HUABLOCK 30-pin USB-C ESP32-WROOM-32E; use its D27/D26
+labels, not a different DevKitC variant's physical header numbers.
 No additional Arduino libraries or sketch flash are needed for this PC bridge.
 
 ## Discover and calibrate without commanding motors

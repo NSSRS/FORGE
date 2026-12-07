@@ -15,10 +15,10 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   [remaining integration work](docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration).
 - **Welding-gun selection:** simulation and physical-control panels now offer
   APW503 water-cooled and APG35F air-cooled profiles. The corrected air tool has
-  separate geometry, TCP, estimated inertia, standby and tracking data. It reuses
-  the existing controller and plans 1.694 Hz versus the unchanged water baseline
-  at 1.730 Hz, with the same 20 mm stroke and 6 mm feed per cycle. These new-gun
-  results are offline, not measured hardware performance. See
+  separate geometry, TCP, estimated inertia, standby and tracking data, with
+  **1.75 kg measured tool mass**. The updated model currently encounters a
+  wire/floor contact during simulated startup; the earlier 1.694 Hz result
+  belongs to its superseded CAD mass. Water-cooled behavior is unchanged. See
   [selection and comparison](docs/WELDING_GUN_SELECTION.md).
 - **Water-cooled welding:** the operator selected **v7**, with exact sampled commands and
   bounded A1/A6 response compensation. Matched-cycle tip RMS is 2.168 mm and

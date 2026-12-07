@@ -9,7 +9,9 @@ Use the [consolidated registry](../../docs/ARM_LAYER_TODOS.md).
 - **SPEED-01:** broader manual-jog investigation is deferred; the selected
   holding/teaching speeds are already implemented.
 - [**SIGNAL-01**](../../docs/ARM_LAYER_TODOS.md#signal-01--arm-signal-light-wiring-and-testing)
-  tracks the remaining lamp wiring and hardware checks.
+  tracks the selected 3.3 V Haikui MOS module: output-terminal checks, H-trigger
+  wiring, operator sketch upload and physical RGB/timeout verification. The
+  standalone USB test is prepared; buzzer control remains unassigned.
 
 Preserve fresh intent, input deadlines, cancellation during enable, recovery
 staying disarmed and the existing release/hold behavior. GUI telemetry must not

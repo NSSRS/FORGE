@@ -922,7 +922,7 @@
                     <geom type="mesh" class="collision" pos="-0.00481762 -0.0869166 -0.027" quat="0.706836 -0.0195742 -0.706836 -0.0195742" mesh="arm_d4d5d6_ref1_电机j4310p_1__g43_v1_1_220606a__22" material="arm_d4d5d6_ref1_电机j4310p_1__g43_v1_1_220606a__22_material" group="3" mass="0" name="collision_785" />
                     <body name="l6_arm_linkage_d6" pos="-0.00481762 -0.0869166 -0.027" quat="0.485967 -0.513649 -0.485967 -0.513649">
                       <joint axis="0 0 1" name="b7_arm_d6" type="hinge" damping="0.1" armature="0.01" />
-                      <inertial pos="-2.6933268676199e-05 0.094596516795943 -0.032538329221255" mass="0.57189057526948" fullinertia="0.003228846151684 0.0022460067223066 0.0010884341793055 1.9881990423673e-07 -3.9071938853118e-07 -0.00043448331362932" />
+                      <inertial pos="-2.6933268676199e-05 0.094596516795943 -0.032538329221255" mass="1.75" fullinertia="0.0098803530077139 0.0068728388506568 0.0033306368318573 6.0839406603322e-07 -1.1956114674689e-06 -0.0013295302138753" />
                       <geom type="mesh" class="collision" mesh="arm_d6_2_风冷_焊枪支架45" rgba="0.615686 0.709804 0.760784 1" name="collision_d6_bracket" group="3" mass="0" />
                       <geom type="mesh" class="collision" mesh="arm_d6_3_焊枪支架_上半部分盖子" rgba="0.615686 0.709804 0.760784 1" name="collision_d6_cap" group="3" mass="0" />
                       <geom type="mesh" class="collision" mesh="arm_ref3_apg35f_45_body" rgba="0.615686 0.709804 0.760784 1" name="collision_d6_gun_body" group="3" mass="0" />
