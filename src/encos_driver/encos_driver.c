@@ -18,6 +18,9 @@
 #define PERIOD_S 0.01
 #define TIMEOUT_S 0.25
 #define VELOCITY_SLEW_RPM_S 60.0f
+#define PEAK_CONFIRM_S 0.030
+
+typedef enum { STANDARD, RAMP_TRIP_7, M1_WELD_TRIP_6 } profile_t;
 
 typedef struct {
     encos_motor_config_t config;
@@ -29,6 +32,8 @@ typedef struct {
     double position_observed_s, velocity_observed_s, electrical_observed_s;
     unsigned next_ack, last_control_reply;
     bool request_position;
+    profile_t profile;
+    double pending_peak_s;
 } motor_t;
 
 struct encos_driver {
@@ -93,6 +98,8 @@ static bool within_limits(const motor_t *m, const encos_motor_state_t *state)
 {
     const unsigned id = m->config.motor_id;
     const float current_limit = m->config.max_current_a + fmaxf(0.5f, m->config.max_current_a * 0.25f);
+    const float speed_trip_rpm = m->profile == RAMP_TRIP_7 ? 7.0f :
+        m->profile == M1_WELD_TRIP_6 ? 6.0f : m->config.max_velocity_rpm + 1.0f;
     if (state->error) {
         fprintf(stderr, "ENCOS fault: motor %u reported error %u.\n", id, state->error);
     } else if (state->temperature_c > 70) {
@@ -103,9 +110,10 @@ static bool within_limits(const motor_t *m, const encos_motor_state_t *state)
                                  state->position_deg > m->config.max_position_deg)) {
         fprintf(stderr, "ENCOS fault: motor %u position %.3f deg outside [%.3f, %.3f].\n",
                 id, state->position_deg, m->config.min_position_deg, m->config.max_position_deg);
-    } else if (fabsf(state->velocity_rpm) > m->config.max_velocity_rpm + 1.0f) {
-        fprintf(stderr, "ENCOS fault: motor %u velocity %.3f RPM exceeds %.3f RPM.\n",
-                id, state->velocity_rpm, m->config.max_velocity_rpm);
+    } else if (fabsf(state->velocity_rpm) > speed_trip_rpm) {
+        fprintf(stderr, "ENCOS fault: motor %u reported %.3f RPM. Speed exceeded the %.3f RPM "
+                "trip threshold (command ceiling %.3f RPM).\n",
+                id, state->velocity_rpm, speed_trip_rpm, m->config.max_velocity_rpm);
     } else {
         return true;
     }
@@ -175,6 +183,22 @@ static void read_feedback(encos_driver_t *d, double now)
             d->fault = 3;
             return;
         }
+        /* Keep the absolute check above on EVERY record. Only one
+         * in-direction peak can wait for the next velocity reply.
+         * A retained high or duplicate high fails conservatively. */
+        if (m->profile == M1_WELD_TRIP_6 && reply == CONTROL_VELOCITY &&
+            fabsf(sample->state.velocity_rpm) > m->config.max_velocity_rpm + 1.0f) {
+            if (m->pending_peak_s || fabsf(m->sent_rpm) < 2.0f ||
+                m->sent_rpm * sample->state.velocity_rpm <= 0.0f) {
+                fprintf(stderr, "ENCOS fault: motor 1 %.3f RPM, repeated or unexpected "
+                        "speed above 3.865 RPM at %.3f RPM command.\n",
+                        sample->state.velocity_rpm, m->sent_rpm);
+                accept_observation(m, sample, now);
+                d->fault = 3;
+                return;
+            }
+            m->pending_peak_s = now;
+        }
     }
     for (size_t i = 0; i < d->count; ++i) {
         motor_t *m = &d->motors[i];
@@ -203,6 +227,11 @@ static void read_feedback(encos_driver_t *d, double now)
                 continue;
             }
             m->last_control_reply = reply;
+            /* A position ACK carries cached velocity. Only an accepted new
+             * velocity below the threshold can clear a pending peak. */
+            if (m->pending_peak_s && reply == CONTROL_VELOCITY && now > m->pending_peak_s &&
+                fabsf(sample->state.velocity_rpm) <= m->config.max_velocity_rpm + 1.0f)
+                m->pending_peak_s = 0;
         }
         accept_observation(m, sample, now);
         m->feedback_time = now;
@@ -214,7 +243,10 @@ static void check_deadlines(encos_driver_t *d, double now)
     for (size_t i = 0; !d->fault && i < d->count; ++i) {
         motor_t *m = &d->motors[i];
         if (!m->mode) continue;
-        if (now - m->command_time > TIMEOUT_S) {
+        if (m->pending_peak_s && now - m->pending_peak_s > PEAK_CONFIRM_S) {
+            fprintf(stderr, "ENCOS fault: motor 1 speed peak unconfirmed for over 30 ms.\n");
+            d->fault = 3;
+        } else if (now - m->command_time > TIMEOUT_S) {
             fprintf(stderr, "ENCOS fault: motor %u command age %.6f s exceeds %.2f s.\n",
                     m->config.motor_id, now - m->command_time, TIMEOUT_S);
             d->fault = 1;
@@ -303,8 +335,8 @@ encos_driver_t *encos_driver_open(const char *interface_name,
     return encos_driver_open_mapped(interface_name, config, count, NULL);
 }
 
-encos_driver_t *encos_driver_open_mapped(const char *interface_name,
-    const encos_motor_config_t *config, size_t count, const uint8_t *slots)
+static encos_driver_t *open_mapped(const char *interface_name,
+    const encos_motor_config_t *config, size_t count, const uint8_t *slots, profile_t profile)
 {
     if (!interface_name || !*interface_name || strlen(interface_name) > 63 ||
         !config || count == 0 || count > MAX_MOTORS) return NULL;
@@ -364,6 +396,7 @@ encos_driver_t *encos_driver_open_mapped(const char *interface_name,
     d->count = count;
     for (size_t i = 0; i < count; ++i) {
         d->motors[i].config = config[i];
+        d->motors[i].profile = profile;
         d->motors[i].next_ack = CONTROL_POSITION;
         d->motors[i].slot = slots ? slots[i] : (unsigned)i;
     }
@@ -384,6 +417,34 @@ release:
     return NULL;
 }
 
+encos_driver_t *encos_driver_open_mapped(const char *interface_name,
+    const encos_motor_config_t *config, size_t count, const uint8_t *slots)
+{
+    return open_mapped(interface_name, config, count, slots, STANDARD);
+}
+
+encos_driver_t *encos_driver_open_ramp_trip_7(const char *interface_name,
+    const encos_motor_config_t *config, size_t count, const uint8_t *slots)
+{
+    static const uint8_t bench_slots[] = {0, 1, 3, 4};
+    if (!config || !slots || count != sizeof(bench_slots)) return NULL;
+    for (size_t i = 0; i < count; ++i) {
+        if (config[i].motor_id != i + 1 || slots[i] != bench_slots[i] ||
+            config[i].max_velocity_rpm != 5.0f || config[i].max_current_a != 2.0f)
+            return NULL;
+    }
+    return open_mapped(interface_name, config, count, slots, RAMP_TRIP_7);
+}
+
+encos_driver_t *encos_driver_open_m1_weld_trip_6(const char *interface_name,
+    const encos_motor_config_t *config, size_t count, const uint8_t *slots)
+{
+    if (!config || !slots || count != 1 || config->motor_id != 1 || slots[0] != 0 ||
+        config->max_velocity_rpm != 2.865f || config->max_current_a != 2.0f)
+        return NULL;
+    return open_mapped(interface_name, config, count, slots, M1_WELD_TRIP_6);
+}
+
 int encos_driver_command(encos_driver_t *d, uint16_t id, int mode, float target)
 {
     if (!d || !isfinite(target) || (mode != 1 && mode != 2)) return -1;
@@ -394,7 +455,8 @@ int encos_driver_command(encos_driver_t *d, uint16_t id, int mode, float target)
     /* Setters and the worker latch the same first expired deadline. */
     check_deadlines(d, now);
     if (m && !d->fault && (m->state.flags & 1) && now - m->feedback_time <= TIMEOUT_S &&
-        ((mode == 1 && target >= m->config.min_position_deg && target <= m->config.max_position_deg) ||
+        ((mode == 1 && m->profile == STANDARD &&
+          target >= m->config.min_position_deg && target <= m->config.max_position_deg) ||
          (mode == 2 && fabsf(target) <= m->config.max_velocity_rpm))) {
         if (m->mode != mode)
             m->sent_rpm = (m->state.flags & 2) ? m->state.velocity_rpm : 0.0f;

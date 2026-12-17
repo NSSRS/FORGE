@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-17",
+  "run_id": "encos-sequence-bench-20261217T105551.412508Z",
+  "scope": "Operator-supervised motor 1 in slot 0, fitted shaft, raised wheels. No other motors tested in this run.",
+  "hardware_qualified": false,
+  "arguments": "--weld-speed --motor 1 --weld-trip-6 --execute",
+  "profile": "motor1_weld_trip_6",
+  "target_rpm": 2.865,
+  "seconds_per_direction": 10.0,
+  "absolute_trip_rpm": 6.0,
+  "sustained_trip_rpm": 3.865,
+  "confirmation_timeout_s": 0.03,
+  "phase_current_ceiling_a": 2.0,
+  "outcome": "passed",
+  "result": {
+    "motor_id": 1,
+    "slot": 0,
+    "measured_rpm": [
+      2.8623678412965705,
+      -2.866460127217373
+    ],
+    "peak_abs_sampled_rpm": [
+      4.410864353179932,
+      4.245899200439453
+    ],
+    "reductions": [],
+    "ending_cap_rpm": 2.865,
+    "issues": []
+  },
+  "stages": [
+    {
+      "target_rpm": 2.865,
+      "below_half_rpm": true,
+      "travel_deg": {
+        "1": 122.55965423583984
+      },
+      "ending_cap_rpm": 2.865,
+      "peak_request_rpm": 2.865,
+      "speed_warning_events": 54,
+      "cap_reductions": 0
+    },
+    {
+      "target_rpm": -2.865,
+      "below_half_rpm": true,
+      "travel_deg": {
+        "1": -122.52383422851562
+      },
+      "ending_cap_rpm": 2.865,
+      "peak_request_rpm": 2.865,
+      "speed_warning_events": 51,
+      "cap_reductions": 0
+    }
+  ],
+  "timing": {
+    "positive": {
+      "host_hz": 99.99778935816347,
+      "max_host_gap_ms": 10.16824099860969,
+      "max_up_step_rpm": 0.014999999999999902,
+      "rise_pause_s": 0.09983200999704422,
+      "bridge_exchange_hz": 99.99428363007117
+    },
+    "negative": {
+      "host_hz": 99.99901693658836,
+      "max_host_gap_ms": 10.162423001020215,
+      "max_up_step_rpm": 0.014999999999999902,
+      "rise_pause_s": 0.11998062999919057,
+      "bridge_exchange_hz": 99.99822812951219
+    }
+  },
+  "fault": 0,
+  "failed_exchanges": 0,
+  "owner_closed": true,
+  "bridge_capture": {
+    "velocity_replies": 1037,
+    "mode2_commands": 2070,
+    "command_rate_hz": 100.0001,
+    "command_current_ceilings_a": [
+      2.0
+    ],
+    "peak_reported_current_a": 0.85,
+    "readings_above_3_865_rpm": 63,
+    "consecutive_pairs_above_3_865_rpm": 0,
+    "max_recovery_interval_ms": 20.232,
+    "can_freshness_verified": false
+  },
+  "limitations": "Host bridge observations. No independent tachometer, torque-off verification, loaded stop qualification or PID gain changes.",
+  "sha256": {
+    "idle-m1.json": "32ac60db13612ad62ba71faa5e99f051a2911b7f55a40390a9d549d9369e44fd",
+    "round01-m1.capture.log": "c69f1b7ab248bc43cea6c13a32298b2e283debe22a075101d9c4b08d2549578f",
+    "round01-m1.json": "2b4a2ad3281adcf95382ba4251f0c85d1ad32b1bd351252923ac3bf5f507d325",
+    "round01-m1.pcap": "d8bfb2944764d3e311cced9e9d3e3edfe2046ed3b1e3dee9d5fecd14e41a52a4",
+    "summary.json": "ca17875a46582a8012060e1f651e39f72ffe2c2f173c5286b5b45f9b8e2f45b3"
+  }
+}

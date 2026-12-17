@@ -5,6 +5,7 @@ import os
 import time
 import unittest
 from motors import MotorBus, MotorConfig, MotorError
+from motors.commissioning import BenchPlan, configs
 
 
 @unittest.skipUnless(os.environ.get("ENCOS_TEST_LIBRARY"), "requires C fake-bridge test library")
@@ -17,6 +18,63 @@ class NativeTests(unittest.TestCase):
         self.bus = MotorBus(self.configs, interface="forge-test", execute=True, library=self.path)
         self.addCleanup(self.bus.close)
         self.bus.wait_ready()
+
+    def test_m1_weld_uses_two_amp_commands_in_both_directions_and_on_fault(self):
+        self.bus.close()
+        self.fake.fake_motor1_speed.argtypes = [ctypes.c_float]
+        self.fake.fake_motor1_speed.restype = None
+        plan = BenchPlan.single(1, 2.865)
+        for sign in (1, -1):
+            with MotorBus(configs(plan), interface='forge-test', execute=True, library=self.path,
+                          motor_slots=plan.motor_slots) as bus:
+                bus.wait_ready()
+                bus.velocity(1, sign*plan.rpm)
+                time.sleep(.08)
+                self.assertEqual(self.fake.fake_moving_word(), 20)
+                self.assertEqual(self.fake.fake_stopped_word(), -1)
+                self.fake.fake_motor1_speed(sign*3.866)
+                time.sleep(.08)
+                with self.assertRaisesRegex(MotorError, 'feedback/limit'):
+                    bus.check()
+                self.assertEqual(self.fake.fake_stopped_word(), 20)
+            self.assertGreaterEqual(self.fake.fake_clears(), 5)
+            self.assertEqual(self.fake.fake_stopped_word(), 20)
+
+    def test_weld_trip_6_confirmation(self):
+        self.bus.close()
+        self.fake.fake_peak_once.argtypes = [ctypes.c_float, ctypes.c_int]
+        self.fake.fake_peak_once.restype = None
+        self.fake.fake_motor1_speed.argtypes = [ctypes.c_float]
+        self.fake.fake_motor1_speed.restype = None
+        plan = BenchPlan.single(1, 2.865)
+        for case, sign in [('hard', 1), ('hard', -1), ('pair', 1), ('pair', -1),
+                           ('timeout', 1), ('wrong_way', 1), ('startup', -1)]:
+            with self.subTest(case=case, sign=sign), MotorBus(
+                    configs(plan), interface='forge-test', execute=True, library=self.path,
+                    motor_slots=(0,), weld_trip_6=True) as bus:
+                bus.wait_ready()
+                with self.assertRaises(ValueError):
+                    bus.position(1, 0.)
+                with self.assertRaises(ValueError):
+                    bus.velocity(1, 2.866)
+                self.assertEqual(bus._backend.lib.encos_driver_command(bus._backend.handle, 1, 1, 0.), -1)
+                bus.velocity(1, sign*(1. if case == 'startup' else plan.rpm))
+                time.sleep(.08)
+                self.assertEqual(self.fake.fake_moving_word(), 20)
+                if case != 'startup':
+                    self.fake.fake_peak_once(sign*4.153, 0)
+                    time.sleep(.06)
+                    bus.check()
+                    bus.velocity(1, sign*plan.rpm)
+                if case == 'pair':
+                    self.fake.fake_motor1_speed(sign*3.866)
+                else:
+                    peak = 6.001 if case == 'hard' else -4.1 if case == 'wrong_way' else 4.1
+                    self.fake.fake_peak_once(sign*peak, int(case == 'timeout'))
+                time.sleep(.095)
+                with self.assertRaisesRegex(MotorError, 'feedback/limit'):
+                    bus.check()
+                self.assertEqual(self.fake.fake_stopped_word(), 20)
 
     def test_estop_clears_outputs_and_reconnect_never_replays_commands(self):
         self.bus.velocity(1, 2)
@@ -45,6 +103,31 @@ class NativeTests(unittest.TestCase):
         self.assertIsNone(self.bus.state(1).current_a)
         with self.assertRaises(MotorError):
             MotorBus(self.configs, interface="forge-test", execute=True, library=self.path)
+
+    def test_single_motor_sends_no_queries_or_commands_to_other_slots(self):
+        self.bus.close()
+        for motor, slot in ((1, 0), (2, 1), (3, 3), (4, 4)):
+            with self.subTest(motor=motor):
+                plan = BenchPlan.single(motor, 2.)
+                with MotorBus(configs(plan), interface="forge-test-four", execute=True,
+                              library=self.path, motor_slots=plan.motor_slots) as bus:
+                    bus.wait_ready()
+                    self.assertEqual(self.fake.fake_controls(), 0)
+                    self.assertEqual([(m['motor_id'], m['slot']) for m in bus.snapshot()['motors']],
+                                     [(motor, slot)])
+                    for i in {1, 2, 3, 4} - {motor}:
+                        with self.assertRaises(ValueError):
+                            bus.velocity(i, 0.)
+                    with self.assertRaises(ValueError):
+                        bus.velocity(motor, 2.01)
+                    for target in (0., 1., 0., -1., 0.):
+                        bus.velocity(motor, target)
+                        time.sleep(.04)
+                        bus.check()
+                self.assertGreater(self.fake.fake_slot_controls(slot), 0)
+                self.assertGreater(self.fake.fake_zeros(), 0)
+                self.assertGreaterEqual(self.fake.fake_clears(), 5)
+                self.assertEqual([self.fake.fake_slot_frames(i) for i in range(6) if i != slot], [0]*5)
 
     def test_snapshot_is_read_only_and_retains_unknown_fields(self):
         sample = self.bus.snapshot()
@@ -103,6 +186,40 @@ class NativeTests(unittest.TestCase):
             result = native.lib.encos_driver_command(native.handle, motor_id, mode, target)
             self.assertEqual(result, -1)
         self.assertEqual(self.fake.fake_controls(), 0)
+
+    def test_four_wheel_feedback_trip_is_session_local_and_keeps_command_ceiling(self):
+        self.bus.close()
+        self.fake.fake_motor2_speed.argtypes = [ctypes.c_float]
+        self.fake.fake_motor2_speed.restype = None
+        plan = BenchPlan.fourth()
+        # The final default session must still trip on the original motor 2 observation.
+        for opt_in, sign in ((True, 1), (True, -1), (False, 1)):
+            with self.subTest(opt_in=opt_in, sign=sign), MotorBus(
+                    configs(plan), interface="forge-test-four", execute=True, library=self.path,
+                    motor_slots=plan.motor_slots, ramp_trip_7=opt_in) as bus:
+                bus.wait_ready()
+                native = bus._backend
+                self.assertEqual(native.lib.encos_driver_command(native.handle, 2, 2, sign * 5.01), -1)
+                if opt_in:
+                    self.assertEqual(native.lib.encos_driver_command(native.handle, 2, 1, 0), -1)
+                for i in plan.motor_ids:
+                    bus.velocity(i, sign * 5)
+                speeds = (6.195566, 7., 7.001) if opt_in else (6., 6.195566)
+                for speed in speeds:
+                    self.fake.fake_motor2_speed(sign * speed)
+                    deadline = time.monotonic() + .2
+                    while time.monotonic() < deadline:
+                        sample = bus.snapshot()
+                        if sample['motors'][1]['velocity_rpm'] == ctypes.c_float(sign * speed).value:
+                            break
+                        time.sleep(.002)
+                    else:
+                        self.fail(f"Missing motor 2 speed {sign * speed}")
+                    self.assertEqual(sample['fault'], 3 if speed == speeds[-1] else 0)
+                with self.assertRaisesRegex(MotorError, 'Latched motor fault'):
+                    bus.velocity(1, 0)
+            self.assertGreater(self.fake.fake_zeros(), 0)
+            self.assertGreaterEqual(self.fake.fake_clears(), 5)
 
     def test_independent_commands_and_feedback(self):
         for _ in range(8):

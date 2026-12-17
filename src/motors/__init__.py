@@ -84,7 +84,8 @@ class _Snapshot(ct.Structure):
 
 
 class _Native:
-    def __init__(self, interface, configs, library, motor_slots=None):
+    def __init__(self, interface, configs, library, motor_slots=None, *, ramp_trip_7=False,
+                 weld_trip_6=False):
         path = library or os.environ.get("FORGE_MOTORS_LIBRARY") or (
             Path(__file__).resolve().parents[2] / "build/encos_driver/libencos_driver.so")
         try:
@@ -110,10 +111,11 @@ class _Native:
         if motor_slots is None:
             self.handle = self.lib.encos_driver_open(interface.encode(), array, len(array))
         else:
+            feature = 'm1_weld_trip_6' if weld_trip_6 else 'ramp_trip_7' if ramp_trip_7 else 'mapped'
             try:
-                opener = self.lib.encos_driver_open_mapped
+                opener = getattr(self.lib, 'encos_driver_open_' + feature)
             except AttributeError as error:
-                raise MotorError("Rebuild native driver with ./scripts/build.sh for motor_slots") from error
+                raise MotorError(f"Rebuild native driver with ./scripts/build.sh for {feature}") from error
             opener.argtypes = [ct.c_char_p, ct.POINTER(_Config), ct.c_size_t, ct.POINTER(ct.c_uint8)]
             opener.restype = ct.c_void_p
             slots = (ct.c_uint8 * len(motor_slots))(*motor_slots)
@@ -248,7 +250,7 @@ class MotorBus:
     Public methods are serialized so close cannot race a ctypes call.
     """
     def __init__(self, configs, *, interface=None, simulate=False, execute=False,
-                 library=None, motor_slots=None):
+                 library=None, motor_slots=None, ramp_trip_7=False, weld_trip_6=False):
         configs = tuple(configs)
         if not 1 <= len(configs) <= 4 or not all(isinstance(c, MotorConfig) for c in configs):
             raise ValueError("Supply 1-4 MotorConfig objects")
@@ -261,6 +263,14 @@ class MotorBus:
         self.configs = {c.motor_id: c for c in configs}
         if len(self.configs) != len(configs):
             raise ValueError("Motor IDs must be unique")
+        if ramp_trip_7 and (motor_slots != (0, 1, 3, 4) or tuple(self.configs) != (1, 2, 3, 4)
+                            or any(c.max_velocity_rpm != 5 or c.max_current_a != 2 for c in configs)):
+            raise ValueError("7 RPM feedback trip requires the four-motor 5 RPM, 2 A ramp bench")
+        if weld_trip_6 and (motor_slots != (0,) or tuple(self.configs) != (1,)
+                                or configs[0].max_velocity_rpm != 2.865 or configs[0].max_current_a != 2):
+            raise ValueError("6 RPM trip requires motor 1 in slot 0 at 2.865 RPM, 2 A")
+        self._ramp_trip_7 = ramp_trip_7
+        self._weld_trip_6 = weld_trip_6
         if not simulate and (not execute or not isinstance(interface, str) or not interface):
             raise ValueError("Hardware requires interface='...' and execute=True")
         self._lock = threading.RLock()
@@ -270,7 +280,8 @@ class MotorBus:
         self._backend_closed = False
         self._stopped_snapshot = None
         self._backend_factory = (lambda: _Sim(configs, motor_slots=motor_slots)) if simulate else (
-            lambda: _Native(interface, configs, library, motor_slots))
+            lambda: _Native(interface, configs, library, motor_slots, ramp_trip_7=ramp_trip_7,
+                            weld_trip_6=weld_trip_6))
         self._backend = self._backend_factory()
 
     def _check(self):
@@ -292,6 +303,8 @@ class MotorBus:
             c = self.configs[motor_id]
             if not math.isfinite(target):
                 raise ValueError("Target must be finite")
+            if (self._ramp_trip_7 or self._weld_trip_6) and mode != 2:
+                raise ValueError("Ramp bench allows velocity commands only")
             if mode == 1 and not c.min_position_deg <= target <= c.max_position_deg:
                 raise ValueError("Position outside configured limits")
             if mode == 2 and abs(target) > c.max_velocity_rpm:

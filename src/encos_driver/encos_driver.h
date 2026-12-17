@@ -43,6 +43,15 @@ encos_driver_t *encos_driver_open(const char *interface_name,
  * Gaps before the highest slot remain empty (DLC=0). */
 encos_driver_t *encos_driver_open_mapped(const char *interface_name,
     const encos_motor_config_t *config, size_t count, const uint8_t *slots);
+/* Opt-in commissioning session only. IDs 1-4 in slots 0/1/3/4, velocity only,
+ * 5 RPM and 2 A command ceilings, trip on absolute speed above 7 RPM. */
+encos_driver_t *encos_driver_open_ramp_trip_7(const char *interface_name,
+    const encos_motor_config_t *config, size_t count, const uint8_t *slots);
+/* Isolated ID 1, slot 0, velocity only, 2.865 RPM / 2 A command caps.
+ * Raw trip >6 RPM. One in-direction peak >3.865 RPM requires a fresh
+ * recovery within 30 ms and a command magnitude >=2 RPM. */
+encos_driver_t *encos_driver_open_m1_weld_trip_6(const char *interface_name,
+    const encos_motor_config_t *config, size_t count, const uint8_t *slots);
 /* mode 1 position (degrees), mode 2 velocity (RPM). Refresh each active motor
  * within 250 ms, including a stationary position hold. Failure latches globally. */
 int encos_driver_command(encos_driver_t *driver, uint16_t id, int mode, float target);

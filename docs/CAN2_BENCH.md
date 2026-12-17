@@ -161,6 +161,328 @@ motor test commands the **same protocol sign** on all four (+5 then -5 RPM),
 not chassis-forward mixing. It repeats the one-second legs and stop checks,
 and writes one report. A missing ID fails; it never silently omits motor 4.
 
+#### Optional gentle acceleration test
+
+For an operator-supervised, unloaded four-wheel bench check, add
+`--gentle-ramp` to the four-motor test. Rehearse without hardware first.
+
+```bash
+.venv/bin/python scripts/test_encos_motors.py --four-motors --gentle-ramp --simulate
+```
+
+Use the secured bench with the drive wheels clear, the arm supported and
+disabled, no competing controller and an independent hardware stop available.
+Investigate prior faults before another run. An attached rotating load can
+change the response even with the wheels raised. This test does not establish
+loaded operation or stopping performance.
+
+By default each one-second leg uses a cubic speed reference with 0.4 s acceleration,
+0.2 s at 5 RPM and 0.4 s deceleration, about 18 degrees of nominal travel.
+The peak reference slope is 18.75 RPM/s. The native 60 RPM/s slew,
+2 A command ceiling and fault shutdown remain in place. No motor settings change.
+
+For 10 seconds each way (20 seconds total), use `--ramp-leg-seconds 10`.
+After the countdown, the driver first commands zero in velocity mode. All four
+motors must provide three fresh speed observations below 0.5 RPM in magnitude
+before the reference can rise. Any new speed at or above 0.5 RPM during this
+initial check aborts the run. The ramp then takes 2 seconds up, 6 seconds at
+the selected speed and 2 seconds down. Idle checks, countdown and stop checks
+take additional time. In the report, `command_seconds` covers one direction
+and `planned_motion_seconds` covers both.
+
+| Ten-second profile | Command cap | Absolute speed trip | Peak reference slope | Nominal travel per leg |
+|---|---:|---:|---:|---:|
+| `--startup-check` | 2 RPM | above 3 RPM | 1.5 RPM/s | 96° |
+| Standard | 5 RPM | above 6 RPM | 3.75 RPM/s | 240° |
+| `--ramp-trip-7` | 5 RPM | above 7 RPM | 3.75 RPM/s | 240° |
+
+The startup check sets a 2 RPM ceiling in the native driver and excludes
+`--ramp-trip-7`. There is no automatic increase after a pass. The 2 A phase
+current setting goes in each command. The separate native reaction to reported
+current above 2.5 A remains active. Neither setting directly limits acceleration.
+Rehearse the reduced-speed profile offline with
+
+```bash
+.venv/bin/python scripts/test_encos_motors.py --four-motors --gentle-ramp --startup-check --ramp-leg-seconds 10 --simulate
+```
+
+For 5 RPM commands the trip defaults to 6 RPM. Adding `--ramp-trip-7` to this four-motor
+gentle ramp selects a velocity-only session with the same 5 RPM command ceiling.
+A single reported speed above 7 RPM in magnitude latches a fault on all four
+motors. This gives more room for overshoot and does not correct its cause.
+The option requires a rebuilt native driver. Other operating modes keep their
+existing thresholds. The report records the selected limit in `speed_trip_rpm`.
+
+Hardware mode uses `--execute` in place of `--simulate`. It checks for two
+seconds of recurring idle positions, then counts down and starts automatically.
+The test aborts if a reference update takes over 30 ms. Before reversal and
+at completion, each motor must supply three distinct post-stop speed observations
+below 0.5 RPM in magnitude, with the last less than 50 ms old. These are host
+observations. Physical standstill and torque removal require independent checks.
+
+The JSON report records the signed host requests in each sample's
+`target_rpm`, the reference time in `leg_elapsed_s` and cached feedback
+with per-field observation times. The requests precede the native limiter.
+The report does not measure the exact packets transmitted on CAN.
+
+#### Motor 1 only, governed velocity test
+
+`--motor1-only` selects ID 1, left front, on CAN1 in slot 0. The bridge
+opens only that slot for queries, commands and shutdown. No command is sent
+to hold other motors still. Confirm the shaft is free to turn independently
+and the assembly is secured, supported, clear of traction and guarded. Keep
+the arm disabled and supported and an independent stop in reach. This is
+an experimental bench test. Physical operation under load remains unqualified.
+
+Rehearse offline with
+
+```bash
+.venv/bin/python scripts/test_encos_motors.py --motor1-only --simulate
+```
+
+This mode rejects four-motor ramp options, including `--ramp-trip-7`.
+It checks recurring idle positions and three fresh low-speed observations
+after zero activation. Each 10 s direction uses a 2 s cubic rise and fall
+with up to 6 s at 2 RPM, nominally 96 degrees. A stop check precedes
+reversal. With backoff, travel can differ between legs. A pass does not
+certify return to the initial angle or torque removal.
+
+The [ENCOS V3.10 manual](https://teika-machine.co.jp/wp-content/uploads/2025/11/ENCOS%E5%85%B3%E8%8A%82%E6%A8%A1%E7%BB%84%E6%95%B0%E6%8D%AE%E6%89%8B%E5%86%8C-V3.10.pdf#page=3)
+describes flux observation for load adaptation in servo operation on printed
+page 2. The EC-A4310-P2-36 data on pages 4–9 include a load sweep and
+stall testing. They do not specify gains for this shaft. The model comes from
+`src/simulation/simulation/velocity_control.py` and requires physical confirmation.
+Keep the ENCOS Mode 2 velocity loop. No firmware settings are written.
+
+The following are provisional host settings. Every control cycle inspects
+the cached raw speed and phase current and estimates output RPM from at
+least 100 ms of distinct position observations. At the 2 RPM target,
+a speed magnitude of 2.60 RPM pauses acceleration. Three consecutive high
+velocity observations trigger a reduction. A current magnitude of 1 A or
+a tracking deviation over 0.4 RPM can trigger a reduction immediately.
+Each reduction subtracts 0.25 RPM from the lower of the previous request
+and the current cap.
+Reductions are spaced by at least 250 ms. The cap cannot rise again during
+the session. The request slews toward the lower cap at up to 1.5 RPM/s.
+If the cap would drop below 0.5 RPM the run aborts. Stale feedback, stall,
+wrong-way travel and excess travel also abort. The 2 A command ceiling and
+native instantaneous speed trip above 3 RPM are unchanged.
+
+For each motion sample `target_rpm` is the issued request. The `controller`
+object records the unmodified reference, cap, input measurements, warning
+and any reduction. The later `telemetry` snapshot can be newer. Timestamps
+come from host observations. A replay cannot establish the physical effect
+of a different command.
+
+#### Individual motor rounds at weld speed and above
+
+Inspect the schedule without accessing the bus.
+
+```bash
+.venv/bin/python -B scripts/run_encos_sequence.py --plan-only
+```
+
+The nominal weld profile in `src/controls/config/weld_experiment.json` sets
+2 Hz with 6 mm per cycle. The app calculates 12 mm/s before any coordinated
+slowdown. The weld and four-motor bench mixers both return -2.865, -2.865,
++2.865, +2.865 output RPM for straight travel (40 mm radius, 1:1). The
+individual bench goal is 1.5 times the magnitude, 4.297 RPM. This leaves
+weld settings unchanged. Never use the default weld slot order for this test.
+
+The operator runs the following command at the secured bench. Keep all wheels
+raised and free to rotate independently, the arm supported and disabled, other
+controllers closed and everyone clear. Check clearance for the full rotation
+range including overshoot. Keep an independent hardware stop in reach.
+
+```bash
+sudo .venv/bin/python -B scripts/run_encos_sequence.py --execute
+```
+
+Enter starts the four idle checks. Each subsequent Enter starts one round.
+Other input, a 90 s prompt timeout or Ctrl+C ends the sequence. Each round
+tests IDs 1, 2, 3, 4 separately in slots 0, 1, 3, 4. Each bus owner closes
+after both signed 10 s legs and fresh stop checks, before opening the next.
+No commands hold the other motors. A fault ends the test immediately.
+Speed reduction or a missed target permits the remaining motors in the
+current round only. There is no automatic retry or faster restart.
+
+Rounds start at 1 RPM with steps of at most 0.5 RPM, including a round at
+nominal weld speed. Each cubic edge takes the larger of 2 s and the numeric
+RPM target in seconds, limiting peak slope to 1.5 RPM/s. At the goal the
+plateau lasts 1.406 s and nominal travel is 147.0 degrees per direction.
+The travel check allows 4 degrees over planned travel. These are reactive
+checks. They cannot bound physical stopping distance. The reference cap is
+the round target. The driver's ceiling is the larger of 2 RPM and the round
+target. The native driver checks each raw reply and trips above that
+ceiling plus 1 RPM (3 to 5.297 RPM). The 2 A current command ceiling remains
+in effect. The 7 RPM override is unavailable.
+
+The provisional soft speed threshold is the smaller of 130% of the requested
+round RPM and the raw trip minus 0.25 RPM. The margin applies only to
+feedback. Speed commands stay at or below the requested magnitude.
+At the threshold the governor holds acceleration and continues to allow
+deceleration. A lower reading clears the consecutive streak. The next rise
+resumes at the paused point of the cubic. Time spent paused shortens the
+plateau. Deceleration and the end of each 10 s leg keep their original times.
+Three consecutive high observations reduce the cap. Three separate excursions
+within 0.25 RPM of the hard trip over 200 ms also reduce it, even when normal
+speed readings separate those peaks. This extra bench rule is provisional.
+Only advancing velocity timestamps count. A repeated Python read
+of the same cached reply cannot confirm a warning. With alternating 10 ms
+position and speed replies, the third speed observation normally arrives
+about 40 ms after the first. A reversal clears the streak but retains any
+reduced cap. Hard speed, current, tracking and feedback freshness checks
+remain independent of this confirmation rule.
+
+The individual bench governor also looks for speed ripple before reaching
+the warning. While rising or holding at 2 RPM or more, it compares fresh
+signed feedback to the previous command. Over 400 ms it requires at least
+two observations below that command and normally two above it by more than
+the available headroom (0.75 RPM at the 4.3 RPM target). A single such high
+within 0.25 RPM of the trip suffices when both lows are present in the same
+window. Cached repeats do not count. It projects the largest observed
+ratio of speed to command onto the current cap. If the projection exceeds
+the trip minus 0.25 RPM, the cap drops to that reserved threshold divided by
+the ratio, less the 0.25 RPM backoff. This provisional estimate only lowers
+the cap. A reversal clears observations and retains the lower cap.
+The original slew, stop, raw trips and HOLD criteria still apply. This
+does not tune the internal velocity loop or establish that a peak is safe.
+
+The Python loop uses monotonic 10 ms deadlines and counts processing time
+toward each interval. It reschedules late ticks without sending a burst.
+The command can increase by at most 0.015 RPM per Python update. The
+existing 30 ms delay abort remains active. The native loop runs separately
+at 100 Hz. Each individual leg report includes host timing, maximum upward
+command step, time spent pausing the rise and observed bridge exchange rate.
+The latter is a counter-based estimate, not a CAN frame rate measurement.
+Each leg records the peak requested speed, speed warning events and actual
+cap reductions separately. Use the encoder result to judge speed tracking.
+A motion and stop pass alone does not establish that the target was held.
+
+For advancement each motor must hold both signed commands within 1% during
+the central plateau. Its mean encoder speed must be within 10% of each
+target over the same interval, excluding 200 ms at both edges. These are
+provisional bench criteria. `build/encos-sequence-bench-*/` contains idle
+reports, JSON telemetry, per-test EtherCAT captures and a summary. Exit 2
+with HOLD means a lower cap or missed target blocked advancement. A pass
+does not establish torque removal, stopping under load or welding accuracy.
+
+#### Single 4.3 RPM round
+
+Use `--direct-4-3` with the individual sequence to omit the lower rounds.
+It selects 4.300 RPM, the current goal rounded to one decimal. The selector
+checks the weld goal, bench limit and split-bus mapping. The default sequence
+remains staged. The same physical precautions and independent stop apply.
+A single round cannot establish that any earlier missed targets were resolved.
+
+```bash
+.venv/bin/python -B scripts/run_encos_sequence.py --plan-only --direct-4-3
+sudo .venv/bin/python -B scripts/run_encos_sequence.py --execute --direct-4-3
+```
+
+Enter starts the stationary checks. The second Enter starts IDs 1, 2, 3, 4
+separately. Each 10 s leg ramps up from zero in 4.3 s, holds for up to
+1.4 s and ramps down over 4.3 s. Nominal travel is 147.06 degrees each way.
+At 4.3 RPM, the 30% allowance would reach 5.59 RPM. The existing 5.30 RPM
+raw trip takes precedence, so the warning starts at 5.05 RPM. The current
+ceiling stays at 2 A. Every reduction stays in effect through
+reversal. A fault aborts the sequence. A reduction or speed miss results in
+HOLD after the round.
+
+To isolate the motor under investigation, append `--motor 1` to both
+the plan and execution commands above. The prompts, stationary query and
+both motion legs then cover only ID 1 in physical slot 0. The test ends
+there regardless of the outcome. IDs 2, 3 and 4 retain slots 1, 3 and 4
+when selected individually. Verify the selected ID before pressing Enter.
+
+#### Nominal weld speed
+
+Use `--weld-speed --motor 1` for one isolated 2.865 RPM round. The plan
+verifies the nominal weld mixer result rounded to three decimals. Each
+10 s direction includes a 2.865 s rise, up to 4.270 s at target and a
+2.865 s fall. The warning is 3.615 RPM and the raw trip is above 3.865 RPM.
+The 2 A command ceiling and all early reductions remain active. This
+selection runs no other speed and leaves the actual weld program unchanged.
+
+The opt-in `--weld-speed --motor 1 --weld-trip-6` bench comparison keeps
+the same signed 2.865 RPM command cap, 2 A and 10 s legs. It requires a
+rebuilt native driver, explicit approval of the 6 RPM absolute trip for the
+fitted shaft, a secured setup and an independent stop ready at the bench.
+The setting is a response threshold. It cannot bound actual peak speed.
+It does not qualify stopping under load or change firmware tuning.
+
+Every decoded speed above 6 RPM in magnitude immediately latches a fault.
+Above 3.865 RPM, only a single same-direction reading at a command of
+at least 2 RPM magnitude can await confirmation. Another high or no fresh
+recovery within 30 ms latches a fault. Position replies cannot confirm
+recovery. Retained high records fail conservatively. The rise still pauses
+at 3.615 RPM and three consecutive warnings can lower the cap. Alternating
+highs and lows alone no longer lower the cap in this profile. Current,
+tracking, travel, identity, timing and independent stop checks still apply.
+Any reduction still prevents a speed pass. Other profiles retain their
+original raw trips.
+
+**Motor 1 hardware result, 2026-12-17.** The original 2 A run latched on a
+single 4.153 RPM reply at a 2.731 RPM command. A 0.5 A motion ceiling
+tripped earlier at 4.019 RPM and was removed. The fix separates transient
+feedback from sustained overspeed in the opt-in profile above. ENCOS still
+runs the Mode 2 velocity servo. No gains, CAN scaling or motor settings changed.
+
+The [recorded run](measurements/encos-m1-weld-2026-12-17.json) passed both
+10 s legs and stop checks at 2 A. The encoder averaged +2.862 and -2.866 RPM
+against ±2.865 RPM, with zero speed reductions or failed exchanges. The
+bridge captured 63 readings above 3.865 RPM. Each recovered on the next
+velocity reply within 20.232 ms. The peak was 4.411 RPM. Speed ripple
+remains visible. This result covers only motor 1 on the raised bench.
+
+Rebuild the native library before using the new option. Inspect the plan
+offline first. Use the final command only at the secured bench after the
+checks above. The two prompts separately gate idle checks and motion.
+
+```bash
+cmake --build build/encos_driver --target encos_driver
+.venv/bin/python -B scripts/run_encos_sequence.py --plan-only --weld-speed --motor 1 --weld-trip-6
+sudo .venv/bin/python -B scripts/run_encos_sequence.py --execute --weld-speed --motor 1 --weld-trip-6
+```
+
+#### Half-speed comparison
+
+Use `--half-weld-feed --motor 1` (alias `--half-speed`) for a single
+isolated round at half the configured automation feed. The mixer receives
+6 mm/s from the current 12 mm/s nominal setting. The 40 mm wheel radius
+gives 1.432394 RPM each way, with no added bench margin. Each 10 s leg
+includes 2 s ramps and a nominal 6 s plateau. The speed warning starts
+at 1.862 RPM, the raw trip is above 3 RPM and the current command ceiling
+is 2 A. No higher round follows. The weld configuration stays unchanged.
+Older reports with `half_speed` but no `half_weld_feed_mm_s` used half
+the rounded bench target (2.150 RPM). Use `rounds_rpm` to identify them.
+
+#### Inspect a saved individual trial offline
+
+The sequence plan includes a `profile_comparison` section. The default
+`chassis.yaml` and the four-motor bench produce the same straight-line
+RPMs but use different slots and velocity ceilings. On the commissioned
+split-bus rig, verify slots 0, 1, 3, 4 against the inventory before using
+a chassis profile. The weld owner sends a mixed feed directly to MotorBus.
+It does not use the individual bench governor.
+
+Pass one or more recorded `roundNN-mN.json` paths to
+`.venv/bin/python -B scripts/analyze_encos_speed.py`. This offline NumPy
+analysis opens no driver. It reports the requested speed, cuts, last
+command, final driver fault and the longest constant request per direction.
+It trims 200 ms from both ends of that segment and fits encoder angle
+against observation time. Interrupted ramps without a long enough plateau
+have a null steady result. The sequence summary remains the speed grade.
+
+The diagnostic counts distinct per-field timestamps. It estimates the
+dominant current and speed frequencies above 3 Hz, rejects large gaps
+and reports the frequency a current oscillation would appear to have
+at the speed sample rate. This is an aliasing check, not a correction
+to the speed value. Cycles per revolution are inferred from the current
+peak and the fitted encoder rate. The result does not identify a motor
+component or independently measure shaft movement. All hard trips remain
+based on the original drive feedback.
+
 ### 4. W/S/A/D together
 
 After the bounded test exits, start the existing four-pane workflow as your

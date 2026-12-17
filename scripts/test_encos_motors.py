@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source-checkout launcher for bounded four-motor ENCOS commissioning."""
+"""Bounded ENCOS bench launcher. Use --motor1-only for the isolated controller."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
