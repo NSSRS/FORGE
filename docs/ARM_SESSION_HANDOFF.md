@@ -1,11 +1,17 @@
 # Arm and chassis session handoff
 
-Updated 2026-12-07 on `nathan`. This file describes the current baseline;
+Updated 2026-12-16 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Current status and next session
+
+**Dec 16 assembled robot update.** [A1 forward calibration and offline replay](ARM_RIG_TEST.md#assembled-robot-a1-forward-reference-2026-12-16)
+use the new explicit mapping and matching standby. All six motors were disabled
+during capture. A4 was outside its fixed cable envelope and A2 was below its
+model window. Keep the arm supported and disabled pending review. The Dec 7
+and earlier configurations below describe the previous installation.
 
 The Dec 7 APG35F air-cooled integration is complete in the existing weld panel:
 gun selection, corrected D6/cap/gun geometry, independent TCP/inertia data and

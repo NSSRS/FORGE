@@ -1,0 +1,29 @@
+{
+  "joint_angles_rad": {
+    "b2_arm_d1": 0.0,
+    "b3_arm_d2": 0.0954715337420781,
+    "b4_arm_d3": -0.39553272770914594,
+    "b5_arm_d4": 0.0,
+    "b6_arm_d5": 1.0471975511965976,
+    "b7_arm_d6": 0.0
+  },
+  "raw_output_shaft_deg": [
+    -23.725727591549813,
+    -61.357358006883345,
+    149.39,
+    173.1834352361486,
+    41.51405787753105,
+    64.16104853467226
+  ],
+  "description": "APW503 compact model standby with the 2026-12-16 A1 forward reference. No physical standby movement or validation.",
+  "mapping_fingerprint": "43635e2e635f7a52a050eb9b73017f0e5eda58a7e9cd91c14d1f64fc2de5ffa4",
+  "derivation": {
+    "source_model_pose": "docs/measurements/weld/2026-11-24/standby.json",
+    "source_observation": "docs/measurements/arm-a1-forward-2026-12-16.json",
+    "model_angles_unchanged": true,
+    "physical_pose_measured": false,
+    "requires_fresh_full_path_validation": true
+  },
+  "hardware_qualified": false,
+  "production_qualified": false
+}

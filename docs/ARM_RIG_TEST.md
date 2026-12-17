@@ -1,5 +1,38 @@
 # Supported arm rig controls
 
+## Assembled robot A1 forward reference 2026-12-16
+
+The operator aligned DOF1 forward after remounting the same motor. Two sets
+of eight disabled samples gave **−23.725728° raw = 0° model**. The change
+from the previous reference is +150.965868°. The reported 60° mounting
+change alone does not explain this difference. Verify orientation independently
+before powered travel. No additional offset or whole turn is needed for this
+capture. The motor's own zero and all A2–A6 mappings are unchanged.
+
+**Keep the arm supported and disabled for review.** At capture, A4 read
+−125.994314°, below its fixed lower cable bound of −96.816565°. The existing
+controller rejects this start. Verify the physical cable winding and encoder
+branch before any arm or combined motion. Do not wrap or rebase A4. A2 also
+read 1.923381° below the saved model interval. Neither observation changes a limit.
+
+Replay the [disabled observation](measurements/arm-a1-forward-2026-12-16.json)
+offline from the checkout root with the new map.
+
+```bash
+.venv/bin/python scripts/mirror_arm.py \
+  --report docs/measurements/arm-a1-forward-2026-12-16.json \
+  --mapping src/robot_description/config/arm_calibration_a1_forward_20261216.json
+```
+
+This candidate requires explicit selection. For APW503, pair this map with
+`--initial-pose src/robot_description/config/arm_standby_a1_forward_20261216.json`.
+For APG35F, select the same mapping and omit `--initial-pose` to derive the
+air standby. The older commands and saved plans below predate the remount.
+Recalculate from fresh feedback after review. Raw manual and Pocket controls
+do not use a model zero.
+
+## Rig controls and profiles
+
 The current fixture includes all six motors, including reconnected A1. Use
 `bash scripts/control_arm.sh` for the six-axis manual interface and the
 [current handoff](ARM_SESSION_HANDOFF.md) for firmware and evidence. The optional
