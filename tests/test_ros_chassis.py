@@ -158,6 +158,8 @@ class RosChassisTests(unittest.TestCase):
                                   ((0.0, -0.07), (-1, -1, -1, -1))]:
                 spin_for(0.4, target)
                 expected = signs[:3] if bench else signs
+                if four:
+                    expected = tuple(-sign for sign in expected)  # Mounted motor polarity, Dec 18.
                 self.assertEqual(len(states[-1].velocity), len(expected))
                 self.assertTrue(all(v * s > 0 for v, s in zip(states[-1].velocity, expected)))
                 if four:

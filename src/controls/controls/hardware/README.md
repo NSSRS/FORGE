@@ -82,14 +82,26 @@ unmodified reference, dispatched command, correction, saturation and lag estimat
 Chassis commands use the existing `DifferentialDrive -> MotorBus` owner with a
 complete four-wheel mapping. Participation switches gate outputs only, without
 compensation for an inactive counterpart.
+The default installed profile is `chassis_four_motor_bench.yaml`, with explicit
+slots 0/1/3/4 and corrected forward signs +,+,−,−. It retains 5 RPM / 2 A limits.
+The chassis stays inactive through recovery/approach and starts on explicit
+Start welding at the accepted plan's feed rate. Cached whole-bridge snapshots
+populate the panel, first-fault evidence and journal without CAN polling or
+motion-lease renewal. Launch with `scripts/control_weld.sh` after sudo as needed;
+the wrapper restores ROS paths before the safety link or any motor owner starts.
 
 ## Execution and hold semantics
 
 Measured pose -> verify current-position hold -> optional checked A3 endpoint
-retreat -> recovery waypoints -> approach/lowering -> Ready -> explicit weld
+or explicit supported A2 rest retreat -> recovery waypoints -> approach/lowering -> Ready -> explicit weld
 until pause (or complete in single-pass mode). The exceptional retreat has its
 own inward-only guard and strict return to normal limits; see the shared
 `controller/endpoint_recovery.py` policy.
+The separate `controller/shoulder_recovery.py` policy is opt-in, tied to the
+mounted APW503 map, and permits only bounded inward A2 motion before normal
+handoff. Runtime geometry omits advisory scene work while preserving explicit
+mechanical checks; planning/preview still report contacts. The 80 ms dispatch
+freshness cutoff is unchanged, and rejected dispatches retain per-axis ages.
 For hardware, `controller/measured_start.py` accepts the observed start outside
 saved pose windows or authored simulator joint ranges. Planning, live recovery
 checks and the native owner share its bounded temporary extent. Start contact

@@ -133,10 +133,13 @@ class RecordingTests(unittest.TestCase):
         port = SimpleNamespace(bus=bus, holding=True, path_active=True,
             hold_targets={0: 1.}, path_speeds=np.full(6, .1),
             report=dict(motion_summary={'1': dict(last_sample=dict(enabled=True, status=1))},
+                        dispatch_rejection=dict(age_ms=[81]*6, cutoff_ms=80, targets_sent=False),
                         bus_diagnostics_after_stop={'1': {'health': {'tx_failed': 1}}}))
         result = cached_arm_evidence(SimpleNamespace(port=port))
         self.assertEqual(result['last_samples']['1']['status'], 1)
         self.assertEqual(result['bus_diagnostics_after_stop']['1']['health']['tx_failed'], 1)
+        self.assertEqual(result['dispatch_rejection']['age_ms'], [81]*6)
+        self.assertFalse(result['dispatch_rejection']['targets_sent'])
         self.assertEqual(bus.mock_calls, [])
 
 

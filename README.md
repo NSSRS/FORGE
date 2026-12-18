@@ -4,7 +4,16 @@ Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 
-## Current status — December 7
+## Current status — December 18
+
+- **Mounted arm and chassis welding:** use the [combined launch and sequence](docs/WELD_MOTION.md#driving-the-installed-chassis-during-welding).
+  `scripts/control_weld.sh` loads ROS after sudo and uses the workspace Python.
+  Hardware uses the Dec 18 mapping/standby and fixed A4 cable center at
+  −184.262166° raw. The explicit supported A2 rest retreat and faster runtime
+  geometry checks retain the 80 ms feedback cutoff and mechanical guards.
+  Chassis feed starts only with welding; slots are 0/1/3/4 and the corrected
+  forward signs are **+,+,−,−** for IDs 1–4, with 5 RPM / 2 A limits.
+  See the [Dec 18 change and verification record](docs/measurements/assembled-weld-integration-2026-12-18.md).
 
 - **Software E-stop:** keyboard/dashboard **X** latches stop and **R** requests
   recovery without resuming old commands. The arm requests torque disable,
@@ -41,7 +50,9 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   disable/mode restoration passed Nov 26; see the [deployment record](docs/measurements/arm-base06-deployment-2026-11-26.json).
 
 Read [the current handoff](docs/ARM_SESSION_HANDOFF.md), then the
-[V7 operator command](docs/ARM_RIG_TEST.md#weld-motion-accuracy-test).
+[mounted arm/chassis command](docs/WELD_MOTION.md#driving-the-installed-chassis-during-welding).
+The [V7 operator command](docs/ARM_RIG_TEST.md#weld-motion-accuracy-test)
+and response measurements describe the previous arm-only mounting.
 Open work lives in the [arm registry](docs/ARM_LAYER_TODOS.md) and
 [chassis registry](docs/CHASSIS_MODEL_COMMS_TODOS.md). Original V7/motor source
 logs and checksums are in the [Nov 24 archive](docs/measurements/weld/2026-11-24/README.md).
@@ -154,7 +165,9 @@ Both manual driving and future automatic chassis trajectory tracking can use
 this velocity interface. The [differential chassis controller](docs/DIFFERENTIAL_DRIVE.md)
 maps timestamped chassis velocity and WASD teleop to four motor RPM targets using
 the preserved four-driven-wheel simulation layout. Wheel mapping, forward signs
-and 1:1 gearing were operator-confirmed on Nov 25; assembled driving remains deferred.
+and 1:1 gearing were operator-confirmed on Nov 25. The operator resumed mounted
+weld feed on Dec 18 and requested reversal after observing backward travel;
+the four-motor profile now commands forward with signs `+,+,-,-`.
 State estimation and trajectory tracking remain future work. Teleoperation now
 uses chassis W/S/A/D only, with keyboard or proportional
 single-stick radio input in the same executable. See

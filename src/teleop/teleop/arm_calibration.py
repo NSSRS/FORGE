@@ -265,7 +265,7 @@ def main(argv=None):
     mode.add_argument('--plan-only', action='store_true', help='calculate selected-axis paths without opening a window or hardware')
     parser.add_argument('--supported', action='store_true')
     parser.add_argument('--plan', type=Path, default=root/'src/robot_description/config/arm_rig_a1_a6.json')
-    parser.add_argument('--mapping', type=Path, default=root/'src/robot_description/config/arm_calibration_candidate.json')
+    parser.add_argument('--mapping', type=Path)
     parser.add_argument('--scene', type=Path, default=model_directory()/'robot.xml', help='default is robot-only bench geometry; use an appropriate environment scene when available')
     parser.add_argument('--equipment-revision', help='new revision for a changed mounting; previous constraints will not silently transfer')
     parser.add_argument('--load-constraints', type=Path, help='reuse constraints from a previous run with exactly matching model/mapping')
@@ -290,9 +290,14 @@ def main(argv=None):
         from simulation.arm_calibration import ModelCalibrationPlanner
         # Load dependencies and validate model/options before acquiring hardware.
         import fcl  # noqa: F401
+        from motors.arm_calibration import CHASSIS_MAPPING
+        if args.mapping is None:
+            args.mapping = root/'src/robot_description/config'/(CHASSIS_MAPPING if args.execute else 'arm_calibration_candidate.json')
         document = json.loads(args.mapping.read_text())
         if args.equipment_revision:document['equipment_revision'] = args.equipment_revision
         mapping = CalibrationMap(document)
+        if args.execute:
+            mapping.require_current_a4()
         options = {key:getattr(args,key) for key in ('clearance_mm','stop_clearance_mm','step_deg','extent_deg','backoff_deg')}
         model = ModelCalibrationPlanner(args.scene, mapping.document, **options)
         fingerprint = model.fingerprint

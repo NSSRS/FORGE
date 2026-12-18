@@ -87,6 +87,64 @@ changes A2-A6, clears a fault or enables a motor. Each accepted plan stores its
 mapping so accuracy analysis follows the correct branch within a session.
 See the [branch selection procedure](ARM_RIG_TEST.md#weld-panel-with-embedded-model-preview).
 
+### Driving the installed chassis during welding
+
+The weld panel now defaults to `src/bringup/config/chassis_four_motor_bench.yaml`:
+ENCOS IDs 1/2 on CAN1, IDs 3/4 on CAN2, slots **0/1/3/4**, interface `enp86s0`.
+After the operator observed backward travel on Dec 18, the installed profile's
+forward signs are **+1, +1, −1, −1** for motor IDs 1–4. It retains 1:1 external gearing,
+with the existing **5 RPM / 2 A** ceilings. Hardware feed rejects profiles with
+implicit slots; the older `chassis.yaml` routing does not match this installation.
+The Dec 17 special motor-1 speed-trip trial remains a separate test profile.
+
+With the robot supported, close the previous weld panel and any standalone
+chassis driver/viewer before opening this combined owner. From the installed
+workspace, the mounted APW503 command is:
+
+```bash
+cd /home/forge2/forge2_ws
+sudo --preserve-env=DISPLAY,XAUTHORITY,ROS_DOMAIN_ID bash scripts/control_weld.sh \
+  --gun apw503_water --execute --supported --arm --chassis --profile weld \
+  --mapping-confirmed --a2-rest-recovery \
+  --chassis-profile src/bringup/config/chassis_four_motor_bench.yaml \
+  --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
+  --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
+  --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json
+```
+
+`sudo` supplies the EtherCAT raw-socket permission for this run. The shell
+wrapper sources ROS **after elevation**, using the workspace virtualenv;
+desktop credentials and the selected ROS domain are retained. Sourcing ROS
+before `sudo -E` is insufficient: sudo can remove `PYTHONPATH` and
+`LD_LIBRARY_PATH`, producing `No module named 'rclpy'` before motor owners open.
+`bash scripts/control_weld.sh --check-environment` checks only the ROS imports;
+it opens no GUI, ROS participant or motor connection. It can also be run with
+the same sudo prefix to check the elevated environment.
+
+The launch command opens the existing full panel with both output selections
+**off**. Select **Arm output** and **Chassis
+feed**, **Calculate path**, inspect the route, then **Start recovery**. The
+chassis stays inactive through recovery/approach/Ready. **Start welding** begins
+straight feed at the accepted plan's rate, repeated continuously until Pause.
+If the planner reduces the arm frequency, it reduces chassis feed with it.
+The nominal 12 mm/s corresponds to wheel RPM **+2.865, +2.865, −2.865, −2.865**;
+the displayed accepted rate may be lower.
+
+The chassis row displays requested feed, cached signed RPM for all four motors
+and each observation's age. RPM comes from the existing bridge cache without
+extra CAN polling; host observation timestamps do not prove CAN freshness or
+actual chassis travel. The journal records profile/routing, targets, wheel
+feedback, current/temperature, bridge errors and exchange counters. Fault
+diagnostics retain chassis evidence alongside the arm evidence.
+
+Space/Pause, loss of focus or heartbeat requests zero chassis speed and retains
+the existing arm-hold behavior. A fault disables arm output and stops chassis
+feed; X closes chassis outputs through the shared latched stop. R stays disarmed
+and discards the old plan. No independent ROS chassis publisher is needed.
+The application controls motion only; it does not switch the welding arc.
+Combined software checks use fake motors and a socket-free native bridge.
+Loaded traction, feed accuracy and stopping have not been qualified by these checks.
+
 ### Supported startup and recovery
 
 Flow: fresh measured pose -> current-position hold verification -> optional
@@ -97,7 +155,12 @@ Recovery tries a coordinated direct path, then a bounded joint-order graph
 are checked. The joint-order search follows a checked order toward the goal,
 backtracking only when blocked; every complete order has the same number of
 stops, so breadth-first expansion adds checks without improving that objective.
-The graph remains bounded to 64 nodes / 192 edges and the joined spline is checked.
+If whole-joint orders fail, the planner tries holding one joint halfway,
+one quarter or three quarters through its travel while the others cross.
+It checks up to 54 additional edges, stays inside the start-to-goal range,
+and rechecks the joined spline with two stationary intermediate waypoints.
+All three routes use the same mechanical stops, cable limits and clearance
+policy. A blocked start does not grant permission to cross a stop.
 Hardware accepts the fresh measured starting pose independently of
 the saved pose window and authored simulator joint ranges. Simulation remains strict.
 
@@ -708,8 +771,10 @@ Follow [ARM_RIG_TEST.md](ARM_RIG_TEST.md#weld-panel-with-embedded-model-preview)
 with the matching reviewed mapping/standby and supported fixture. Explicit
 `--execute --arm --supported` selects the real arm; chassis also requires explicit
 `--chassis --mapping-confirmed` and a complete four-wheel profile. Close competing
-owners before starting a session. Source `scripts/ros2_env.sh` and use the same
-ROS domain as the safety/light participants; hardware startup requires that link.
+owners before starting a session. Use `scripts/control_weld.sh` so ROS is sourced
+inside the launching shell, after sudo when needed, and use the same ROS domain
+as the safety/light participants; hardware startup requires that link. See the
+[mounted combined command](#driving-the-installed-chassis-during-welding).
 Add `--optimize-preparation` to select checked
 staging on hardware; `--max-speed-deg-s 10` explicitly selects the speed used by
 the recorded five-second comparison. Fresh feedback determines the route, and

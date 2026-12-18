@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-18",
+  "branch": "nathan",
+  "base_commit": "653785a",
+  "tests_passed": 272,
+  "modules": [
+    {
+      "module": "test_arm_reference_guide",
+      "tests": 8,
+      "seconds": 0.62,
+      "passed": true,
+      "log_sha256": "ba7dd1a1cba1585465abf874508c1cead840f9e15df96c91f1f88408338e5af5"
+    },
+    {
+      "module": "test_arm_standby_review",
+      "tests": 6,
+      "seconds": 4.83,
+      "passed": true,
+      "log_sha256": "ff3cb06edfcf6e4f294164bf1a7f605cdde9c919e1ca1c16e41dfc23d14933b3"
+    },
+    {
+      "module": "test_arm_cable_limits",
+      "tests": 8,
+      "seconds": 0.42,
+      "passed": true,
+      "log_sha256": "b893ada81ffda954c8dfb3b6fdaa1e06047223c9206fc6c7c12316303035a1db"
+    },
+    {
+      "module": "test_weld_shoulder_recovery",
+      "tests": 9,
+      "seconds": 13.4,
+      "passed": true,
+      "log_sha256": "5c977df76891d81abc3f281de4fdf8bd6b3d147c254e530795db554225a4c897"
+    },
+    {
+      "module": "test_weld_runtime_guards",
+      "tests": 5,
+      "seconds": 4.38,
+      "passed": true,
+      "log_sha256": "dc3a4dddc8d80e0d868f4cc2630c10b05bec84a493d3f7ddd089e8c01a00b549"
+    },
+    {
+      "module": "test_weld_endpoint_recovery",
+      "tests": 13,
+      "seconds": 68.57,
+      "passed": true,
+      "log_sha256": "cb8119d79875678d0d67bef37bce098293f844f329820a635b7fbde1cc151ae8"
+    },
+    {
+      "module": "test_weld_recovery",
+      "tests": 15,
+      "seconds": 0.52,
+      "passed": true,
+      "log_sha256": "24905fce61af4691ea842464e4d0620e3edbda734632ceff4c96af12c2d6a13a"
+    },
+    {
+      "module": "test_weld_hardware",
+      "tests": 59,
+      "seconds": 2.82,
+      "passed": true,
+      "log_sha256": "6ad0684ffcbc92ee020019cc986766df3ec9083eab1fca19019d7e8616bc6c78"
+    },
+    {
+      "module": "test_weld_hold_activation",
+      "tests": 6,
+      "seconds": 2.77,
+      "passed": true,
+      "log_sha256": "1f7e5db749ae0796e7c214e5038d82c5a51cd36a414f73de2b650db313969c38"
+    },
+    {
+      "module": "test_weld_panel",
+      "tests": 40,
+      "seconds": 25.25,
+      "passed": true,
+      "log_sha256": "fa694607bf854a57f9ea523620371a3f85456768e2e9fb628c08f8cf452be7d5"
+    },
+    {
+      "module": "test_weld_recording",
+      "tests": 8,
+      "seconds": 0.67,
+      "passed": true,
+      "log_sha256": "972fbf4e1954b5bc3689da46504cd83050d3acf9be779a37b0a37caef6625fbb"
+    },
+    {
+      "module": "test_weld_tracking",
+      "tests": 20,
+      "seconds": 28.95,
+      "passed": true,
+      "log_sha256": "903781eec0224dfa8134736ebde9f5f200d2849ef2040e3ed1113d383eb87c62"
+    },
+    {
+      "module": "test_encos_sequence",
+      "tests": 18,
+      "seconds": 1.67,
+      "passed": true,
+      "log_sha256": "5e7de433777f363f263d7a8d4f17bb9a8301645989abff0a8a0867dab529846d"
+    },
+    {
+      "module": "test_ros_chassis",
+      "tests": 4,
+      "seconds": 9.5,
+      "passed": true,
+      "log_sha256": "f48b43138749c14ec337ea04bc181cba72bee40952689e8dae113a23d43789cc"
+    },
+    {
+      "module": "test_weld_chassis",
+      "tests": 10,
+      "seconds": 5.63,
+      "passed": true,
+      "log_sha256": "2a492efa3bf26079858dc8deecb051344196a6470b8a1450222c1e8e609afc4b"
+    },
+    {
+      "module": "test_weld_launcher",
+      "tests": 7,
+      "seconds": 0.12,
+      "passed": true,
+      "log_sha256": "17d343fa3cfa64b9949be9b5e2f7a81cfb558cfc905ec829c170fc9757166844"
+    },
+    {
+      "module": "test_welding_tool_profiles",
+      "tests": 9,
+      "seconds": 0.42,
+      "passed": true,
+      "log_sha256": "6e11d32e463cb0cf56876652349456f8c24e34f1d02dd26965b3d3f6be7691d6"
+    },
+    {
+      "module": "test_arm_calibration",
+      "tests": 15,
+      "seconds": 2.97,
+      "passed": true,
+      "log_sha256": "c31a0b87cfa866c0e248b062650c0000d96b95f9ee81d8495d2347112ddae094"
+    },
+    {
+      "module": "test_arm_pose_mirror",
+      "tests": 12,
+      "seconds": 8.69,
+      "passed": true,
+      "log_sha256": "50449d6c772c23d0edfd7896c2f7165c9546496be803c26cb6a4e7796d435a33"
+    }
+  ],
+  "scope": "Fresh per-module checks of mounted arm calibration/recovery, runtime guards, fake native arm/chassis, Qt GUI, isolated ROS simulation, recording and launch wrappers.",
+  "environment": {
+    "python": "/home/forge2/forge2_ws/.venv/bin/python",
+    "qt_platform": "offscreen",
+    "mujoco_gl": "egl",
+    "ros_domain_id": 197,
+    "encos_transport": "socket-free libencos_driver_test.so",
+    "hardware_operated_by_agent": false
+  },
+  "hardware_qualified": false,
+  "production_qualified": false
+}

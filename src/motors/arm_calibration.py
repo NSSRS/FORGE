@@ -14,7 +14,12 @@ import time
 
 from .arm_capture import _write
 from .arm_group_hold import ArmGroupHoldPort, SimulatedGroupHoldPort
-from .arm_travel import a4_cable_bounds, a6_cable_bounds
+from .arm_travel import a4_cable_bounds, a6_cable_bounds, cable_bounds, cable_policy
+
+CHASSIS_MAPPING = 'arm_calibration_chassis_20261218.json'
+CHASSIS_STANDBY = 'arm_standby_chassis_20261218.json'
+# Applies only to observed joint-test feedback. Never add this to a target.
+READING_TOLERANCE_DEG = 1.0
 
 DRIVES = ('b2_arm_d1', 'b3_arm_d2', 'b4_arm_d3', 'b5_arm_d4', 'b6_arm_d5', 'b7_arm_d6')
 
@@ -71,8 +76,24 @@ class CalibrationMap:
             if row['model_joint'] != DRIVES[int(key)-1]:
                 raise ValueError(f'A{key}: unexpected model joint')
         self.fingerprint = digest(self.document)
+        # Historical geometry and recorded plans keep their original coordinates
+        # for offline playback. No feedback value can select a different turn.
         self.a4_bounds = a4_cable_bounds()
+        if 'a4_observation' not in self.document:
+            old = cable_policy(4, archive_20261116=True)
+            if self.joints['4']['model_intercept_deg'] == old['reference_raw_deg']:
+                self.a4_bounds = cable_bounds(4, archive_20261116=True)
         self.a6_bounds = a6_cable_bounds()
+
+    def require_current_a4(self):
+        """Reject a stale arm map before acquiring a physical motor owner."""
+        policy = cable_policy(4)
+        row = self.joints['4']
+        if (self.document.get('a4_observation', {}).get('policy_digest') != digest(policy)
+                or row['model_per_raw'] != -1.
+                or row['model_intercept_deg'] != policy['reference_raw_deg']
+                or tuple(row['raw_branch_deg']) != a4_cable_bounds()):
+            raise ValueError(f'A4 mapping does not match the mounted arm. Use {CHASSIS_MAPPING} and recalculate.')
 
     def raw_limits(self, joint):
         lo, hi = self.joints[str(joint)]['raw_branch_deg']
@@ -83,6 +104,29 @@ class CalibrationMap:
         if lo >= hi:
             raise ValueError(f'A{joint}: empty travel envelope')
         return lo, hi
+
+    def review_reading(self, joint, raw):
+        """Compare an unmodified sample with the saved interval, never authorize motion."""
+        raw = number(raw, 'raw feedback')
+        joint = int(joint)
+        lo, hi = self.raw_limits(joint)
+        excess = max(lo - raw, 0., raw - hi)
+        cable = {4: self.a4_bounds, 5: (lo, hi), 6: self.a6_bounds}.get(joint)
+        cable_exceeded = cable is not None and not cable[0] <= raw <= cable[1]
+        if cable_exceeded:
+            status = 'cable_limit'
+        elif not excess:
+            status = 'in_range'
+        elif excess <= READING_TOLERANCE_DEG or math.isclose(
+                excess, READING_TOLERANCE_DEG, rel_tol=0., abs_tol=1e-12):
+            # Account for floating point conversion of a radian sample at exactly 1°.
+            status = 'within_tolerance'
+        else:
+            status = 'outside_tolerance'
+        return dict(joint=joint, raw_deg=raw, lower_deg=lo, upper_deg=hi,
+                    excess_deg=excess, side='lower' if raw < lo else 'upper' if raw > hi else None,
+                    tolerance_deg=READING_TOLERANCE_DEG, status=status,
+                    reading_accepted=status in ('in_range', 'within_tolerance'))
 
     def model(self, joint, raw):
         row = self.joints[str(joint)]

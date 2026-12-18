@@ -22,7 +22,7 @@ class SequenceTests(unittest.TestCase):
         inventory = json.loads((ROOT / 'src/robot_description/config/chassis_motors.json').read_text())
         mapping = {m['can_id']: m['pdo_slot'] for m in inventory['commissioned_bench']}
         self.assertEqual(comparison['bench_slots'], [mapping[i] for i in comparison['motor_ids']])
-        path = ROOT / 'src/bringup/config/chassis.yaml'
+        path = ROOT / 'src/bringup/config/chassis_four_motor_bench.yaml'
         config = yaml.safe_load(path.read_text())['motor_driver']['ros__parameters']
         from motors import MotorConfig
         bus = MotorBus([MotorConfig(i, -720, 720, config['max_velocity_rpm'], config['max_current_a'])
@@ -81,7 +81,7 @@ class SequenceTests(unittest.TestCase):
     def test_real_mixer_and_every_round_in_order(self):
         schedule = weld_schedule()
         expected = .012 * 60 / (math.tau * .04)
-        self.assertEqual(schedule['weld_signed_rpm'], [-expected, -expected, expected, expected])
+        self.assertEqual(schedule['weld_signed_rpm'], [expected, expected, -expected, -expected])
         self.assertAlmostEqual(schedule['goal_rpm'], 1.5 * expected)
         speeds = schedule['rounds_rpm']
         self.assertEqual((speeds[0], speeds[-1]), (1., schedule['goal_rpm']))

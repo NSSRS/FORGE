@@ -11,7 +11,7 @@ from pathlib import Path
 import threading
 import time
 
-from motors.arm_calibration import CalibrationMap, number
+from motors.arm_calibration import CalibrationMap, CHASSIS_MAPPING, number
 
 
 def mapped_pose(raw, document):
@@ -429,7 +429,7 @@ def main(argv=None):
     source.add_argument("--simulate",action="store_true",help="Offline raw-angle sliders (default)")
     parser.add_argument("--disabled-refresh",action="store_true",help="Fresh hand-position feedback using disable frames; never enables motors")
     parser.add_argument("--supported",action="store_true")
-    parser.add_argument("--mapping",type=Path,default=root/"src/robot_description/config/arm_calibration_measured.json")
+    parser.add_argument("--mapping",type=Path,default=root/"src/robot_description/config"/CHASSIS_MAPPING)
     parser.add_argument("--arm-profile",type=Path,default=root/"src/robot_description/config/arm_rig_a1_a6.json")
     parser.add_argument("--output-dir",type=Path,default=root/"build/arm_mirror")
     args=parser.parse_args(argv)

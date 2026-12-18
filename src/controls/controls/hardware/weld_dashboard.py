@@ -1,5 +1,32 @@
 """Presentation derived from existing controller state; never authorizes motion."""
 
+import math
+import time
+
+
+def chassis_summary(evidence, *, now=None):
+    """Label cached output-shaft RPM, without claiming chassis odometry."""
+    if evidence is None:
+        return "Chassis feedback unavailable"
+    if evidence.get("error"):
+        return "Chassis feedback unavailable: " + evidence["error"]
+    now = time.monotonic() if now is None else now
+    snapshot = evidence.get("snapshot") or {}
+    request = evidence.get("commanded_feed_m_s", 0) * 1000
+    wheels = []
+    for row in snapshot.get("motors", []):
+        rpm, observed = row.get("velocity_rpm"), row.get("velocity_observed_s")
+        valid = (rpm is not None and observed is not None
+                 and math.isfinite(rpm) and math.isfinite(observed))
+        value = f"{rpm:+.2f} ({max(0, now-observed)*1000:.0f} ms)" if valid else "—"
+        fault = f" error {row['error']}" if row.get("error") else ""
+        wheels.append(f"M{row['motor_id']} {value}{fault}")
+    prefix = "Simulated" if snapshot.get("simulated") else "Cached"
+    fault = f" · bridge fault {snapshot['fault']}" if snapshot.get("fault") else ""
+    closed = " · closed; last observations" if evidence.get("closed") else ""
+    return (f"Chassis feed request {request:.2f} mm/s · {prefix} wheel RPM: "
+            + " / ".join(wheels) + fault + closed)
+
 
 PAUSE_LABELS = {
     "operator_input": "Operator Pause / Hold",

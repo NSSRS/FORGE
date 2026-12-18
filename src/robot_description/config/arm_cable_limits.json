@@ -1,12 +1,22 @@
 {
   "version": 1,
   "joint": 4,
-  "reference_raw_deg": 173.1834352361486,
+  "reference_raw_deg": -184.26216599444936,
   "cw_from_reference_deg": 270.0,
   "ccw_from_reference_deg": 270.0,
-  "basis": "Operator specified CW and CCW travel of 270 degrees each from the preserved A4 initial pose on 2026-11-16.",
-  "reference_source": "arm_reference_positions_2026-11-12.json",
+  "basis": "Operator-selected A4 initial mark on the assembled chassis, 2026-12-18. Fixed 270 degrees in either direction. No change at startup or encoder wrap.",
+  "reference_source": "build/arm_tests/disabled-20261218-160647-ek66ejoe/references.json",
   "automatic_wrap": false,
   "reset_reference_on_start": false,
-  "production_qualified": false
+  "production_qualified": false,
+  "reference_source_sha256": "0f050b2808d627ee3a0a554ae344259279d9afd77f70cebf279dfd85a41ad1da",
+  "capture_index": 5,
+  "captured_utc": "2026-12-18T08:10:27.751846+00:00",
+  "sample_count": 16,
+  "window_means_deg": [
+    -184.25943391878135,
+    -184.26489807011737
+  ],
+  "encoder_zero_written": false,
+  "hardware_qualified": false
 }

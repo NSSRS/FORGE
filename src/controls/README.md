@@ -2,7 +2,8 @@
 
 The `controls` ROS 2 package contains the offline planner, motor execution and
 original dynamic weave simulation. The `control_weld` console entry point and
-`scripts/control_weld.py` use the same application; there is one transport owner,
+`scripts/control_weld.py` use the same application; `scripts/control_weld.sh`
+sources ROS in the launching shell, including after sudo. There is one transport owner,
 not a second ROS command path.
 
 | Directory | Ownership |
@@ -22,7 +23,7 @@ named explicitly; the motor API boundary uses raw output-shaft radians/rad/s.
 ```
 
 The current flow is measured pose -> verified hold -> optional checked A3
-endpoint retreat -> recovery/staging -> approach/lowering -> Ready -> explicit
+endpoint retreat or explicit supported A2 rest retreat -> recovery/staging -> approach/lowering -> Ready -> explicit
 continuous weld -> Pause / Hold. The checked `--cycles` block repeats; add
 `--single-pass` only for an explicitly requested finite run and endpoint hold.
 Preparation defaults to 5 deg/s; optimized staging requires explicit
@@ -36,8 +37,11 @@ feedback. `--lowering-seconds` stretches only the final raised-approach lowering
 leg. The latest loaded preparation took 8.22 s, within the explicit 10 s trial
 goal, and was accepted by the operator; the earlier five-second goal is retired. HOLD-01 was
 [resolved by operator confirmation on Nov 23](../../docs/ARM_SESSION_HANDOFF.md#hold-01-resolution).
-The next supported motion test uses the
-[accuracy analyzer](../../docs/ARM_RIG_TEST.md#weld-motion-accuracy-test).
+The mounted Dec 18 setup uses the [combined arm/chassis procedure](../../docs/WELD_MOTION.md#driving-the-installed-chassis-during-welding).
+It selects the current calibration/standby, bounded A2 recovery option and the
+four-motor profile with forward signs +,+,−,−. Wheel feed starts only during
+welding and follows the accepted plan's rate. The [accuracy analyzer](../../docs/ARM_RIG_TEST.md#weld-motion-accuracy-test)
+and November response data retain their historical arm-only scope.
 The operator prioritizes end-effector orientation during welding: 0.5 deg target,
 1 deg maximum relative to the planned tool frame; joint errors are diagnostic.
 Use the [archived logs and offline handoff](../../docs/measurements/weld/2026-11-23/README.md)

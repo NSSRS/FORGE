@@ -56,6 +56,10 @@ inward-only backoff. It is a separate preparation stage; normal mapping and
 travel limits remain strict. `simulation.arm_calibration.ExplicitStops` supplies
 triangle contact depth for the separating-contact check. The controller, native
 owner, preview and journal share the explicit retreat policy.
+`controller/shoulder_recovery.py` adds the explicit supported A2 resting-stop
+policy for the mounted APW503 map, with its own angle/contact envelope and normal
+handoff. Hardware `WeldGeometry(runtime_guards=True)` keeps mechanical constraints
+on the owner thread and leaves advisory scene contacts to planning/preview.
 `controller/measured_start.py` owns the hardware-only observed starting pose and
 temporary recovery extent. It preserves saved calibration, cable bounds and
 the selected spatial policy, and expires before approach/welding. General model
@@ -74,7 +78,9 @@ compares planned, dispatched and measured positions during a recorded pass.
 `scripts/analyze_weld_accuracy.py` launches it offline.
 
 `scripts/control_weld.py`, `fit_arm_model.py` and `optimize_weld.py` are thin
-entry points. `scripts/render_weld.py` delegates to
+entry points. `scripts/control_weld.sh` sources ROS after elevation, then runs
+the same Python weld entry point; `--check-environment` is import-only.
+`scripts/render_weld.py` delegates to
 `src/simulation/simulation/weld_animation.py` for checked saved-plan playback.
 Motion policy is in `src/controls/config/`; candidate alignment/standby and
 their provenance are in `src/robot_description/config/`. See [WELD_MOTION.md](WELD_MOTION.md).
@@ -280,6 +286,13 @@ Model-guided calibration: `scripts/calibrate_arm.py` → `teleop.arm_calibration
 `simulation.arm_calibration` (offline collision/closure planner).
 Manual controls use `scripts/control_arm.sh`; the capture panel lives separately
 in `teleop.arm_recording`. See [operation and retuning](ARM_MODEL_CALIBRATION.md).
+The separate `record_arm_positions.py --disabled-guide` entry uses
+`teleop.arm_reference_guide`, `motors.arm_reference` and
+`controls.controller.reference_session` for operator-led disabled observations.
+`scripts/review_arm_recovery.py` delegates to `controller.standby_review` for
+historical pose/standby analysis without a motor owner. The mounted mapping,
+matching standby and archived November A4 cable policy are versioned under
+`src/robot_description/config/`; observation records stay under `build/arm_tests/`.
 
 Independent measured-pose comparison: `scripts/mirror_arm.py` →
 `visualization.arm_pose_mirror` (GUI, view-only mapping experiments, snapshots),

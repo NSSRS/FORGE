@@ -289,7 +289,9 @@ class PoseRenderer:
                 issue = '; '.join(warnings) or None
             elif request.get('endpoint_policy') is not None:
                 geometry.check_endpoint(raw, request['endpoint_policy'])
-                issue = 'A3 inward recovery only: endpoint allowance active; normal motion remains inside saved limits.'
+                from controls.controller.endpoint_recovery import retreat_policy
+                joint = retreat_policy(request['endpoint_policy']).joint
+                issue = f'A{joint} inward recovery only: endpoint allowance active; normal motion remains inside saved limits.'
             elif request.get('recovery_start') is not None:
                 warnings = geometry.check_recovery(raw, request['recovery_start'], clearance_mm=request['clearance_mm'])
                 issue = '; '.join(warnings) or None
@@ -905,7 +907,7 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
                 elif stage == 'home':
                     recovery_start = self.plan.measured_start
                 names = dict(
-                    endpoint_recovery="A3 inward backoff (≤1°/s)",
+                    endpoint_recovery=f"A{self.plan.endpoint['policy'].get('joint', 3)} inward backoff (≤1°/s)" if self.plan.endpoint else "Endpoint backoff",
                     home="Recovery to standby",
                     approach="Approach weld start",
                     weld="Weld motion",

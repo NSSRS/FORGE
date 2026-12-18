@@ -551,6 +551,14 @@ def main(argv=None, *, recording=False):
         if not safety_link.start():
             print('Offline simulation: cross-process E-stop/light bridge unavailable: '+str(safety_link.error), file=sys.stderr)
         plan, joints = read_arm_plan(args.plan)
+        table_factory = None
+        if (args.supported and args.manual_travel and args.plan
+                and args.plan.name == 'arm_rig_gun_a2_a6_load.json'):
+            from motors.arm_calibration import CHASSIS_MAPPING, CalibrationMap
+            from .arm_widgets import JointPositionTable
+            reading_map = CalibrationMap(json.loads((args.plan.parent / CHASSIS_MAPPING).read_text()))
+            reading_map.require_current_a4()
+            table_factory = lambda: JointPositionTable(reading_map=reading_map)
         teach=None
         if args.capture_file:
             from robot_description.paths import model_directory
@@ -576,7 +584,7 @@ def main(argv=None, *, recording=False):
         window=make_window(port,'HARDWARE (SUPPORTED)' if args.execute and args.supported else
                            'HARDWARE (UNLOADED)' if args.execute else 'SIMULATION',speed_deg_s=args.speed_deg_s,
                            recovery_report_path=args.report,teach=teach,capture=capture,
-                           safety_link=safety_link,safety_events=safety_events)
+                           safety_link=safety_link,safety_events=safety_events,table_factory=table_factory)
         if recording:window.setWindowTitle('FORGE • Position recorder')
         window.show();app.exec_();result=1 if window.keys.failed else 0
     except KeyboardInterrupt:error='Interrupted';result=130

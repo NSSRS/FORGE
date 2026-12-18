@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-18",
+  "source_session": "build/weld/sessions/20261218T101852.069678Z-zn6xtyyt/session.jsonl",
+  "source_fault_line": 138,
+  "problem": "Fresh cached feedback aged beyond 80 ms during repeated synchronous geometry checks.",
+  "changes": [
+    "Hardware runtime retains raw/model/cable limits, exact D3 closure and explicit mechanical stops; advisory scene contacts remain in planner/preview.",
+    "Signed stop contact does not repeat unsigned mesh-distance queries; restored poses do not repeat completed collision checks.",
+    "Mapping validation cache invalidates on Calculate, Start, policy/map/model replacement or in-place mapping edits.",
+    "Dispatch rejections retain individual feedback ages and feedback/calculation timings."
+  ],
+  "unchanged": {
+    "feedback_cutoff_ms": 80,
+    "a2_max_modeled_overlap_mm": 1.5,
+    "a2_speed_deg_s": 1,
+    "a2_acceleration_deg_s2": 5,
+    "other_joint_feedback_tolerance_deg": 0.25,
+    "calibration": true,
+    "motor_parameters": true
+  },
+  "benchmarks": [
+    {
+      "checkout": "before",
+      "preview": false,
+      "preview_frames": 0,
+      "samples": 200,
+      "hardware_operated": false,
+      "scope": "two endpoint pose checks, excludes USB acquisition and command dispatch",
+      "min_ms": 44.43532199911715,
+      "median_ms": 46.96248500022193,
+      "p95_ms": 48.63145819899728,
+      "p99_ms": 49.01888120017247,
+      "max_ms": 54.73396699926525,
+      "over_20ms": 200,
+      "over_80ms": 0
+    },
+    {
+      "checkout": "after",
+      "preview": false,
+      "preview_frames": 0,
+      "samples": 200,
+      "hardware_operated": false,
+      "scope": "two endpoint pose checks, excludes USB acquisition and command dispatch",
+      "min_ms": 8.458697999230935,
+      "median_ms": 8.650850500089291,
+      "p95_ms": 9.15844925057172,
+      "p99_ms": 9.23378126042735,
+      "max_ms": 13.488320000760723,
+      "over_20ms": 0,
+      "over_80ms": 0
+    },
+    {
+      "checkout": "after",
+      "preview": true,
+      "preview_frames": 4,
+      "samples": 200,
+      "hardware_operated": false,
+      "scope": "two endpoint pose checks, excludes USB acquisition and command dispatch",
+      "min_ms": 8.475874999930966,
+      "median_ms": 9.023339999657765,
+      "p95_ms": 12.669425450803827,
+      "p99_ms": 14.679638040106502,
+      "max_ms": 15.88036899920553,
+      "over_20ms": 0,
+      "over_80ms": 0
+    }
+  ],
+  "full_route_replays": [
+    {
+      "plant": "SimulatedArm",
+      "state": "paused",
+      "simulated_s": 59.86000000000376,
+      "events": [
+        "pause",
+        "selection",
+        "plan_loaded",
+        "measured_start_warning",
+        "endpoint_recovery_planned",
+        "hold_reference",
+        "recovery_requested",
+        "hold_verified",
+        "endpoint_recovery_started",
+        "endpoint_recovery_completed",
+        "recovery_waypoint_arrived",
+        "measured_start_recovery_completed",
+        "stage_arrived",
+        "stage_arrived",
+        "weld_started",
+        "pause"
+      ],
+      "hardware_operated": false
+    },
+    {
+      "plant": "PositionLoopArm",
+      "state": "paused",
+      "simulated_s": 59.76000000000374,
+      "events": [
+        "pause",
+        "selection",
+        "plan_loaded",
+        "measured_start_warning",
+        "endpoint_recovery_planned",
+        "hold_reference",
+        "recovery_requested",
+        "hold_verified",
+        "endpoint_recovery_started",
+        "endpoint_recovery_completed",
+        "recovery_waypoint_arrived",
+        "measured_start_recovery_completed",
+        "stage_arrived",
+        "stage_arrived",
+        "weld_started",
+        "pause"
+      ],
+      "hardware_operated": false
+    }
+  ],
+  "loaded_route": {
+    "hardware_operated": false,
+    "ready_simulated_s": 57.76000000000343,
+    "preview_frames": 99,
+    "dispatches": 2976,
+    "injected_feedback_delay_ms": 6,
+    "median_snapshot_to_dispatch_ms": 16.722800498428114,
+    "p99_snapshot_to_dispatch_ms": 25.141800249912194,
+    "max_snapshot_to_dispatch_ms": 33.92340000027616,
+    "state": "paused",
+    "actual_usb_tested": false
+  },
+  "tests": {
+    "unique_passing": 171,
+    "scope": "Recorded geometry, fake motors/CAN, Qt panel, preview and logging; no hardware transport."
+  },
+  "source_sha256": {
+    "src/controls/controls/controller/weld_plan.py": "2c3c87cc8526b507b643966f03e5701242f41d97d0e4b08188969fbb81866348",
+    "src/controls/controls/hardware/weld_app.py": "f0c2ac8a01a8e4693121aa35236ae829519320bd2b07b1e0187d63e3cc46a2f3",
+    "src/controls/controls/hardware/weld_ports.py": "22ab17fc8a3b5358d7f37c2302886b8e3d618e0ccb9e0780bbabb8b051ff189b",
+    "src/controls/controls/hardware/weld_recording.py": "a77df014287a84af60a4d1a19c2cf6e93db2846e3d44b321daf0f463372d3c61",
+    "src/simulation/simulation/arm_calibration.py": "9fddf44348855a016d1961bc9c3e2088aaed3da397fa5b7be4cd51b138c80308"
+  },
+  "hardware_operated_by_agent": false,
+  "hardware_qualified": false,
+  "limitations": [
+    "Some loaded replay ticks exceed the requested 20 ms period; maximum snapshot-to-dispatch stays below 80 ms in this offline sample.",
+    "Real USB latency and physical recovery remain untested by the agent.",
+    "The earlier held-joint drift stop is separate and its limits are unchanged."
+  ]
+}

@@ -1,4 +1,4 @@
-"""Reviewed A3 upper-endpoint retreat; never a wider operating envelope."""
+"""Reviewed endpoint retreats; never a wider normal operating envelope."""
 
 from dataclasses import dataclass
 from copy import deepcopy
@@ -22,6 +22,15 @@ MAX_OVERLAP_MM = 0.15
 class A3Retreat:
     start: tuple
     mapping_fingerprint: str
+
+    joint = 3
+    axis = 2
+    inward_sign = -1.0
+    stop_pair = STOP_PAIR
+    max_overlap_mm = MAX_OVERLAP_MM
+
+    def progress(self, raw):
+        return self.inward_sign * float(raw[self.axis])
 
     def __post_init__(self):
         q = np.asarray(self.start, dtype=float)
@@ -97,15 +106,25 @@ def retreat_path(policy, *, speed=SPEED_DEG_S, acceleration=ACCEL_DEG_S2):
     return path
 
 
+def retreat_policy(document):
+    """Old A3 records retain their original schema and limits."""
+    if document.get('joint', 3) == 3:
+        return A3Retreat.from_document(document)
+    if document.get('joint') == 2:
+        from .shoulder_recovery import A2RestRetreat
+        return A2RestRetreat.from_document(document)
+    raise ValueError('Unsupported endpoint recovery joint')
+
+
 def add_retreat_timing(plan, endpoint):
     """Include the common startup cost once in every staging comparison."""
     from .weld_plan import JointPath
 
-    policy = A3Retreat.from_document(endpoint['policy'])
+    policy = retreat_policy(endpoint['policy'])
     duration = JointPath.from_document(endpoint['path']).duration
     extra = duration + .2
     # Keep timing comparisons JSON-native; goal is a NumPy array.
-    distance = float(policy.start[2] - policy.goal[2])
+    distance = abs(float(policy.start[policy.axis] - policy.goal[policy.axis]))
     speed, accel = endpoint['speed_deg_s'], endpoint['acceleration_deg_s2']
     triangular = 2 * math.sqrt(distance / accel)
     lower = triangular if distance <= speed**2 / accel else distance / speed + speed / accel
@@ -133,8 +152,8 @@ def add_retreat_timing(plan, endpoint):
                 candidate['timing'] = include(candidate['timing'])
 
 
-def prepare_retreat(geometry, raw, settings):
-    """A normal start stays strict. Only this reviewed A3 stop may be escaped."""
+def prepare_retreat(geometry, raw, settings, *, allow_a2_rest=False):
+    """Keep normal starts strict; A2's separate resting policy requires opt-in."""
     try:
         geometry.check(raw, clearance_mm=2.0)
         return None
@@ -160,4 +179,7 @@ def prepare_retreat(geometry, raw, settings):
                         acceleration_deg_s2=min(ACCEL_DEG_S2, settings.max_accel_deg_s2),
                         separation_samples=samples, hardware_qualified=False)
         except ValueError as exc:
+            if allow_a2_rest:
+                from .shoulder_recovery import prepare_shoulder_retreat
+                return prepare_shoulder_retreat(geometry, raw, settings, original)
             raise ValueError(f"{original} A3 inward recovery unavailable: {exc}") from exc

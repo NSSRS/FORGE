@@ -1,35 +1,125 @@
 # Supported arm rig controls
 
-## Assembled robot A1 forward reference 2026-12-16
+## Mounted arm references · 2026-12-18
 
-The operator aligned DOF1 forward after remounting the same motor. Two sets
-of eight disabled samples gave **−23.725728° raw = 0° model**. The change
-from the previous reference is +150.965868°. The reported 60° mounting
-change alone does not explain this difference. Verify orientation independently
-before powered travel. No additional offset or whole turn is needed for this
-capture. The motor's own zero and all A2–A6 mappings are unchanged.
+For the assembled robot with chassis travel during welding, use the
+[combined launcher and sequence](WELD_MOTION.md#driving-the-installed-chassis-during-welding).
+It sources ROS after sudo and selects the corrected four-motor profile.
+The command below is arm-only; historical v7 commands later in this document
+retain their original mounting and response-profile scope.
 
-**Keep the arm supported and disabled for review.** At capture, A4 read
-−125.994314°, below its fixed lower cable bound of −96.816565°. The existing
-controller rejects this start. Verify the physical cable winding and encoder
-branch before any arm or combined motion. Do not wrap or rebase A4. A2 also
-read 1.923381° below the saved model interval. Neither observation changes a limit.
+### Supported A2 resting-stop recovery
 
-Replay the [disabled observation](measurements/arm-a1-forward-2026-12-16.json)
-offline from the checkout root with the new map.
+The operator confirmed that the lifted, mechanically supported arm is resting
+against A2's clockwise stop. The 17:52 session started at raw -143.545441°.
+The retained mapping places that pose about 1.274640 mm inside the modeled
+shoulder-stop meshes. Floor and other general spatial warnings are already
+advisory in hardware mode; they are separate from this shoulder contact.
+
+For this installation, explicitly add `--a2-rest-recovery` to the existing
+hardware weld-panel command:
 
 ```bash
-.venv/bin/python scripts/mirror_arm.py \
-  --report docs/measurements/arm-a1-forward-2026-12-16.json \
-  --mapping src/robot_description/config/arm_calibration_a1_forward_20261216.json
+cd /home/forge2/forge2_ws
+bash scripts/control_weld.sh \
+  --gun apw503_water --execute --supported --arm --profile weld --a2-rest-recovery \
+  --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
+  --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
+  --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json
 ```
 
-This candidate requires explicit selection. For APW503, pair this map with
-`--initial-pose src/robot_description/config/arm_standby_a1_forward_20261216.json`.
-For APG35F, select the same mapping and omit `--initial-pose` to derive the
-air standby. The older commands and saved plans below predate the remount.
-Recalculate from fresh feedback after review. Raw manual and Pocket controls
-do not use a model zero.
+Reopen the panel to load code, select Arm output, and Calculate path from fresh
+feedback. Inspect the A2 backoff stage, then explicitly Start recovery. The
+arm verifies stationary holding first; only A2 moves inward (raw-positive/CCW)
+to -139.731343°, at <=1°/s and <=5°/s². The other five targets stay fixed.
+Normal geometry checks and stationary arrival must pass before the ordinary
+standby/approach route begins. Start recovery still continues to weld start.
+
+The exceptional start is bounded by the recorded CW value -143.807721° with
+the existing 0.25° endpoint reading allowance, and by a separate **1.5 mm
+maximum modeled overlap**. Both checks apply; satisfying the angle check alone
+does not permit deeper contact. This is model uncertainty at a confirmed rest,
+not a physical penetration allowance or permission to drive farther into a stop.
+The checked inward path cannot deepen that overlap. Additional stop contacts,
+cable limits, D3 closure, freshness, hold activation, motor trips and explicit
+pause/replan behavior remain enforced. No map, motor zero, drive parameter or
+normal operating limit is changed. Without the flag, the previous rejection
+remains. This supported retreat has offline model/fake-motor evidence only;
+physical motion has not been performed by the agent.
+
+The hardware owner now uses a dedicated runtime geometry path: raw/model and
+cable bounds, exact D3 closure, explicit stop pairs, signed overlap and inward
+separation remain live checks. Full advisory scene contacts remain in planning
+and the separate preview worker. Mapping-policy validation is cached only for
+the current mapping/policy and reset by Calculate and Start recovery. Simulation
+keeps full scene checks. The 80 ms dispatch freshness cutoff is unchanged;
+rejections now retain each axis's age and feedback/calculation durations.
+
+The operator selected the recorded A4 initial mark at **−184.262166° raw**
+as the new center. Both eight-sample windows agree within 0.006°. The fixed
+software limits are **−454.262166° to +85.737834° raw**. The 17:00 disabled
+reading of −182.953502° is a separate observation. Startup never moves the
+center. The joint does not unwind automatically. No encoder zero was written.
+
+The manual controller loads `arm_cable_limits.json`. The mounted arm uses
+`arm_calibration_chassis_20261218.json` and the APW503 uses its matching
+`arm_standby_chassis_20261218.json` under `src/robot_description/config/`.
+Hardware welding and model calibration use the mounted mapping by default.
+The explicit gun-load motor profile below remains required. Reopen old panels
+after any calibration change. Recalculate from fresh feedback before motion.
+Never mix a previous map, plan or response profile with this mounting.
+
+To check the mounted APW503 standby and weld path offline, run
+
+```bash
+.venv/bin/python scripts/control_weld.py --plan-only --arm --profile weld \
+  --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
+  --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json \
+  --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
+  --hz 2 --amplitude-mm 10 --feed-mm-s 12 --cycles 1 --max-speed-deg-s 30 \
+  --prep-seconds 10 --optimize-preparation --approach-lift-mm 30 --lowering-seconds 2.3
+```
+
+This starts from simulated standby. At the earlier disabled pose A2 was 1.77°
+outside the saved interval, with zero modeled stop clearance. The operator
+subsequently confirmed resting contact; use the explicit supported A2 retreat
+above for this start instead of an ordinary recovery command.
+The captured center alone does not validate full cable travel under load.
+
+### Offline standby recovery review
+
+Replay a disabled six-axis record with the mounted APW503 calibration from the
+checkout root. The optional A2 retake supplies the recorded CW and CCW labels.
+
+```bash
+.venv/bin/python scripts/review_arm_recovery.py /path/to/disabled-feedback.json \
+  --a2-retake /path/to/a2-retake/references.json
+```
+
+The review rechecks the two captured windows, routes, units, map lineage and
+standby identity. It uses the controller's measured-start and clearance policy.
+It never opens the port. A blocked shoulder can produce a separate CCW model
+study and a hypothetical route from a later sample. Neither is a motor plan.
+Exit 2 means blocked or rejected. Exit 0 indicates only a kinematic route from
+the historical sample. No capture counts as fresh feedback for activation.
+
+### Joint test reading tolerance
+
+The mounted gun-load jog panel and disabled guide accept feedback up to
+and including 1° past either saved model bound. They retain the original raw
+angle and distinguish a tolerated reading from one inside the range. The
+disabled guide also records the range and excess for all six axes. Cable
+bounds remain strict. Stale data, command bounds, motion interlocks, start
+drift, mechanical-stop clearance and weld tracking guards are unchanged.
+
+## Assembled robot A1 forward reference 2026-12-16
+
+The operator aligned DOF1 forward after remounting the motor. Two sets
+of eight disabled samples gave **−23.725728° raw = 0° model**. The change
+from the previous reference was +150.965868°. The mounted mapping retains
+this A1 observation and the existing A2, A3, A5 and A6 rows. No motor zero
+changed. The [December 16 observation](measurements/arm-a1-forward-2026-12-16.json)
+and its original mapping remain available for historical replay only.
 
 ## Rig controls and profiles
 
@@ -126,11 +216,8 @@ install a welding map: review independent poses and regenerate raw standby targe
 and recovery/weld plans before adopting it. The earlier single-CW mechanical-stop
 fit is obsolete for the cable-constrained setup and must not be used.
 
-A4 has a separate fixed cable envelope: **CW 270 degrees and CCW 270 degrees from
-the preserved initial raw angle +173.183435236 degrees**, as specified by the
-operator on Nov 16. The resulting absolute raw interval is approximately
-**[-96.816565, +443.183435] degrees** (540 degrees total). This is not a new zero or
-an allowance renewed at launch. Manual sessions configure this interval in the
+A4 has a fixed cable envelope of **270° in each direction from −184.262166°**
+under the December 18 mounted policy. Manual sessions configure this interval in the
 existing controller; holding-mode outward jogging reaches a bounded target and
 keeps the existing hold until the operator reverses. Planning checks spline
 extrema as well as sampled poses; no modulo-360 or equivalent-angle substitution
@@ -463,7 +550,7 @@ offline simulation starts at the configured mapping's simulation pose.
 ## Weld motion accuracy test
 
 This test and command describe the original APW503 water-cooled gun.
-The operator-selected baseline is restored v7 with the exact version-1 bounded
+The November command below is historical and incompatible with the December mounting. The operator-selected baseline is restored v7 with the exact version-1 bounded
 A1/A6 response profile from the physical v7 run. Further weld tuning is deferred.
 For later welding, close the previous panel
 normally and use the same 1.96 kg gun setup:

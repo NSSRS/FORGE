@@ -14,7 +14,7 @@ from .weld_control import Feedback, TrajectoryPaused
 from controls.controller.weld_plan import finite_vector
 from controls.controller.limits import joint_speed_policy
 from controls.controller.recovery import START_TOLERANCE_DEG
-from controls.controller.endpoint_recovery import A3Retreat, ALLOWANCE_DEG, SPEED_DEG_S
+from controls.controller.endpoint_recovery import retreat_policy, ALLOWANCE_DEG, SPEED_DEG_S
 from controls.controller.measured_start import MeasuredStart
 
 
@@ -60,8 +60,8 @@ class TrajectoryArmPort(ArmGroupHoldPort):
         self.path_active = False
         self.endpoint_policy = None
         self.measured_start = None
-        self.endpoint_last = None
-        self.endpoint_minimum = None
+        self.endpoint_last_progress = None
+        self.endpoint_progress = None
         self.endpoint_hold = False
         self._cycle = None
         self.path_ceiling = max_speed_deg_s
@@ -81,11 +81,12 @@ class TrajectoryArmPort(ArmGroupHoldPort):
             raw = np.degrees([r.position_rad for r in sorted(self.cached_positions(), key=lambda r: r.joint)])
             self.endpoint_policy.check_raw(raw)
             for joint, q in enumerate(raw, 1):
-                if joint != 3:
+                if joint != self.endpoint_policy.joint:
                     self.mapping.model(joint, float(q))
-            self.endpoint_minimum = min(self.endpoint_minimum, float(raw[2]))
-            if raw[2] > self.endpoint_minimum + ALLOWANCE_DEG:
-                raise ValueError("A3 moved outward during endpoint recovery/hold")
+            progress = self.endpoint_policy.progress(raw)
+            self.endpoint_progress = max(self.endpoint_progress, progress)
+            if progress < self.endpoint_progress - ALLOWANCE_DEG:
+                raise ValueError(f"A{self.endpoint_policy.joint} moved outward during endpoint recovery/hold")
         if self.atomic_targets:
             if self.path_active:
                 self._check_intent()
@@ -138,10 +139,10 @@ class TrajectoryArmPort(ArmGroupHoldPort):
                 self.measured_start.check_raw(self.mapping, raw)
         else:
             self.endpoint_policy.check_raw(raw, command=True)
-            if raw[2] > self.endpoint_last + 1e-9 or np.any(speed > SPEED_DEG_S + 1e-9):
-                raise ValueError("A3 recovery commands must remain inward and at most 1 deg/s")
+            if self.endpoint_policy.progress(raw) < self.endpoint_last_progress - 1e-9 or np.any(speed > SPEED_DEG_S + 1e-9):
+                raise ValueError(f"A{self.endpoint_policy.joint} recovery commands must remain inward and at most 1 deg/s")
             for i, q in enumerate(raw, 1):
-                if i != 3:
+                if i != self.endpoint_policy.joint:
                     self.mapping.model(i, float(q))
         targets = np.radians(raw)
         for i, target in enumerate(targets):
@@ -154,11 +155,21 @@ class TrajectoryArmPort(ArmGroupHoldPort):
                 self.begin_cycle()
             states, started, feedback_done = self._cycle
             self._cycle = None  # A feedback batch may authorize only one dispatch.
-            if any(row.age_ms >= 80 for row in self.cached_positions()):
+            ages = [row.age_ms for row in self.cached_positions()]
+            if any(age >= 80 for age in ages):
+                rejected_at = position.time.monotonic()
+                self.report['dispatch_rejection'] = dict(
+                    at_monotonic_s=rejected_at,
+                    reason='stale_feedback', age_ms=ages, cutoff_ms=80,
+                    feedback_batch_ms=(feedback_done-started)*1000,
+                    calculation_ms=(rejected_at-feedback_done)*1000,
+                    cycle_ms=(rejected_at-started)*1000,
+                    targets_sent=False,
+                )
                 raise RuntimeError("Arm feedback became stale before trajectory dispatch")
             self._check_intent()
             if self.endpoint_policy is not None:
-                self.endpoint_last = float(raw[2])
+                self.endpoint_last_progress = self.endpoint_policy.progress(raw)
             self.hold_targets = dict(enumerate(targets))
             self.path_speeds = np.radians(speed)
             self.path_active = True
@@ -224,13 +235,15 @@ class TrajectoryArmPort(ArmGroupHoldPort):
                 self.mapping.pose({str(i+1): math.degrees(q) for i, q in self.hold_targets.items()})
             self.endpoint_policy = None
             return
-        policy = A3Retreat.from_document(document)
+        policy = retreat_policy(document)
         policy.check_mapping(self.mapping)
-        minimum = (policy.start[2] if self.endpoint_policy is None
-                   else min(self.endpoint_minimum, policy.start[2]))
+        if self.endpoint_policy is not None and self.endpoint_policy.joint != policy.joint:
+            raise ValueError("Disable before changing the endpoint recovery joint")
+        progress = (policy.progress(policy.start) if self.endpoint_policy is None
+                    else max(self.endpoint_progress, policy.progress(policy.start)))
         self.endpoint_policy = policy
-        self.endpoint_last = policy.start[2]
-        self.endpoint_minimum = minimum
+        self.endpoint_last_progress = policy.progress(policy.start)
+        self.endpoint_progress = progress
         self.path_speeds = np.radians(np.minimum(self.axis_ceilings, SPEED_DEG_S))
 
     def finish_trajectory(self):
@@ -278,6 +291,7 @@ class TrajectoryArmPort(ArmGroupHoldPort):
 
 class ArmOwner:
     def __init__(self, plan, mapping, *, port, max_speed_deg_s, motion_allowed):
+        CalibrationMap(mapping).require_current_a4()
         self.port = TrajectoryArmPort(
             plan,
             port=port,
@@ -417,11 +431,11 @@ class SimulatedArm:
         self.commands = []
         self.endpoint_policy = None
         self.measured_start = None
-        self.endpoint_last = None
+        self.endpoint_last_progress = None
 
     def configure_endpoint(self, document):
-        self.endpoint_policy = None if document is None else A3Retreat.from_document(document)
-        self.endpoint_last = None if document is None else self.endpoint_policy.start[2]
+        self.endpoint_policy = None if document is None else retreat_policy(document)
+        self.endpoint_last_progress = None if document is None else self.endpoint_policy.progress(self.endpoint_policy.start)
 
     def poll(self):
         now = self.clock()
@@ -462,9 +476,9 @@ class SimulatedArm:
             raise RuntimeError("Simulated arm disabled")
         if self.endpoint_policy is not None:
             self.endpoint_policy.check_raw(raw, command=True)
-            if raw[2] > self.endpoint_last + 1e-9 or np.max(speed) > SPEED_DEG_S + 1e-9:
-                raise ValueError("A3 recovery command must stay inward at <=1 deg/s")
-            self.endpoint_last = float(raw[2])
+            if self.endpoint_policy.progress(raw) < self.endpoint_last_progress - 1e-9 or np.max(speed) > SPEED_DEG_S + 1e-9:
+                raise ValueError(f"A{self.endpoint_policy.joint} recovery command must stay inward at <=1 deg/s")
+            self.endpoint_last_progress = self.endpoint_policy.progress(raw)
         self.target = finite_vector(raw, "target").copy()
         self.speed = finite_vector(speed, "speed").copy()
         self.endpoint_hold = False
@@ -521,6 +535,10 @@ class ChassisOwner:
             raise ValueError(
                 "Hardware chassis requires explicit wheel mapping confirmation"
             )
+        if not simulate and p.get("motor_slots") is None:
+            raise ValueError(
+                "Hardware weld feed requires explicit motor_slots; use the commissioned four-motor profile"
+            )
         keys = (
             "motor_ids",
             "wheel_motor_ids",
@@ -576,6 +594,9 @@ class ChassisOwner:
             raise
         self.last_feed = 0.0
         self.simulated = simulate
+        self.interface = p.get("interface")
+        self._closed = False
+        self._last_snapshot = None
 
     def velocity(self, feed):
         if not math.isfinite(feed) or not 0 <= feed <= 0.012:
@@ -583,6 +604,19 @@ class ChassisOwner:
         for motor, rpm in zip(self.drive.motor_ids, self.drive.mix(feed, 0)):
             self.bus.velocity(motor, rpm)
         self.last_feed = feed
+
+    def cached_feedback(self):
+        """Copy existing bridge telemetry; never query CAN or renew a lease."""
+        if not self._closed:
+            self._last_snapshot = self.bus.snapshot()
+        targets = dict(zip(self.drive.motor_ids, self.drive.mix(self.last_feed, 0)))
+        return dict(
+            interface=self.interface,
+            commanded_feed_m_s=self.last_feed,
+            target_rpm=targets,
+            closed=self._closed,
+            snapshot=self._last_snapshot,
+        )
 
     def simulated_motion(self):
         """Estimate straight-line motion from the simulated wheel feedback."""
@@ -611,8 +645,10 @@ class ChassisOwner:
         self.bus.check()
 
     def stop(self):
-        self.bus.stop()
-        self.last_feed = 0.0
+        try:
+            self.bus.stop()
+        finally:
+            self.last_feed = 0.0
 
     def emergency_stop(self):
         # The ENCOS API latches output shutdown; physical torque disable still
@@ -627,4 +663,15 @@ class ChassisOwner:
         self.last_feed = 0.0
 
     def close(self):
-        self.bus.close()
+        try:
+            self.cached_feedback()
+        except Exception:
+            # Diagnostic availability must not turn a successful shutdown into
+            # a failure. The journal records snapshot errors before close.
+            pass
+        finally:
+            try:
+                self.bus.close()
+            finally:
+                self._closed = True
+                self.last_feed = 0.0

@@ -1,6 +1,6 @@
 # Arm cross-layer TODO registry
 
-Updated 2026-12-07 on `nathan`. This is the consolidated work list.
+Updated 2026-12-18 on `nathan`. This is the consolidated work list.
 [Current status and completed checks](ARM_SESSION_HANDOFF.md) live in the handoff;
 procedures live in [ARM_RIG_TEST.md](ARM_RIG_TEST.md), and contracts in
 [ARM_BASE_LAYER.md](ARM_BASE_LAYER.md). Package TODOs point here rather than
@@ -58,6 +58,10 @@ recorded in the [handoff](ARM_SESSION_HANDOFF.md#calibration-and-evidence).
 They are not requests for another capture round. Numeric angle accuracy and
 unobserved branches remain unknown; retain the fixed cable references and
 existing candidate/production status.
+The Dec 18 mounted map incorporates the operator-selected A4 reference and its
+fixed cable envelope; A1 retains Dec 16, and A2/A3/A5/A6 retain their parent-map
+rows. Disabled captures and provisional fits do not automatically change that
+map. See [mounted references](ARM_RIG_TEST.md#mounted-arm-references--2026-12-18).
 
 ### WELDER-01 — welding machine Modbus API
 
@@ -147,7 +151,7 @@ Keep preparation separate, with the accepted 10 s goal. Confirm live logging on
 the next otherwise-needed session after the serialization fix; do not schedule
 a special motor run just for that check.
 
-Chassis work is deferred until assembly; its own work list is
+Mounted chassis welding feed was selected on Dec 18; remaining chassis work is in
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Future control features

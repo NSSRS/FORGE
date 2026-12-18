@@ -85,7 +85,7 @@ class WeldPanelTests(unittest.TestCase):
             execute=False,
             port="not-a-hardware-port",
             arm_profile=ROOT / "src/robot_description/config/arm_rig_a1_a6.json",
-            chassis_profile=ROOT / "src/bringup/config/chassis.yaml",
+            chassis_profile=ROOT / "src/bringup/config/chassis_four_motor_bench.yaml",
             mapping_confirmed=False,
             journal_path=self.journal_path,
         )
@@ -308,6 +308,7 @@ class WeldPanelTests(unittest.TestCase):
     def finish_arm_plan(self):
         c = self.window.worker.controller
         plan = simple_plan(chassis=c.chassis_on)
+        plan.update(mapping=self.mapping.document, mapping_fingerprint=self.mapping.fingerprint)
         offset = c.arm.q.tolist()
         for key in ("home", "approach", "weld"):
             plan[key]["raw_deg"] = [
@@ -392,6 +393,10 @@ class WeldPanelTests(unittest.TestCase):
         self.assertEqual(c.state, "welding", c.message)
         self.assertTrue(c.arm.enabled)
         self.assertGreater(c.chassis.last_feed, 0)
+        self.wait(lambda: "Simulated wheel RPM: M1 +" in self.window.chassis_feedback.text())
+        evidence = self.window.last_status["chassis_feedback"]
+        self.assertEqual([row["slot"] for row in evidence["snapshot"]["motors"]], [0, 1, 3, 4])
+        self.assertEqual(evidence["commanded_feed_m_s"], c.plan["feed_m_s"])
         self.wait(lambda: any(
             r["view"] == "Top" and r["chassis_travel_m"] > 0.001 for r in preview.backend.requests
         ))
@@ -408,6 +413,14 @@ class WeldPanelTests(unittest.TestCase):
         stopped_distance = preview.chassis_motion["distance_m"]
         QtTest.QTest.qWait(250)
         self.assertEqual(preview.chassis_motion["distance_m"], stopped_distance)
+        self.wait(lambda: "request 0.00 mm/s" in self.window.chassis_feedback.text())
+        records = [json.loads(line) for line in self.journal_path.read_text().split('\n')[:-1]]
+        config = next(row for row in records if row["kind"] == "chassis_configuration")
+        self.assertEqual(config["profile"]["motor_driver"]["ros__parameters"]["motor_slots"], [0, 1, 3, 4])
+        moving = [row["chassis"] for row in records
+                  if (row.get("chassis") or {}).get("commanded_feed_m_s", 0) > 0]
+        self.assertTrue(moving)
+        self.assertTrue(all(len(row["snapshot"]["motors"]) == 4 for row in moving))
 
     def test_ready_does_not_execute_a_start_queued_before_focus_changed(self):
         c = self.ready_arm()
@@ -540,6 +553,7 @@ class WeldPanelTests(unittest.TestCase):
         from controls.hardware import weld_ports
 
         self.assertIsNone(self.window.worker.controller.recovery_check)
+        self.assertFalse(self.window.worker.controller.allow_a2_rest_recovery)
         self.window.close()
         self.wait(lambda: not self.window.worker.isRunning())
         initial = list(self.mapping.simulation_pose().values())
@@ -547,6 +561,7 @@ class WeldPanelTests(unittest.TestCase):
         arm.fault = None
         args = SimpleNamespace(
             arm=True, chassis=False, execute=True, port='fake-only', mapping_confirmed=False,
+            a2_rest_recovery=True,
             arm_profile=ROOT / 'src/robot_description/config/arm_rig_a1_a6.json',
             journal_path=Path(self.evidence.name) / 'hardware-policy.jsonl',
         )
@@ -559,8 +574,11 @@ class WeldPanelTests(unittest.TestCase):
             self.window.buttons['calculate'].click()
             self.wait(lambda: self.executor.request is not None)
         self.assertTrue(self.executor.request['measured_hardware_start'])
+        self.assertTrue(self.executor.request['allow_a2_rest_recovery'])
+        self.assertTrue(self.window.worker.controller.allow_a2_rest_recovery)
         self.assertIsNotNone(self.window.worker.controller.recovery_check)
-        weld_app.WeldGeometry.assert_called_with(self.mapping, enforce_spatial_clearance=False)
+        weld_app.WeldGeometry.assert_called_with(self.mapping, enforce_spatial_clearance=False,
+                                                runtime_guards=True)
         self.wait(lambda: bool(self.window.preview.backend.requests))
         self.assertEqual(self.window.preview.backend.requests[-1]['spatial_clearance_policy'], 'advisory')
         self.window.preview.mode.setCurrentText('Standby target')
@@ -1022,6 +1040,7 @@ class WeldPanelTests(unittest.TestCase):
         self.window.buttons["calculate"].click()
         self.wait(lambda: self.executor.future is not None)
         plan = simple_plan(chassis=False)
+        plan.update(mapping=self.mapping.document, mapping_fingerprint=self.mapping.fingerprint)
         offset = c.arm.q.tolist()
         for key in ("home", "approach", "weld"):
             plan[key]["raw_deg"] = [

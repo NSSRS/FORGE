@@ -115,6 +115,10 @@ def _run_selected(module_name, argv):
             mapping_parser = argparse.ArgumentParser(add_help=False)
             mapping_parser.add_argument("--mapping")
             mapping_options, _ = mapping_parser.parse_known_args(remaining)
+            if mapping_options.mapping is None and _has_option(remaining, "--execute") and _has_option(remaining, "--arm"):
+                from motors.arm_calibration import CHASSIS_MAPPING
+                from robot_description.tool_profiles import profile_initial_pose
+                mapping_options.mapping = profile_initial_pose(tool_id).parents[2] / "config" / CHASSIS_MAPPING
             remaining = [*remaining, "--initial-pose",
                          str(initial_pose_for_mapping(mapping_options.mapping))]
         if tool_id == "apg35f_air" and not help_requested and not _has_option(remaining, "--output"):

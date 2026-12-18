@@ -97,5 +97,16 @@ def cached_arm_evidence(arm):
         error=report.get("error"),
         fault_snapshot=report.get("fault_snapshot"),
         failure_states=report.get("failure_states"),
+        dispatch_rejection=report.get("dispatch_rejection"),
         bus_diagnostics_after_stop=report.get("bus_diagnostics_after_stop"),
     )
+
+
+def cached_chassis_evidence(chassis):
+    """A passive snapshot failure must not interrupt stop/close handling."""
+    if chassis is None:
+        return None
+    try:
+        return chassis.cached_feedback()
+    except Exception as exc:
+        return dict(error=str(exc))

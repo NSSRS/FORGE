@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "equipment_revision": "forge-arm-20261218-chassis-a4",
+  "production_qualified": false,
+  "units": "q_model_deg = model_per_raw * raw_output_shaft_deg + model_intercept_deg",
+  "source_repository_commit": "55c30dea5e2c487c5de840f14dd9b1cea748a9f1",
+  "basis": "December 16 A1 forward map with the operator-selected December 18 A4 initial mark. All five other joint mappings unchanged.",
+  "initial_pose_target_authorized": false,
+  "notes": [
+    "This one-point software calibration does not establish A1 direction, travel, cable clearance or repeatability after cycling power.",
+    "A2 initial is inherited model intent; A3 standby is projected inside measured bounds with explicit backoff.",
+    "No external gear ratio was identified. Dynamics and physical calibration remain unqualified.",
+    "Operator-selected A4 initial mark on the assembled chassis, 2026-12-18. Fixed 270 degrees in either direction. No change at startup or encoder wrap."
+  ],
+  "joints": {
+    "1": {
+      "model_joint": "b2_arm_d1",
+      "model_per_raw": -1.0,
+      "model_intercept_deg": -23.725727591549813,
+      "raw_branch_deg": [
+        -203.7257275915498,
+        156.27427240845017
+      ],
+      "basis": "Operator aligned A1 forward at model 0 deg on 2026-12-16. Existing output-shaft direction and unit gain retained."
+    },
+    "2": {
+      "model_joint": "b3_arm_d2",
+      "model_per_raw": -1.0,
+      "model_intercept_deg": -55.88724205982144,
+      "raw_branch_deg": [
+        -141.73134301396698,
+        -3.1146209030391745
+      ],
+      "basis": "output-shaft sign plus fitted offset; no empirical gear scaling"
+    },
+    "3": {
+      "model_joint": "b4_arm_d3",
+      "model_per_raw": -1.0,
+      "model_intercept_deg": 126.72764404296873,
+      "raw_branch_deg": [
+        72.77,
+        151.39
+      ],
+      "basis": "output-shaft sign plus fitted offset; no empirical gear scaling"
+    },
+    "4": {
+      "model_joint": "b5_arm_d4",
+      "model_per_raw": -1.0,
+      "model_intercept_deg": -184.26216599444936,
+      "raw_branch_deg": [
+        -454.26216599444933,
+        85.73783400555064
+      ],
+      "basis": "A4 raw initial mark at model 0 deg. Direction and unit gain retained."
+    },
+    "5": {
+      "model_joint": "b6_arm_d5",
+      "model_per_raw": -1.0,
+      "model_intercept_deg": 101.51405787753104,
+      "raw_branch_deg": [
+        -96.60760497201417,
+        114.836287036511
+      ],
+      "basis": "Independent operator-declared straight pose; cable ends restrict raw travel only"
+    },
+    "6": {
+      "model_joint": "b7_arm_d6",
+      "model_per_raw": -1.0,
+      "model_intercept_deg": 64.16104853467226,
+      "raw_branch_deg": [
+        -115.83895146532774,
+        244.16104853467226
+      ],
+      "basis": "output-shaft sign plus fitted offset; no empirical gear scaling"
+    }
+  },
+  "adjacent_stop_pairs": [
+    [
+      "collision_411",
+      "collision_463"
+    ],
+    [
+      "collision_469",
+      "collision_519"
+    ]
+  ],
+  "simulation_model_deg": {
+    "1": 0.0,
+    "2": 5.470115947061906,
+    "3": -22.662355957031252,
+    "4": 0.0,
+    "5": -10.771606548459477,
+    "6": 0.0
+  },
+  "simulation_pose_note": "Measured-bound controller standby; calculated candidate, not a six-axis captured pose.",
+  "a5_observations": {
+    "cw_raw_deg": -98.60760497201417,
+    "ccw_raw_deg": 116.836287036511,
+    "straight_raw_deg": 8.341526593970292,
+    "backoff_deg": 2.0,
+    "original_mapping_fingerprint": "ee33d723e915d69fb26413d64eeae9e4a3e55de3994f294b88257feedb706eff",
+    "physical_alignment_verified": false,
+    "cable_envelope_qualified": false,
+    "note": "Candidate for review. Independent poses and loaded clearance remain unqualified. Regenerate prior motion plans and standby raw targets."
+  },
+  "hardware_qualified": false,
+  "a1_observation": {
+    "record": "docs/measurements/arm-a1-forward-2026-12-16.json",
+    "source_mapping": "docs/measurements/weld/2026-11-24/mapping.json",
+    "source_mapping_fingerprint": "e19226781bf4e1519414315cc4c3ead50e294eea48134199d96eb95aafab398f",
+    "raw_output_shaft_deg": -23.725727591549813,
+    "model_deg": 0.0,
+    "original_raw_at_zero_deg": -174.69159564640077,
+    "raw_shift_deg": 150.96586805485094,
+    "reported_mount_offset_magnitude_deg": 60,
+    "offset_discrepancy_resolved": false,
+    "independent_alignment_verified": false,
+    "direction_reverified": false,
+    "encoder_zero_written": false,
+    "production_qualified": false
+  },
+  "a4_observation": {
+    "source_mapping_fingerprint": "43635e2e635f7a52a050eb9b73017f0e5eda58a7e9cd91c14d1f64fc2de5ffa4",
+    "policy": "arm_cable_limits.json",
+    "policy_digest": "9663740a59cf1737629a28eeea52c98a412702109f63e61a8dafab6e624bcd3a",
+    "raw_output_shaft_deg": -184.26216599444936,
+    "model_deg": 0.0,
+    "encoder_zero_written": false
+  }
+}

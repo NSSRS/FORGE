@@ -191,6 +191,15 @@ native build alone does not establish ROS/model coverage; report optional skips.
   measurements when only every other exchange carries feedback. Idle tests
   verify recurring unchanged positions, reduced query traffic and rejection
   of activation from a frozen position.
+- `test_weld_chassis.py`: combined weld controller through the actual chassis
+  owner/native fake bridge, commissioned slots 0/1/3/4, accepted-plan feed/signs,
+  inactive wheels through arm recovery, continuous feed, Pause and cross-owner
+  faults, explicit disarmed reconnect, cached telemetry and profile validation.
+  Use `ENCOS_TEST_LIBRARY` as above; it never opens a physical transport.
+- `test_weld_launcher.py`: shell launch with stripped ROS paths, environment
+  restoration before Python, exact argument forwarding, import-only checks,
+  missing setup/virtualenv failures and preserved Qt/domain settings. Stub
+  Python commands never open a GUI or motor owner.
 
 The fake library has no raw-socket transport and cannot access motor hardware.
 Native integration cases skip unless `ENCOS_TEST_LIBRARY` names that library;
@@ -613,6 +622,8 @@ and [Nov 17 archive](../docs/measurements/weld/2026-11-17/README.md).
 | `test_weld_recovery.py` | Bounded depth-first route search and backtracking, start/preload validation, waypoint arrival and cancelled activation |
 | `test_weld_planner_performance.py` | Interval sampling bounds and retiming invariance, exact joined endpoints, contact-mask equivalence against the full model, cache invalidation/copy isolation and optimistic stopped-motion bounds; latency itself belongs in the seeded benchmark |
 | `test_weld_endpoint_recovery.py` | Recorded A3 contact separation, 0.25 deg startup boundary, unchanged other limits, explicit inward-only activation, pause/replan, stale/outward rejection, strict handoff, JSON-serializable retreat/search timing, preview and full optimized model replay; fake-CAN command guards are also in `test_weld_hardware.py` |
+| `test_weld_shoulder_recovery.py` | Mounted A2 resting-stop opt-in, recorded mesh overlap and inward separation, independent angle/depth caps, unchanged mapping/other stops, fresh hold preload, monotone single-axis commands, stale/outward rejection, pause/replan and normal handoff; fake-CAN coverage is in `test_weld_hardware.py` |
+| `test_weld_runtime_guards.py` | Runtime/full-geometry agreement across A2/A3 retreats and feedback deviations; live stop/depth/closure rejection, advisory preview preservation, session cache invalidation and no cable-file reads in warm control ticks. Dispatch-age evidence and the unchanged 80 ms rejection are covered by `test_weld_hardware.py` and `test_weld_recording.py`. |
 | `test_weld_model.py` | Actual D3/triangle-clearance/inertia checks, complete-route fake-shaft replay and repeated weld boundaries |
 | `test_weld_dashboard.py` | Cached temperatures, signed torque/trip display, age rejection including the missing-feedback sentinel, bounded stage/run peaks, preparation clocks and distinct state/pause causes |
 | `test_weld_panel.py` | Worker ownership, ready hold across focus/heartbeat loss, X E-stop and R reconnect/reset, cancellation and queued-action rejection, reset failure/close, preview isolation, retained first-fault evidence, and stable layouts during live text/frame updates |

@@ -62,19 +62,26 @@ class ExplicitStops:
                     shapes[mesh] = shape
                 self.objects[geom] = fcl.CollisionObject(shapes[mesh])
 
-    def measure(self, *, nearest_points=False):
-        """Triangle-surface distances; a negative result denotes intersection."""
+    def _update_transforms(self):
         for geom, obj in self.objects.items():
             obj.setTransform(self.fcl.Transform(
                 np.array(self.data.geom_xmat[geom].reshape(3, 3)), np.array(self.data.geom_xpos[geom])))
+
+    def measure(self, *, nearest_points=False, exclude_pairs=()):
+        """Triangle distances; endpoint callers separately check their signed pair."""
+        self._update_transforms()
+        excluded = {tuple(names) for names in exclude_pairs}
         for a, b in self.pairs:
+            names = [self.model.geom(a).name, self.model.geom(b).name]
+            if tuple(names) in excluded:
+                continue
             result = self.fcl.DistanceResult()
             value = self.fcl.distance(self.objects[a], self.objects[b],
                 self.fcl.DistanceRequest(enable_nearest_points=nearest_points), result)
             if not math.isfinite(value):
                 raise ValueError('Nonfinite triangle-mesh clearance')
             row = dict(distance_mm=float(value)*1000,
-                       geom_names=[self.model.geom(a).name, self.model.geom(b).name])
+                       geom_names=names)
             if nearest_points and value >= 0:
                 row['nearest_points'] = [np.asarray(p).tolist() for p in result.nearest_points]
             yield row
@@ -88,14 +95,13 @@ class ExplicitStops:
     def signed_clearance(self, names):
         """Include mesh contact depth when unsigned distance reports overlap.
 
-        Used only for the reviewed A3 retreat. A saturated/incomplete contact
+        Used for reviewed endpoint retreats. A saturated/incomplete contact
         result cannot authorize escape. This is a model metric, not a sensor.
         """
-        rows = list(self.measure())  # Also updates every object's world transform.
-        row = next((r for r in rows if tuple(r['geom_names']) == tuple(names)), None)
-        if row is None:
-            raise ValueError('Reviewed stop pair is missing')
         a, b = (self.model.geom(name).id for name in names)
+        if (a, b) not in self.pairs:
+            raise ValueError('Reviewed stop pair is missing')
+        self._update_transforms()
         result = self.fcl.CollisionResult()
         limit = 10000
         count = self.fcl.collide(self.objects[a], self.objects[b],
@@ -107,9 +113,16 @@ class ExplicitStops:
             if not all(math.isfinite(d) and d >= 0 for d in depths) or max(depths) <= 0:
                 raise ValueError('Ambiguous stop penetration measurement')
             return -max(depths)
-        if row['distance_mm'] <= 0:
+        # A penetrating pair already has the required signed depth. Computing
+        # its unsigned distance first is costly and contributes no information.
+        result = self.fcl.DistanceResult()
+        distance_mm = float(self.fcl.distance(self.objects[a], self.objects[b],
+            self.fcl.DistanceRequest(), result)) * 1000
+        if not math.isfinite(distance_mm):
+            raise ValueError('Nonfinite triangle-mesh clearance')
+        if distance_mm <= 0:
             raise ValueError('Ambiguous zero stop distance')
-        return row['distance_mm']
+        return distance_mm
 
 
 class ModelCalibrationPlanner:

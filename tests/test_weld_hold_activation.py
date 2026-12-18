@@ -49,7 +49,7 @@ class HoldActivationTests(unittest.TestCase):
     def test_recorded_enable_transient_settles_before_any_recovery_command(self):
         fixture = json.loads((Path(__file__).parent /
                               "fixtures/weld_hold_activation_20261124.json").read_text())
-        plan = fixture["plan"]
+        plan = dict(fixture["plan"], mapping=fixture["mapping"])
         geometry = WeldGeometry(CalibrationMap(fixture["mapping"]), arm_contacts_only=False)
         clock = Clock()
         arm = CapturedHoldArm(plan["current_raw_deg"], fixture["hold_target_raw_deg"], clock=clock)

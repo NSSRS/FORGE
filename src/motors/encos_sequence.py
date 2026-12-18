@@ -37,7 +37,7 @@ def weld_schedule(root=ROOT, *, direct=False, half_speed=False, weld_speed=False
             raise ValueError('Expected the complete four-motor chassis')
         return drive, p
 
-    weld, default = chassis('chassis.yaml')
+    weld, default = chassis('chassis_four_motor_bench.yaml')
     bench, p = chassis('chassis_four_motor_bench.yaml')
     if (tuple(p['motor_slots']) != tuple(SLOTS.values()) or p['interface'] != INTERFACE
             or p['max_current_a'] != CURRENT_CEILING_A):
@@ -46,7 +46,7 @@ def weld_schedule(root=ROOT, *, direct=False, half_speed=False, weld_speed=False
     nominal = max(map(abs, signed))
     goal = 1.5 * nominal
     # mix() can scale all four outputs together. Never accept clipped targets.
-    if (signed != bench.mix(feed, 0.) or signed != [-nominal, -nominal, nominal, nominal]
+    if (signed != bench.mix(feed, 0.) or signed != [nominal, nominal, -nominal, -nominal]
             or nominal >= weld.max_velocity_rpm or goal > bench.max_velocity_rpm
             or nominal <= 1. or goal > SingleMotorGovernor.MAX_STAGE_RPM):
         raise ValueError('Check weld/bench speed, direction, gearing and unscaled goal')

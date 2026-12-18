@@ -459,11 +459,12 @@ the rounded bench target (2.150 RPM). Use `rounds_rpm` to identify them.
 
 #### Inspect a saved individual trial offline
 
-The sequence plan includes a `profile_comparison` section. The default
-`chassis.yaml` and the four-motor bench produce the same straight-line
-RPMs but use different slots and velocity ceilings. On the commissioned
-split-bus rig, verify slots 0, 1, 3, 4 against the inventory before using
-a chassis profile. The weld owner sends a mixed feed directly to MotorBus.
+The sequence plan includes a `profile_comparison` section. As of Dec 18,
+the weld panel and sequence both use `chassis_four_motor_bench.yaml`, with
+slots 0, 1, 3, 4 and the existing 5 RPM / 2 A ceilings. Older reports compared
+the legacy `chassis.yaml` default against this profile and correctly recorded
+different routes/ceilings; retain those historical results. The weld owner
+sends a mixed feed directly to MotorBus.
 It does not use the individual bench governor.
 
 Pass one or more recorded `roundNN-mN.json` paths to

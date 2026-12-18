@@ -30,10 +30,10 @@ are lower commissioning settings, not copied simulation speed requests.
 
 | Wheel joint | Position | Forward ENCOS command sign | CAN ID |
 |---|---|---|---|
-| wheel_1 | left front | -1 | 1 |
-| wheel_2 | left rear | -1 | 2 |
-| wheel_3 | right front | +1 | 3 |
-| wheel_4 | right rear | +1 | 4 |
+| wheel_1 | left front | +1 | 1 |
+| wheel_2 | left rear | +1 | 2 |
+| wheel_3 | right front | -1 | 3 |
+| wheel_4 | right rear | -1 | 4 |
 | wheel_5, wheel_6 | passive | no command | none |
 
 The loaded model's driven joint centers have wall-frame X coordinates
@@ -79,8 +79,13 @@ three driver entries use CAN1, and the fourth uses CAN2 (overridable through
 ID does not choose its CAN bus. The driver uses one configuration for wheel mapping, PDO order and RPM
 limits, validated before opening the bridge.
 
-On 2026-11-25, the operator confirmed the wheel locations, forward command
-signs above and 1:1 output-shaft-to-wheel gearing for all four wheels. The
+On 2026-11-25, the operator confirmed the wheel locations and 1:1
+output-shaft-to-wheel gearing for all four wheels. On Dec 18, the assembled
+chassis drove backward during welding with the previous `[-1,-1,+1,+1]`
+protocol signs. At the operator's request, the forward motor signs are now
+`[+1,+1,-1,-1]`, as listed above. CAD joint signs in the simulation examples
+remain separate; the generic and historical three-motor profiles retain their
+original signs. The
 [four-motor split-bus profile](../src/bringup/config/chassis_four_motor_bench.yaml)
 records this mapping, with IDs 1/2 on CAN1 and IDs 3/4 on CAN2 in slots
 0/1/3/4. Hardware launch still requires explicit execution and mapping

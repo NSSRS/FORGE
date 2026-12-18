@@ -25,8 +25,8 @@ from controls.controller.weld_plan import (
 )
 from .weld_control import WeldController
 from controls.tools.planning import build_plan, controller_class, selected_tool_identity
-from .weld_recording import SessionJournal, cached_arm_evidence, new_session_report
-from .weld_dashboard import controller_presentation, state_summary, feedback_live_expected
+from .weld_recording import SessionJournal, cached_arm_evidence, cached_chassis_evidence, new_session_report
+from .weld_dashboard import controller_presentation, state_summary, feedback_live_expected, chassis_summary
 
 
 def read_start_report(path, mapping):
@@ -291,6 +291,7 @@ def make_window(args, mapping, initial, settings, root):
                     measured_motion=c.motion_frequency.result if c.state == "welding" else None,
                     last_command=None if not c.trace else c.trace[-1],
                     arm=cached_arm_evidence(c.arm),
+                    chassis=cached_chassis_evidence(c.chassis),
                     dropped_records=self.journal.dropped,
                 )
             )
@@ -314,6 +315,9 @@ def make_window(args, mapping, initial, settings, root):
                             version=1,
                             simulated=not args.execute,
                             measured_hardware_start=bool(args.execute and args.arm),
+                            a2_rest_recovery_requested=getattr(args, "a2_rest_recovery", False),
+                            runtime_geometry_policy=("explicit mechanical guards; advisory scene in preview"
+                                                     if args.execute else "full scene"),
                             spatial_clearance_policy="advisory" if args.execute else "enforced",
                             a1_recovery_policy="nearest adjacent equivalent target from fresh stationary feedback" if args.execute else "explicit simulation branch",
                             continuous_weld=not getattr(args, "single_pass", False),
@@ -327,7 +331,8 @@ def make_window(args, mapping, initial, settings, root):
                     )
                 # Load the model before opening hardware. This guard uses only
                 # cached six-axis feedback and never acquires a transport owner.
-                geometry = (WeldGeometry(mapping, enforce_spatial_clearance=not args.execute)
+                geometry = (WeldGeometry(mapping, enforce_spatial_clearance=not args.execute,
+                                         runtime_guards=bool(args.execute))
                             if args.arm else None)
                 if args.arm:
                     if args.execute:
@@ -375,8 +380,14 @@ def make_window(args, mapping, initial, settings, root):
                 if args.chassis:
                     import yaml
 
+                    chassis_config = yaml.safe_load(args.chassis_profile.read_text())
+                    if self.journal is not None:
+                        self.journal.record(dict(
+                            kind="chassis_configuration", profile=chassis_config,
+                            profile_source=str(args.chassis_profile),
+                        ))
                     chassis = ChassisOwner(
-                        yaml.safe_load(args.chassis_profile.read_text()),
+                        chassis_config,
                         simulate=not args.execute,
                         execute=args.execute,
                         mapping_confirmed=args.mapping_confirmed,
@@ -387,6 +398,7 @@ def make_window(args, mapping, initial, settings, root):
                     pose_check=None if geometry is None else geometry.check,
                     endpoint_check=None if geometry is None else geometry.check_endpoint,
                     recovery_check=(geometry.check_recovery if geometry is not None and args.execute else None),
+                    allow_a2_rest_recovery=getattr(args, "a2_rest_recovery", False),
                     allow_optimized_preparation=settings.optimize_preparation,
                     continuous_weld=not getattr(args, "single_pass", False),
                     tracking_settings=tracker_settings,
@@ -449,6 +461,8 @@ def make_window(args, mapping, initial, settings, root):
                             self.reset_motor_fault(*values)
                         elif action == "calculate":
                             self.clear_planning()
+                            if geometry is not None:
+                                geometry.reset_runtime_validation()
                             c.pause(preserve_ready=False, cause="recalculate")
                             if c.arm_on or c.chassis_on:
                                 raw = (
@@ -486,6 +500,7 @@ def make_window(args, mapping, initial, settings, root):
                                     arm_enabled=c.arm_on,
                                     chassis_enabled=c.chassis_on,
                                     measured_hardware_start=bool(args.execute and c.arm_on),
+                                    allow_a2_rest_recovery=bool(c.arm_on and getattr(args, "a2_rest_recovery", False)),
                                 )
                                 if getattr(args, "scene_fingerprint", None):
                                     self.request["scene_fingerprint"] = (
@@ -501,6 +516,8 @@ def make_window(args, mapping, initial, settings, root):
                             else:
                                 raise ValueError("Select arm and/or chassis first")
                         elif action == "initial":
+                            if geometry is not None:
+                                geometry.reset_runtime_validation()
                             c.go_initial()
                         elif action == "weld":
                             c.start_weld()
@@ -562,6 +579,7 @@ def make_window(args, mapping, initial, settings, root):
                                 telemetry=None if rows is None else rows.telemetry,
                                 fault=c.fault,
                                 fault_evidence=cached_arm_evidence(arm) if c.fault else None,
+                                chassis_feedback=cached_chassis_evidence(chassis),
                                 message=c.message,
                                 arm_on=c.arm_on,
                                 chassis_on=c.chassis_on,
@@ -668,6 +686,7 @@ def make_window(args, mapping, initial, settings, root):
                     trajectory_trace=[] if c is None else list(c.trace),
                     trace_dropped=0 if c is None else c.trace_dropped,
                     arm_session=getattr(getattr(arm, "port", None), "report", None),
+                    chassis_session=cached_chassis_evidence(chassis),
                     fault=(
                         self.worker_error if c is None else c.fault or self.worker_error
                     ),
@@ -679,6 +698,7 @@ def make_window(args, mapping, initial, settings, root):
                             kind="session_end",
                             fault=self.report["fault"],
                             arm_session=self.report["arm_session"],
+                            chassis_session=self.report["chassis_session"],
                             dropped_records=self.journal.dropped,
                         )
                     )
@@ -755,6 +775,14 @@ def make_window(args, mapping, initial, settings, root):
                 controls.addWidget(button)
                 self.buttons[action] = button
             layout.addLayout(controls)
+            self.chassis_feedback = QtWidgets.QLabel("Chassis feedback unavailable")
+            self.chassis_feedback.setWordWrap(True)
+            self.chassis_feedback.setVisible(args.chassis)
+            self.chassis_feedback.setToolTip(
+                "Signed output-shaft RPM and age of each cached bridge observation. "
+                "Bridge observation times do not prove CAN freshness or chassis travel."
+            )
+            layout.addWidget(self.chassis_feedback)
             stop_row = QtWidgets.QHBoxLayout()
             self.timing_label = QtWidgets.QLabel("No accepted path")
             self.timing_label.setWordWrap(True)
@@ -1104,7 +1132,8 @@ def make_window(args, mapping, initial, settings, root):
             self.message_detail.setText(value["message"])
             fault_evidence = value.get("fault_evidence") or {}
             if value["state"] == "fault" and self.first_fault is None:
-                self.first_fault = dict(message=value.get("fault") or value["message"], evidence=fault_evidence)
+                self.first_fault = dict(message=value.get("fault") or value["message"],
+                                        evidence=dict(arm=fault_evidence, chassis=value.get("chassis_feedback")))
             if self.first_fault is not None:
                 self.fault_detail.setText("First fault (retained): " + str(self.first_fault["message"]) + "\n"
                                           + json.dumps(self.first_fault["evidence"], ensure_ascii=True, sort_keys=True))
@@ -1112,6 +1141,7 @@ def make_window(args, mapping, initial, settings, root):
                 f"Selected: arm {'ON' if value['arm_on'] else 'OFF'} / chassis {'ON' if value['chassis_on'] else 'OFF'}"
                 f" · Arm hold {'active' if value.get('holding') else 'inactive'}"
             )
+            self.chassis_feedback.setText(chassis_summary(value.get("chassis_feedback")))
             progress = value.get("stage_progress")
             self.motion_progress.setVisible(progress is not None and not planning)
             if progress is not None:
@@ -1342,17 +1372,19 @@ def main(argv=None):
         help="make the chassis owner available; UI feed starts OFF",
     )
     parser.add_argument("--supported", action="store_true")
+    parser.add_argument("--a2-rest-recovery", action="store_true",
+                        help="explicit supported retreat from the recorded mounted A2 CW rest stop, inward only at <=1 deg/s")
     parser.add_argument("--mapping-confirmed", action="store_true")
     parser.add_argument("--port", default="/dev/ttyACM0")
     parser.add_argument(
         "--mapping",
         type=Path,
-        default=root / "src/robot_description/config/arm_calibration_measured.json",
+        default=None,
     )
     parser.add_argument(
         "--initial-pose",
         type=Path,
-        default=root / "src/robot_description/config/arm_initial_measured.json",
+        default=None,
     )
     parser.add_argument(
         "--a1-encoder-turns",
@@ -1381,7 +1413,9 @@ def main(argv=None):
         default=root / "src/robot_description/config/arm_rig_a1_a6.json",
     )
     parser.add_argument(
-        "--chassis-profile", type=Path, default=root / "src/bringup/config/chassis.yaml"
+        "--chassis-profile", type=Path,
+        default=root / "src/bringup/config/chassis_four_motor_bench.yaml",
+        help="wheel mapping and limits; default is the commissioned four-motor split-bus profile",
     )
     parser.add_argument(
         "--profile",
@@ -1501,6 +1535,8 @@ def main(argv=None):
                 raise ValueError("Expected a response profile object")
         except (OSError, ValueError) as exc:
             parser.error(f"Cannot read weld response profile: {exc}")
+    if args.a2_rest_recovery and not (args.execute and args.arm and args.supported):
+        parser.error("--a2-rest-recovery requires --execute --arm --supported")
     if args.execute:
         if not (args.arm or args.chassis):
             parser.error("Select --arm and/or --chassis explicitly for hardware")
@@ -1521,10 +1557,18 @@ def main(argv=None):
         parser.error("--start-report requires simulation or --plan-only")
     output = args.output
     try:
+        from motors.arm_calibration import CHASSIS_MAPPING, CHASSIS_STANDBY
+        config = root / "src/robot_description/config"
+        if args.mapping is None:
+            args.mapping = config / (CHASSIS_MAPPING if args.execute and args.arm else "arm_calibration_measured.json")
+        if args.initial_pose is None:
+            args.initial_pose = config / (CHASSIS_STANDBY if args.mapping.name == CHASSIS_MAPPING else "arm_initial_measured.json")
         tool_identity = selected_tool_identity() if current_tool_id() == "apg35f_air" else None
         if output is not None and output.exists():
             raise ValueError("Output already exists; omit --output to save a new session automatically")
         mapping = CalibrationMap(json.loads(args.mapping.read_text()))
+        if args.execute and args.arm:
+            mapping.require_current_a4()
         pose = json.loads(args.initial_pose.read_text())
         if pose.get("mapping_fingerprint", mapping.fingerprint) != mapping.fingerprint:
             raise ValueError(

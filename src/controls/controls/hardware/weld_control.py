@@ -24,7 +24,7 @@ from controls.controller.tracking import PositionTracker
 from controls.controller.weld_response import WeldResponse
 from controls.controller.motion_feedback import MotionFrequency
 from controls.controller.endpoint_recovery import (
-    A3Retreat, retreat_path, ALLOWANCE_DEG, SPEED_DEG_S, ACCEL_DEG_S2,
+    retreat_policy, retreat_path, ALLOWANCE_DEG, SPEED_DEG_S, ACCEL_DEG_S2,
 )
 
 
@@ -68,16 +68,18 @@ class WeldController:
         allow_optimized_preparation=False, continuous_weld=False,
         tracking_settings=None, endpoint_check=None, intent_pause_cause=None,
         recovery_check=None, weld_response_profile=None, gun_stop=None,
+        allow_a2_rest_recovery=False,
     ):
         self.arm, self.chassis, self.clock = arm, chassis, clock
         self.gun_stop = gun_stop  # Unconfigured until the gun interface is supplied.
         self.pose_check = pose_check
         self.endpoint_check = endpoint_check
         self.recovery_check = recovery_check
+        self.allow_a2_rest_recovery = allow_a2_rest_recovery
         self.measured_start = None
         self.endpoint_policy = None
         self.endpoint_active = False
-        self.endpoint_minimum = None
+        self.endpoint_progress = None
         self.allow_optimized_preparation = allow_optimized_preparation
         self.continuous_weld = continuous_weld
         self.tracker = PositionTracker(tracking_settings) if tracking_settings is not None else None
@@ -131,7 +133,7 @@ class WeldController:
             )
         if self.endpoint_active:
             if not recovery or self.endpoint_check is None:
-                raise ValueError("A3 retreat requires its checked inward-only guard")
+                raise ValueError("Endpoint retreat requires its checked inward-only guard")
             self.endpoint_check(raw, self.endpoint_policy)
         elif recovery and self.measured_start is not None:
             self.recovery_check(raw, self.measured_start, clearance_mm=RECOVERY_CLEARANCE_MM,
@@ -150,7 +152,7 @@ class WeldController:
             raw, label = self.hold_reference, "Hold preload"
         elif self.state == "endpoint_recovery" or (
                 self.state == "planned" and "endpoint_recovery" in self.paths):
-            raw, label = self.paths["endpoint_recovery"].positions[-1], "A3 inward backoff"
+            raw, label = self.paths["endpoint_recovery"].positions[-1], f"A{retreat_policy(self.endpoint_policy).joint} inward backoff"
         elif self.state in ("planned", "initial"):
             index = self.recovery_index if self.state == "initial" else 0
             raw = self.paths["home"].sample(self.recovery_stops[index])[0]
@@ -269,6 +271,16 @@ class WeldController:
                 (self.chassis_on, self.chassis),
             )
         )
+        # Archived offline plans use the matching, fixed historical bounds.
+        # A live output always uses the mounted rig's policy.
+        plan_a4 = a4_cable_bounds()
+        if self.arm_on and plan.get("mapping"):
+            from motors.arm_calibration import CalibrationMap
+            mapped = CalibrationMap(plan["mapping"])
+            if physical_output:
+                mapped.require_current_a4()
+            else:
+                plan_a4 = mapped.a4_bounds
         if plan.get("offline_only") and physical_output:
             raise ValueError("Experimental preparation plan is offline-only")
         if (
@@ -318,27 +330,29 @@ class WeldController:
             }
             endpoint = plan.get("endpoint_recovery")
             if endpoint is not None:
-                policy = A3Retreat.from_document(endpoint["policy"])
+                policy = retreat_policy(endpoint["policy"])
+                if policy.joint == 2 and not self.allow_a2_rest_recovery:
+                    raise ValueError("A2 resting recovery requires explicit authorization")
                 path = JointPath.from_document(endpoint["path"])
                 policy.check_path(path)
                 if self.endpoint_check is None or not callable(getattr(self.arm, "configure_endpoint", None)):
-                    raise ValueError("A3 inward recovery guard/owner support is required")
+                    raise ValueError("Endpoint recovery guard/owner support is required")
                 if (np.max(abs(path.positions[0] - plan["current_raw_deg"])) > 1e-8
                         or np.max(abs(path.positions[-1] - paths["home"].positions[0])) > 1e-8):
-                    raise ValueError("Discontinuous A3 recovery stage")
-                speed = positive(endpoint["speed_deg_s"], "A3 retreat speed")
-                accel = positive(endpoint["acceleration_deg_s2"], "A3 retreat acceleration")
+                    raise ValueError("Discontinuous endpoint recovery stage")
+                speed = positive(endpoint["speed_deg_s"], "Endpoint retreat speed")
+                accel = positive(endpoint["acceleration_deg_s2"], "Endpoint retreat acceleration")
                 if (speed > min(SPEED_DEG_S, settings.max_speed_deg_s, min(hard))
                         or accel > min(ACCEL_DEG_S2, settings.max_accel_deg_s2)
                         or max(path.peaks()[0]) > speed + 1e-8
                         or max(path.peaks()[1]) >= accel):
-                    raise ValueError("Invalid A3 retreat speed/acceleration limits")
+                    raise ValueError("Invalid endpoint retreat speed/acceleration limits")
                 paths["endpoint_recovery"] = path
             if self.continuous_weld and paths["weld"].interpolation != "periodic_cubic":
                 raise ValueError("Continuous welding requires a checked periodic weld path")
             for name, path in paths.items():
                 cable_bounds = [(-math.inf, math.inf)] * 6
-                cable_bounds[3], cable_bounds[5] = self.a4_bounds, self.a6_bounds
+                cable_bounds[3], cable_bounds[5] = plan_a4, self.a6_bounds
                 path.check_raw_bounds(cable_bounds)
                 if name == "endpoint_recovery":
                     continue  # Its independent 1 deg/s / 5 deg/s² envelope is checked above.
@@ -470,6 +484,7 @@ class WeldController:
                 raise ValueError("Recalculate with the selected weld response profile")
             if plan.get("weld_entry") != response.entry.document():
                 raise ValueError("Weld startup stroke does not match the response profile")
+        self.a4_bounds = plan_a4
         self.weld_response = response
         self.plan = plan
         self.paths = paths
@@ -504,6 +519,8 @@ class WeldController:
                 if order
                 else "direct coordinated move"
             )
+            if plan["recovery"].get("route") == "checked intermediate recovery":
+                route = "three stages with an intermediate joint hold"
             self.message = (
                 f"Plan ready: recovery {route}; {len(self.recovery_stops)} waypoint(s). "
                 + next_step
@@ -513,16 +530,17 @@ class WeldController:
             self.event("measured_start_warning", warnings=plan["start_pose_warnings"])
             self.message += " Measured start has model collision warnings; inspect the preview."
         if self.endpoint_policy is not None:
-            q = self.endpoint_policy["start_raw_deg"][2]
-            self.message = (f"Plan ready: A3 endpoint recovery {q:.4f}° → 149.39° "
+            policy = retreat_policy(self.endpoint_policy)
+            q = policy.start[policy.axis]
+            self.message = (f"Plan ready: A{policy.joint} endpoint recovery {q:.4f}° → {policy.goal[policy.axis]:.4f}° "
                             "at ≤1°/s; other joints hold. Inspect preview, then Start recovery.")
             self.event("endpoint_recovery_planned", **plan["endpoint_recovery"])
 
     def refresh_endpoint_start(self, actual):
         """Recheck and rebuild the retreat from fresh feedback, without motion."""
-        previous = A3Retreat.from_document(self.endpoint_policy)
+        previous = retreat_policy(self.endpoint_policy)
         previous.check_raw(actual)
-        policy = A3Retreat(tuple(actual), previous.mapping_fingerprint)
+        policy = type(previous)(tuple(actual), previous.mapping_fingerprint)
         self.endpoint_check(actual, policy.document())
         self.pose_check(policy.goal, clearance_mm=RECOVERY_CLEARANCE_MM)
         limits = self.plan["endpoint_recovery"]
@@ -546,7 +564,7 @@ class WeldController:
                 # outward to an older reading. Other joints keep this fixed pose.
                 self.refresh_endpoint_start(actual)
                 self.endpoint_active = True
-                self.endpoint_minimum = float(actual[2])
+                self.endpoint_progress = retreat_policy(self.endpoint_policy).progress(actual)
             if hasattr(self.arm, "configure_start_recovery"):
                 self.arm.configure_start_recovery(self.measured_start)
             if hasattr(self.arm, "configure_endpoint"):
@@ -591,18 +609,19 @@ class WeldController:
         """No PID lead or multi-joint staging during the exceptional retreat."""
         actual = self.feedback()
         self.check_pose(actual.raw_deg, recovery=True)
-        self.endpoint_minimum = min(self.endpoint_minimum, float(actual.raw_deg[2]))
-        if actual.raw_deg[2] > self.endpoint_minimum + ALLOWANCE_DEG:
-            raise ValueError("A3 moved outward during inward recovery")
+        policy = retreat_policy(self.endpoint_policy)
+        self.endpoint_progress = max(self.endpoint_progress, policy.progress(actual.raw_deg))
+        if policy.progress(actual.raw_deg) < self.endpoint_progress - ALLOWANCE_DEG:
+            raise ValueError(f"A{policy.joint} moved outward during inward recovery")
         path = self.paths["endpoint_recovery"]
         elapsed = min(now - self.started, path.duration)
         desired, rate = path.sample(elapsed)
         error = desired - actual.raw_deg
         if max(abs(error)) > self.tracking_deg:
-            self.pause("A3 recovery tracking error; hold retained; recalculate.")
+            self.pause("Endpoint recovery tracking error; hold retained; recalculate.")
             return
         if now - self.started > path.duration + 10:
-            self.pause("A3 recovery arrival timeout; hold retained; recalculate.")
+            self.pause("Endpoint recovery arrival timeout; hold retained; recalculate.")
             return
         self.check_pose(desired, recovery=True)
         speed = np.full(6, self.plan["endpoint_recovery"]["speed_deg_s"])
@@ -641,7 +660,7 @@ class WeldController:
             self.preparation["home"].reset()
             if self.tracker is not None:
                 self.tracker.reset(desired)
-            self.message = "A3 backoff settled; normal limits restored; following checked recovery."
+            self.message = "Endpoint backoff settled; normal limits restored; following checked recovery."
 
     def start_weld(self):
         if self.fault or self.state != "ready":
@@ -799,7 +818,7 @@ class WeldController:
         self.hold_deviated = False
         self.endpoint_policy = self.measured_start = None
         self.endpoint_active = False
-        self.endpoint_minimum = None
+        self.endpoint_progress = None
         self.state = "idle"
         self.message = "Reconnect verified. Outputs remain disarmed; select outputs and calculate a fresh path."
         self.event("reconnect_completed", outputs_armed=False)
@@ -845,7 +864,7 @@ class WeldController:
         self.endpoint_policy = None
         self.measured_start = None
         self.endpoint_active = False
-        self.endpoint_minimum = None
+        self.endpoint_progress = None
         self.state = "idle"
         self.message = "Motor fault reset verified. Motors remain disabled; select outputs and calculate a fresh path."
         self.event("motor_reset_completed", original_fault=previous, motors_enabled=False)
@@ -959,12 +978,12 @@ class WeldController:
                         # Use the settled encoder pose for the first retreat
                         # target, including any quantization change at enable.
                         self.refresh_endpoint_start(actual.raw_deg)
-                        self.endpoint_minimum = min(self.endpoint_minimum, float(actual.raw_deg[2]))
+                        self.endpoint_progress = max(self.endpoint_progress, retreat_policy(self.endpoint_policy).progress(actual.raw_deg))
                         self.arm.configure_endpoint(self.endpoint_policy)
                     self.state = "endpoint_recovery" if self.endpoint_active else "initial"
                     self.started, self.settled = now, None
                     self.event("hold_verified", raw_deg=actual.raw_deg.tolist())
-                    self.message = ("Hold verified; retreating A3 inward at ≤1°/s." if self.endpoint_active
+                    self.message = (f"Hold verified; retreating A{retreat_policy(self.endpoint_policy).joint} inward at ≤1°/s." if self.endpoint_active
                                     else "Hold verified; following checked recovery waypoints to standby.")
                     if self.endpoint_active:
                         self.event("endpoint_recovery_started", policy=self.endpoint_policy)

@@ -462,7 +462,7 @@ class ModelTrackingTests(unittest.TestCase):
                                  allow_optimized_preparation=True, continuous_weld=True,
                                  tracking_settings=TrackingSettings())
         control.select(True, False)
-        control.load_plan(fixture["plan"])
+        control.load_plan(dict(fixture["plan"], mapping=fixture["mapping"]))
         np.testing.assert_array_equal(control.weld_correction_mask, [True, False, False, False, False, True])
         self.assertTrue(samples["blocked_correction_samples"])
         for row in samples["blocked_correction_samples"]:
@@ -485,7 +485,7 @@ class ModelTrackingTests(unittest.TestCase):
         from motors.arm_calibration import CalibrationMap
         fixture = json.loads((Path(__file__).parent /
                               "fixtures/weld_tracking_overshoot_20261117.json").read_text())
-        plan = fixture["plan"]
+        plan = dict(fixture["plan"], mapping=fixture["mapping"])
         geometry = WeldGeometry(CalibrationMap(fixture["mapping"]))
         clock = Clock()
         arm = LaggedArm(plan["current_raw_deg"], clock=clock)
@@ -528,7 +528,7 @@ class ModelTrackingTests(unittest.TestCase):
         from controls.controller.weld_plan import WeldGeometry
         from motors.arm_calibration import CalibrationMap
         fixture = json.loads((Path(__file__).parent / "fixtures/weld_tracking_20261117.json").read_text())
-        plan = fixture["plan"]
+        plan = dict(fixture["plan"], mapping=fixture["mapping"])
         geometry = WeldGeometry(CalibrationMap(fixture["mapping"]))
         times = []
         for pid in (False, True):

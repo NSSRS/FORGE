@@ -6,10 +6,14 @@ from pathlib import Path
 import sys
 
 
-def cable_bounds(joint):
+def cable_policy(joint, *, archive_20261116=False):
     if joint not in (4, 6):
         raise ValueError("Fixed cable policy is available for A4 and A6")
     filename = "arm_cable_limits.json" if joint == 4 else "arm_a6_cable_limits.json"
+    if archive_20261116:
+        if joint != 4:
+            raise ValueError("Only A4 has an archived November reference")
+        filename = "arm_cable_limits_20261116.json"
     path = Path(__file__).resolve().parents[1] / "robot_description/config" / filename
     if not path.is_file():
         path = Path(sys.prefix) / "share/robot_description/config" / filename
@@ -26,7 +30,13 @@ def cable_bounds(joint):
             or policy.get("reset_reference_on_start") is not False):
         raise ValueError(f"Invalid fixed A{joint} cable envelope")
     # Existing rig direction convention: raw-positive CCW. Never normalize modulo 360.
-    return reference - cw, reference + ccw
+    return policy
+
+
+def cable_bounds(joint, *, archive_20261116=False):
+    policy = cable_policy(joint, archive_20261116=archive_20261116)
+    reference = policy["reference_raw_deg"]
+    return reference - policy["cw_from_reference_deg"], reference + policy["ccw_from_reference_deg"]
 
 
 def a4_cable_bounds():

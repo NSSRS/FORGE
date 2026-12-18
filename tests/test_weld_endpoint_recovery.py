@@ -41,7 +41,8 @@ def endpoint_plan(mapping, start=START):
     apex = weld_start.copy(); apex[0] += .1
     home = move_path(goal, standby, Settings())
     plan = simple_plan(chassis=False)
-    plan.update(current_raw_deg=list(start), initial_raw_deg=standby.tolist(),
+    plan.update(mapping=mapping.document, mapping_fingerprint=mapping.fingerprint,
+                current_raw_deg=list(start), initial_raw_deg=standby.tolist(),
                 home=home.document(), approach=move_path(standby, weld_start, Settings()).document(),
                 weld=JointPath([0,.5,1], [weld_start,apex,weld_start], 'periodic_cubic').document(),
                 recovery=dict(version=1,clearance_mm=2.,waypoint_times_s=[home.duration]),

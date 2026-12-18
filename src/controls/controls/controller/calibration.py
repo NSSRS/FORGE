@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from motors.arm_calibration import CalibrationMap, DRIVES, digest
-from motors.arm_travel import a4_cable_bounds
+from motors.arm_travel import cable_bounds
 
 
 def select_a1_encoder_branch(mapping, turns=0):
@@ -199,7 +199,7 @@ def derive_measured_configuration(root, *, backoff_deg=2.0):
             basis="output-shaft sign plus fitted offset; no empirical gear scaling",
         )
         if i == 4:
-            row['raw_branch_deg'] = list(a4_cable_bounds())
+            row['raw_branch_deg'] = list(cable_bounds(4, archive_20261116=True))
         lo, hi = row["raw_branch_deg"]
         target = float(np.clip(requested_raw, lo + backoff_deg, hi - backoff_deg))
         initial.append(target)
@@ -244,7 +244,7 @@ def derive_measured_configuration(root, *, backoff_deg=2.0):
             "prior_mapping": digest(prior),
             "capture": digest(capture),
             "authored_pose": digest(pose),
-            "a4_cable_policy": digest(json.loads((root / "src/robot_description/config/arm_cable_limits.json").read_text())),
+            "a4_cable_policy": digest(json.loads((root / "src/robot_description/config/arm_cable_limits_20261116.json").read_text())),
         },
         production_qualified=False,
     )

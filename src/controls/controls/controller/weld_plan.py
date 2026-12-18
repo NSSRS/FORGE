@@ -253,7 +253,7 @@ def move_path(start, goal, settings):
 
 class WeldGeometry:
     def __init__(self, mapping, *, clearance_mm=0.5, arm_contacts_only=True,
-                 scene_identity=None, enforce_spatial_clearance=True):
+                 scene_identity=None, enforce_spatial_clearance=True, runtime_guards=False):
         import mujoco as mj
         from controls.simulation.weave_xy_z import SEAM_XY, WIRE_GAP
         from simulation.arm_calibration import ExplicitStops
@@ -262,7 +262,11 @@ class WeldGeometry:
 
         if type(enforce_spatial_clearance) is not bool:
             raise ValueError("Spatial clearance enforcement must be boolean")
+        if type(runtime_guards) is not bool or (runtime_guards and enforce_spatial_clearance):
+            raise ValueError("Runtime guards require the hardware advisory spatial policy")
         self.enforce_spatial_clearance = enforce_spatial_clearance
+        self.runtime_guards = runtime_guards
+        self._endpoint_mapping_key = None
         self.mj, self.mapping = mj, mapping
         if scene_identity is None:
             from simulation.arm_calibration import scene_fingerprint
@@ -351,38 +355,53 @@ class WeldGeometry:
         return self._check(raw, clearance_mm=clearance_mm, measured_start=start,
                            measured=measured)
 
-    def check_endpoint(self, raw, policy):
-        from .endpoint_recovery import A3Retreat, STOP_PAIR, MAX_OVERLAP_MM
+    def reset_runtime_validation(self):
+        """Revalidate policy files for a new Calculate or Start recovery action."""
+        self._endpoint_mapping_key = None
 
-        policy = A3Retreat.from_document(policy)
-        policy.check_mapping(self.mapping)
+    def check_endpoint(self, raw, policy):
+        from .endpoint_recovery import retreat_policy
+
+        policy = retreat_policy(policy)
+        # The owner uses a fixed model and mapping for a checked plan. Detect
+        # mapping replacement/mutation, but do not reopen cable-policy files on
+        # every motor tick. Planning and hold-start refresh still validate them.
+        mapping_digest = digest(self.mapping.document)
+        key = (policy, id(self.mapping), self.mapping.fingerprint,
+               mapping_digest, digest(self.mapping.joints),
+               tuple(self.mapping.a4_bounds), tuple(self.mapping.a6_bounds), id(self.model))
+        if not self.runtime_guards or key != self._endpoint_mapping_key:
+            if self.runtime_guards and (mapping_digest != self.mapping.fingerprint
+                    or self.mapping.joints != self.mapping.document['joints']):
+                raise ValueError("Runtime calibration mapping changed; calculate a fresh plan")
+            policy.check_mapping(self.mapping)
+            self._endpoint_mapping_key = key
+        if policy.joint == 2 and self.enforce_spatial_clearance:
+            raise ValueError("A2 resting retreat requires the supported hardware spatial policy")
         q = policy.check_raw(raw)
         self._check(q, clearance_mm=2.0, endpoint=policy)
-        distance = self.stops.signed_clearance(STOP_PAIR)
-        if distance < -MAX_OVERLAP_MM:
-            raise ValueError("A3 modeled overlap exceeds the reviewed shallow-contact envelope")
+        distance = self.stops.signed_clearance(policy.stop_pair)
+        if distance < -policy.max_overlap_mm:
+            raise ValueError(f"A{policy.joint} modeled overlap exceeds the reviewed contact envelope")
         if distance < 0.1:
-            inward = q.copy(); inward[2] -= 0.01
+            inward = q.copy(); inward[policy.axis] += policy.inward_sign * 0.01
             self._check(inward, clearance_mm=2.0, endpoint=policy)
-            following = self.stops.signed_clearance(STOP_PAIR)
-            self._check(q, clearance_mm=2.0, endpoint=policy)
-            if following <= distance + 1e-8:
-                raise ValueError("A3 inward motion does not separate the modeled stop contact")
+            following = self.stops.signed_clearance(policy.stop_pair)
+            if self.runtime_guards:
+                # Both poses were checked above. Restore transforms and exact
+                # D3 closure without repeating collision queries for this pose.
+                self._set_pose(q, endpoint=policy)
+            else:
+                self._check(q, clearance_mm=2.0, endpoint=policy)
+            worsening = (following <= distance + 1e-8 if policy.joint == 3
+                         else following < distance - 1e-6)
+            if worsening:
+                raise ValueError(f"A{policy.joint} inward motion does not separate the modeled stop contact")
         return distance
 
-    def _check(self, raw, *, clearance_mm=None, endpoint=None, measured_start=None,
-               observation=False, measured=False):
-        self.contact_report = []
-        clearance = (
-            self.clearance
-            if clearance_mm is None
-            else positive(clearance_mm, "clearance") / 1000
-        )
-        # The live guard uses the same contact envelope as offline recovery.
-        if clearance * 2 > float(np.min(self.model.geom_margin)):
-            raise ValueError(
-                "Requested clearance exceeds the configured contact envelope"
-            )
+    def _set_pose(self, raw, *, endpoint=None, measured_start=None,
+                  observation=False, measured=False):
+        """Apply the same raw/model bounds and exact D3 closure for every guard."""
         raw = finite_vector(raw, "raw pose")
         if observation or measured_start is not None:
             angles = {str(i): self.mapping.joints[str(i)]['model_per_raw'] * q
@@ -396,7 +415,7 @@ class WeldGeometry:
             for i, q in enumerate(raw, 1):
                 row = self.mapping.joints[str(i)]
                 angles[str(i)] = (row['model_per_raw'] * q + row['model_intercept_deg']
-                                  if i == 3 else self.mapping.model(i, float(q)))
+                                  if i == endpoint.joint else self.mapping.model(i, float(q)))
         for i, name in enumerate(DRIVES):
             jid = self.model.joint(name).id
             q = math.radians(angles[str(i + 1)])
@@ -417,10 +436,31 @@ class WeldGeometry:
             self.data.qpos[self.addresses[i]] = q
         if not self.closure.apply(self.data):
             raise ValueError("D3 linkage cannot close at the planned pose")
+        return raw
+
+    def _check(self, raw, *, clearance_mm=None, endpoint=None, measured_start=None,
+               observation=False, measured=False):
+        if self.runtime_guards and self.enforce_spatial_clearance:
+            raise ValueError("Runtime guards require the hardware advisory spatial policy")
+        self.contact_report = []
+        clearance = (
+            self.clearance
+            if clearance_mm is None
+            else positive(clearance_mm, "clearance") / 1000
+        )
+        if clearance * 2 > float(np.min(self.model.geom_margin)):
+            raise ValueError(
+                "Requested clearance exceeds the configured contact envelope"
+            )
+        raw = self._set_pose(raw, endpoint=endpoint, measured_start=measured_start,
+                             observation=observation, measured=measured)
         # Clearance needs transforms and contacts, not the dynamics/constraint
-        # solve. Inertia/bias evaluation explicitly calls mj_forward itself.
-        self.mj.mj_collision(self.model, self.data)
-        self.contact_report = self.inspect_contacts(clearance * 1000)
+        # solve. The hardware owner checks explicit stops below; advisory scene
+        # contacts belong to planning/preview, outside the feedback-to-command
+        # interval. Observation remains complete even on a runtime instance.
+        if not self.runtime_guards or observation:
+            self.mj.mj_collision(self.model, self.data)
+            self.contact_report = self.inspect_contacts(clearance * 1000)
         warnings = []
         # Hardware model space is advisory throughout motion, including tracker
         # corrections. Simulation still enforces it after the observed knot.
@@ -441,9 +481,12 @@ class WeldGeometry:
                 if not self.enforce_spatial_clearance:
                     message += " (advisory; does not block hardware motion)"
                 warnings.append(message)
-        from .endpoint_recovery import STOP_PAIR
-        for stop in self.stops.measure():
-            if endpoint is not None and tuple(stop['geom_names']) == STOP_PAIR:
+        # The endpoint pair is checked with signed contact depth immediately
+        # after this call. Do not also compute its expensive unsigned distance.
+        stop_rows = (self.stops.measure(exclude_pairs=(endpoint.stop_pair,))
+                     if self.runtime_guards and endpoint is not None else self.stops.measure())
+        for stop in stop_rows:
+            if endpoint is not None and tuple(stop['geom_names']) == endpoint.stop_pair:
                 continue
             if stop['distance_mm'] < 0.1:
                 message = f"Adjacent mechanical stop: {stop}"
@@ -997,20 +1040,23 @@ def build_plan(request):
     geometry = WeldGeometry(mapping, scene_identity=fingerprint,
                             enforce_spatial_clearance=not hardware_start)
     phase("model_initialization")
-    from .endpoint_recovery import prepare_retreat, A3Retreat
+    from .endpoint_recovery import prepare_retreat, retreat_policy
     from .measured_start import MeasuredStart, RecoveryGeometry
+    allow_a2_rest = request.get("allow_a2_rest_recovery", False)
+    if type(allow_a2_rest) is not bool or (allow_a2_rest and not hardware_start):
+        raise ValueError("A2 resting recovery requires an explicit supported hardware request")
     start = MeasuredStart(tuple(current), mapping.fingerprint) if hardware_start else None
     start_warnings = geometry.observe(current) if hardware_start else []
     recovery_geometry = geometry if start is None else RecoveryGeometry(geometry, start)
     try:
-        endpoint = prepare_retreat(geometry, current, settings)
+        endpoint = prepare_retreat(geometry, current, settings, allow_a2_rest=allow_a2_rest)
     except ValueError:
-        if start is None:
+        if start is None or allow_a2_rest:
             raise
         # Retain the reviewed A3 retreat when applicable. Otherwise let the
         # recovery path decide feasibility from the actual measured pose.
         endpoint = None
-    recovered = current if endpoint is None else A3Retreat.from_document(endpoint['policy']).goal
+    recovered = current if endpoint is None else retreat_policy(endpoint['policy']).goal
     geometry.check(initial)
     home, recovery = recovery_path(recovery_geometry, recovered, initial, settings)
     phase("requested_recovery")
@@ -1120,7 +1166,7 @@ def build_plan(request):
         plan = apply_lowering_minimum(plan, settings)
     if endpoint is not None:
         from .endpoint_recovery import retreat_path, add_retreat_timing
-        policy = A3Retreat.from_document(endpoint['policy'])
+        policy = retreat_policy(endpoint['policy'])
         endpoint_path = JointPath.from_document(endpoint['path'])
         endpoint['dynamics'] = dynamics_constraints(
             geometry, endpoint_path.positions[np.linspace(0, len(endpoint_path.positions)-1, 5, dtype=int)],

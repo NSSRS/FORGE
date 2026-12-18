@@ -14,6 +14,17 @@ for open work; remove completed tasks instead of appending incident histories.
 Operator procedures belong in `docs/ARM_RIG_TEST.md`; architecture and ownership
 are in `docs/ARM_BASE_LAYER.md` and `docs/SOURCE_LAYOUT.md`.
 
+Current mounted rig (Dec 18): use `arm_calibration_chassis_20261218.json` and
+its matching `arm_standby_chassis_20261218.json`, plus the explicit gun-load
+profile. A4's fixed center is now -184.26216599444936 degrees; historical maps
+remain offline data. Supported A2 resting-stop recovery requires the explicit
+`--a2-rest-recovery` flag and its independent bounded inward-only guard.
+Use `scripts/control_weld.sh` inside sudo for combined chassis hardware so ROS
+is sourced after elevation. The default four-motor profile uses slots 0/1/3/4,
+forward signs +,+,-,- for IDs 1-4 following the operator's direction correction,
+and unchanged 5 RPM / 2 A limits. See `docs/WELD_MOTION.md` and the dated
+`docs/measurements/assembled-weld-integration-2026-12-18.md` review.
+
 Welder communication is separate from arm motion. The read-only RTU/TCP
 probe and wiring choices are in `src/welding_machine/README.md`. Use the
 machine manual for its pinout, link settings, unit ID and register map.
@@ -270,8 +281,9 @@ shallow separating contact at the reviewed stop pair and strict normal handoff;
 other cable/branch/mechanical-stop checks remain. Raw readings are never wrapped or
 clamped. Physical loaded retreat still needs qualification.
 
-Use the independent A5 candidate with its matching standby; production flags
-remain false. Candidate gain magnitude is one because feedback is already geared.
+Historical offline studies use the independent A5 candidate with its matching
+standby; mounted hardware uses the Dec 18 pair above. Production flags remain
+false. Candidate gain magnitude is one because feedback is already geared.
 A3 standby is raw 149.39 deg. Output switches gate commands independently without
 counterpart compensation. Welding target remains 2 Hz / 12 mm/s. LOAD-01 and
 FEEDBACK-01 follow the first qualified run; no gravity feedforward, Cartesian
@@ -331,9 +343,12 @@ until another day. Do not start that work as an automatic follow-up to BASE-06.
 - Session zero, raw encoder position, model zero and calibrated physical limits
   are distinct. Keep unknown calibration null and production flags false until
   their documented acceptance criteria are measured.
-- A4 cable travel is fixed at CW/CCW 270 degrees each from the preserved initial
-  raw angle +173.183435236 degrees (`arm_cable_limits.json`). Never rebase that
-  allowance at startup or wrap equivalent orientations across its bounds. A6 also
+- A4 cable travel is fixed at CW/CCW 270 degrees each from the operator-selected
+  mounted initial raw angle -184.26216599444936 degrees (`arm_cable_limits.json`),
+  giving [-454.26216599444936, +85.73783400555064] degrees. The previous
+  +173.183435236-degree reference is retained in `arm_cable_limits_20261116.json`
+  for offline historical replay only. Never rebase the active allowance at startup
+  or wrap equivalent orientations across its bounds. A6 also
   has fixed CW/CCW 270-degree travel from raw +64.161048535 degrees
   (`arm_a6_cable_limits.json`), confirmed Nov 23; measured-start recovery cannot
   extend it. Manual, planned and native command bounds all retain this limit. A5's

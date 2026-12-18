@@ -11,6 +11,49 @@ Manual jogging now uses `bash scripts/control_arm.sh` with no capture panel.
 Reference recording is a separate application; model-derived paths and obstacle
 retuning use [the reusable calibration tool](ARM_MODEL_CALIBRATION.md).
 
+## Chassis remount · disabled reference guide
+
+From the built checkout, open the guide with the arm supported and disabled.
+The old holding recorder below is a separate workflow. This guide keeps
+[the A1 forward observation](ARM_RIG_TEST.md#assembled-robot-a1-forward-reference-2026-12-16)
+and starts at DOF2. It uses the matching six-axis load profile.
+
+```bash
+.venv/bin/python scripts/record_arm_positions.py --disabled-guide --port /dev/ttyACM0
+```
+
+For a separate shoulder retake add `--a2-only`. This mode records CW and
+CCW in a new `build/arm_tests/a2-retake-*/references.json`, accepts either
+raw direction, and stops at review. It never infers the sign, fits a new
+map or replaces previous recordings. Check `a2_pair_complete` for this pair.
+
+Opening the window makes no connection. Optional `--last-check PATH` displays
+an earlier disabled six-axis report as history. It cannot fill a step.
+Before repositioning, independently verify A4 winding and the encoder
+reference. Keep the arm supported and disabled if winding or clearance is
+uncertain. Never wrap a reading or change the cable reference to make it fit.
+Follow the fixture's isolation procedure for physical work.
+
+1. Confirm support, stationary disabled axes, a clear area and sole access.
+   **Read pose only** checks the six encoders without saving a reference.
+   Every read can remove torque. It uses the disabled observation adapter,
+   records two groups of eight fresh stationary samples and closes the port.
+   There are no jog, hold, zero, reset or motor parameter controls.
+2. Identify the usable DOF2 clockwise end from the output-shaft side, looking
+   toward the motor body. Leave clearance. Only after identifying it, tick the
+   second box and select **Capture A2 CW** for a fresh sample. Check the saved
+   raw reading, then choose **Next**. Repeat for CCW and the two driven crank
+   (DOF3) ends. Never force contact or use a resting pose as an endpoint.
+3. Record the original DOF4 mark, the independent DOF5 straight pose and
+   the original DOF6 mark. Retaking a CW reading clears its selected CCW
+   partner. All earlier samples remain in the session log.
+4. Review `build/arm_tests/disabled-*/references.json`. Each capture is saved
+   atomically. A fresh launch starts a new session. The provisional unit-gain
+   comparisons use the prior CAD endpoint estimates for DOF2 and DOF3.
+   The initial marks and DOF5 straight pose have separate reference angles.
+   No calibration, travel limit, motor zero or standby is installed. Completion
+   means only that the seven operator-identified poses were recorded.
+
 ## Current procedure: initial positions and A2/A3 travel ends
 
 The requested workflow is **A1/A4/A5/A6 initial positions and both CW/CCW ends

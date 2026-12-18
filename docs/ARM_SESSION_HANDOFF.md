@@ -1,17 +1,53 @@
 # Arm and chassis session handoff
 
-Updated 2026-12-16 on `nathan`. This file describes the current baseline;
+Updated 2026-12-18 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Current status and next session
 
-**Dec 16 assembled robot update.** [A1 forward calibration and offline replay](ARM_RIG_TEST.md#assembled-robot-a1-forward-reference-2026-12-16)
-use the new explicit mapping and matching standby. All six motors were disabled
-during capture. A4 was outside its fixed cable envelope and A2 was below its
-model window. Keep the arm supported and disabled pending review. The Dec 7
-and earlier configurations below describe the previous installation.
+**Dec 18 assembled arm.** The operator selected the new A4 initial capture
+at −184.262166° raw and retained ±270° of travel. Use the [mounted mapping
+and matching standby](ARM_RIG_TEST.md#mounted-arm-references--2026-12-18).
+A1 retains its December 16 forward reference. The November v7 response data
+belong to the previous mounting. The last disabled observation passes the
+updated cable limits. A2 was close to the recorded CW end with zero modeled
+stop clearance. Verify physical clearance with the arm supported and disabled.
+The operator subsequently confirmed A2 is resting against its clockwise stop
+with the robot lifted and supported. The explicit `--a2-rest-recovery` option
+permits the bounded inward-only backoff described in
+[the rig procedure](ARM_RIG_TEST.md#supported-a2-resting-stop-recovery), then
+hands back to normal standby/approach checks. The original map, motor settings
+and normal stop/cable limits are unchanged. The operator's 18:18 session reached
+the A2 retreat but stopped first on held-joint drift and later on host feedback
+age during collision calculations; no complete physical recovery is established.
+Runtime mechanical checks now omit advisory scene work and repeated mesh queries;
+preview/planning still report full scene contacts. The 80 ms freshness cutoff and
+held-joint limits are unchanged. The agent's verification is offline only; see
+[the timing review](measurements/arm-a2-recovery-timing-review-2026-12-18.json).
+
+**Dec 18 chassis weld feed.** The full weld panel uses the confirmed four-motor
+split-bus profile by default (IDs 1/2 CAN1, 3/4 CAN2; slots 0/1/3/4), retaining
+5 RPM / 2 A limits. Hardware profiles must specify slots explicitly. Both output
+checkboxes start off; selecting chassis feed keeps wheels inactive through arm
+recovery and starts straight travel only on Start welding, at the accepted
+plan's feed rate. Cached wheel RPM/ages and chassis fault evidence are now in
+the panel/journal. See the [combined launch and sequence](WELD_MOTION.md#driving-the-installed-chassis-during-welding).
+Agent checks use fake motors/bridge only; no physical combined run is claimed.
+The operator then reported backward chassis feed and requested reversal. The
+four-motor profile now uses forward signs **+1, +1, −1, −1** for IDs 1–4;
+slots, gearing, feed magnitude and limits are unchanged. Restart the panel to
+load these signs; the agent has not performed the physical direction check.
+The initial combined sudo launch failed before opening motor owners because
+`rclpy` was absent from the elevated Python path. Use `scripts/control_weld.sh`
+as shown in the procedure: it sources ROS after elevation. The import-only
+`--check-environment` option and sanitized-environment launcher tests cover this
+startup fix; no motor settings or safety-link requirement changed.
+The [Dec 18 change and verification record](measurements/assembled-weld-integration-2026-12-18.md)
+collects the mounted calibration, recovery, runtime timing, chassis feed,
+launcher and direction changes. It distinguishes operator observations from
+offline checks and retains the earlier evidence in its original scope.
 
 The Dec 7 APG35F air-cooled integration is complete in the existing weld panel:
 gun selection, corrected D6/cap/gun geometry, independent TCP/inertia data and
@@ -98,16 +134,17 @@ USB identity/cached state and the invalid readback request described above.
 | Subsystem | Current entry point | Status |
 | --- | --- | --- |
 | Software stop and reconnect | [E-stop guide](EMERGENCY_STOP.md) | X/R implemented offline; SA/SD, gun, ENCOS torque-off and physical lamp boundaries remain open |
-| Water-cooled welding | [V7 operator command](ARM_RIG_TEST.md#weld-motion-accuracy-test) | Original physical v7 baseline retained; further physical tuning remains deferred |
+| Mounted arm/chassis welding | [Combined launch](WELD_MOTION.md#driving-the-installed-chassis-during-welding) | Dec 18 calibration, supported A2 recovery option, slots 0/1/3/4 and corrected forward signs +,+,−,−; motion only |
+| Historical water-cooled v7 | [V7 operator command](ARM_RIG_TEST.md#weld-motion-accuracy-test) | Original arm-only physical baseline retained; it does not validate the remounted setup |
 | Air-cooled welding | [Gun selection](WELDING_GUN_SELECTION.md) | Measured mass 1.75 kg; simulated startup currently rejects wire/floor contact; historical 1.694 Hz checks used the old CAD mass |
 | Four ENCOS motors | `bash scripts/run_motor_test.sh --four-motors` | IDs 1/2 CAN1, 3/4 CAN2; slots 0/1/3/4; 5 RPM, 2 A trial limits |
-| Combined sensors/Pocket | [Full-system guide](FULL_SYSTEM_TEST.md) | Deferred by operator on Nov 26; chassis not assembled. When resumed, explicitly select `chassis_four_motor_bench.yaml` for four |
+| Combined sensors/Pocket | [Full-system guide](FULL_SYSTEM_TEST.md) | Broader Pocket/IMU/camera check remains deferred; mounted weld feed is separate. Explicitly select `chassis_four_motor_bench.yaml` for four |
 
-The operator reports that the chassis is not assembled and deferred the
-combined four-motor Pocket/IMU/camera check on Nov 26. No chassis hardware
-session is currently selected; resume when the operator chooses. Retain the
-secured, unloaded fixture and explicit 5 RPM / 2 A four-motor profile for that
-check, with physical arm output disabled. COMMS-02 is also deferred, and
+The chassis is now assembled and the operator selected synchronized welding
+feed on Dec 18. This does not resume the separate combined four-motor
+Pocket/IMU/camera check deferred on Nov 26. Retain the explicit four-motor
+profile and 5 RPM / 2 A limits for that separately selected check, with physical
+arm output disabled. COMMS-02 is also deferred, and
 USB-debug/CAN-logger investigation is removed from the immediate plan.
 Host/link-loss stopping and restart behavior remain unverified.
 
@@ -305,7 +342,7 @@ Corrected A3 endpoints are CW 72.77 deg / CCW 151.39 deg, standby 149.39 deg.
 Its bounded contact retreat permits at most 0.25 deg startup excess, then moves
 inward at <=1 deg/s and <=5 deg/s². Physical loaded retreat remains unqualified.
 
-A4 retains +/-270 deg from raw +173.183435236 deg; A6 retains +/-270 deg from
+A4 retains +/-270 deg from raw −184.262165994 deg; A6 retains +/-270 deg from
 +64.161048535 deg. Never rebase or wrap those cable envelopes. The independent
 A5 candidate is `model_deg = -raw_deg + 101.514057878`, raw command bounds
 [-96.607604972, +114.836287037] deg. Use its matching mapping and standby.

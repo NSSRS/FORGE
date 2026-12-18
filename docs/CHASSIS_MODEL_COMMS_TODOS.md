@@ -1,11 +1,15 @@
 # Chassis model and motor communication: open work
 
-Updated 2026-12-03. Chassis testing remains deferred by the operator until assembly.
+Updated 2026-12-18. The chassis is assembled and the operator selected
+[synchronized welding feed](WELD_MOTION.md#driving-the-installed-chassis-during-welding).
+The four-motor profile, cached telemetry and corrected forward signs are in use;
+the [dated change record](measurements/assembled-weld-integration-2026-12-18.md)
+describes software verification and its physical limits.
 Four-motor identification, signed motion/stops, wheel mapping and isolated reply
 loss/recovery are already recorded in the [handoff](ARM_SESSION_HANDOFF.md).
 Do not repeat commissioning for routine use.
 
-## Work after assembly
+## Remaining chassis work
 
 | ID | Concrete remaining work |
 | --- | --- |

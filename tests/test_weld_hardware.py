@@ -827,10 +827,17 @@ class WeldNativeArmTests(unittest.TestCase):
         from controls.controller.endpoint_recovery import A3Retreat
         from test_weld_endpoint_recovery import candidate_mapping, START
 
-        for i, q in enumerate(START):
+        # Preserve the recorded A3 case in model coordinates on the current rig.
+        from motors.arm_calibration import CHASSIS_MAPPING
+        mounted = CalibrationMap(json.loads((ROOT / "src/robot_description/config" / CHASSIS_MAPPING).read_text()))
+        old = candidate_mapping()
+        pose = START.copy()
+        for joint in (1, 4):
+            pose[joint-1] = mounted.raw(joint, old.model(joint, START[joint-1]))
+        for i, q in enumerate(pose):
             self.lib.fake_position(i, math.radians(q))
         with patch.object(position, "time", bench.time), self.port() as port:
-            port.mapping = candidate_mapping()
+            port.mapping = mounted
             port.stationary_position()
             raw = np.degrees([r.position_rad for r in sorted(port.cached_positions(), key=lambda r:r.joint)])
             policy = A3Retreat(tuple(raw), port.mapping.fingerprint)
@@ -852,6 +859,40 @@ class WeldNativeArmTests(unittest.TestCase):
             self.lib.fake_advance(20);port.poll()
             self.assertEqual(port.hold_targets,target)
             self.assertEqual(self.lib.fake_parameter_writes(),writes)
+            port.stop()
+            self.assertIsNone(port.endpoint_policy)
+
+    def test_native_a2_rest_is_inward_only_with_unchanged_drive_parameters(self):
+        from motors import arm_position as position, arm_bench as bench
+        from controls.controller.shoulder_recovery import A2RestRetreat
+        from test_weld_shoulder_recovery import START, REQUEST
+
+        mounted = CalibrationMap(REQUEST['mapping'])
+        for i, q in enumerate(START):
+            self.lib.fake_position(i, math.radians(q))
+        with patch.object(position, "time", bench.time), self.port() as port:
+            port.mapping = mounted
+            port.stationary_position()
+            raw = np.degrees([r.position_rad for r in sorted(port.cached_positions(), key=lambda r:r.joint)])
+            policy = A2RestRetreat(tuple(raw), mounted.fingerprint)
+            port.configure_endpoint(policy.document())
+            port.hold_all(math.radians(1))
+            writes = self.lib.fake_parameter_writes()
+            inward = raw.copy(); inward[1] += .1
+            port.set_targets(inward, [1.0]*6)
+            self.assertLess(inward[1], mounted.raw_limits(2)[0])
+            outward = inward.copy(); outward[1] -= .01
+            other = inward.copy(); other[3] += .01
+            with patch.object(self.bus, 'command_group', wraps=self.bus.command_group) as command:
+                for q, speed in ((outward,[1]*6),(other,[1]*6),(inward,[1.001]*6)):
+                    with self.assertRaises(ValueError): port.set_targets(q,speed)
+                with self.assertRaises(ValueError): port.configure_endpoint(None)
+                command.assert_not_called()
+            port.pause_trajectory()
+            targets = port.hold_targets.copy()
+            self.lib.fake_advance(20); port.poll()
+            self.assertEqual(port.hold_targets, targets)
+            self.assertEqual(self.lib.fake_parameter_writes(), writes)
             port.stop()
             self.assertIsNone(port.endpoint_policy)
 
@@ -1052,6 +1093,11 @@ class WeldNativeArmTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "stale before trajectory dispatch"):
                     port.set_targets([0.2] * 6, [5] * 6)
                 command.assert_not_called()
+            evidence = port.report['dispatch_rejection']
+            self.assertGreaterEqual(min(evidence['age_ms']), 80)
+            self.assertEqual(evidence['cutoff_ms'], 80)
+            self.assertAlmostEqual(evidence['calculation_ms'], 81, places=6)
+            self.assertFalse(evidence['targets_sent'])
             self.assertTrue(port.recovery_required)
             self.assertEqual([self.lib.fake_status(i) for i in range(6)], [0] * 6)
 

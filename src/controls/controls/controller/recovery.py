@@ -9,10 +9,11 @@ START_TOLERANCE_DEG = 0.5
 
 
 def recovery_path(geometry, start, goal, settings):
-    """Try a direct move, then search orders of single-joint moves to standby.
+    """Try direct, whole-axis orders, then one intermediate stopped axis.
 
     Nodes mix the measured start and standby coordinates: at most 64 poses and
-    192 directed edges. No fixed wrist-first assumption, unbounded search, or
+    192 directed edges. A final three-leg search adds at most 54 edge checks.
+    No fixed wrist-first assumption, unbounded search, or
     changes to the selected spatial policy. Every edge and the joined spline are
     checked; failure leaves the operator responsible for supported repositioning.
     """
@@ -67,16 +68,45 @@ def recovery_path(geometry, start, goal, settings):
 
     search(0)
 
-    if complete not in parents or complete == 0:
+    split = None
+    edges = []
+    if complete in parents and complete:
+        mask = complete
+        while mask:
+            mask, edge = parents[mask]
+            edges.append(edge)
+        edges.reverse()
+    elif len(axes) >= 2:
+        # A fully lowered and a fully raised pose can both obstruct a crossing.
+        # Stop partway, cross with that joint fixed, then finish its travel.
+        # Stay inside the start/goal box. Never substitute a projected start.
+        for fraction in (.5, .25, .75):
+            for axis in axes:
+                if abs(goal[axis] - start[axis]) * min(fraction, 1 - fraction) <= 1e-9:
+                    continue
+                first, second = start.copy(), goal.copy()
+                first[axis] = second[axis] = start[axis] + fraction * (goal[axis] - start[axis])
+                trial = []
+                for a, b in ((start, first), (first, second), (second, goal)):
+                    edge = move_path(a, b, settings)
+                    checked += 1
+                    try:
+                        geometry.validate_path(edge, clearance_mm=RECOVERY_CLEARANCE_MM)
+                    except ValueError:
+                        break
+                    trial.append(edge)
+                if len(trial) == 3:
+                    split = dict(joint=axis + 1, fraction=fraction)
+                    edges = trial
+                    break
+            if edges:
+                break
+
+    if not edges:
         raise ValueError(
             "No checked recovery route to standby. Keep supported and reposition/replan; "
-            "bounded joint-order search exhausted. Direct route: " + direct_error
+            "bounded joint-order and intermediate searches exhausted. Direct route: " + direct_error
         )
-    edges, mask = [], complete
-    while mask:
-        mask, edge = parents[mask]
-        edges.append(edge)
-    edges.reverse()
     times, positions, stops = [0.0], [start], []
     for index, edge in enumerate(edges):
         offset = times[-1]
@@ -92,8 +122,14 @@ def recovery_path(geometry, start, goal, settings):
     joined = JointPath(np.asarray(times) * scale, positions)
     stops = [t * scale for t in stops]
     geometry.validate_path(joined, clearance_mm=RECOVERY_CLEARANCE_MM)
-    return joined, dict(version=1, route="checked joint-order recovery",
-                        waypoint_times_s=stops, checked_edges=checked,
-                        clearance_mm=RECOVERY_CLEARANCE_MM,
-                        joint_order=[int(np.flatnonzero(abs(e.positions[-1] - e.positions[0]) > 1e-9)[0]) + 1
-                                     for e in edges])
+    if not speed_report(joined, settings)["within_limits"]:
+        raise ValueError("Joined recovery exceeds motion limits")
+    report = dict(version=1, waypoint_times_s=stops, checked_edges=checked,
+                  clearance_mm=RECOVERY_CLEARANCE_MM, joint_order=None)
+    if split:
+        report.update(route="checked intermediate recovery", intermediate=split)
+    else:
+        report.update(route="checked joint-order recovery",
+                      joint_order=[int(np.flatnonzero(abs(e.positions[-1] - e.positions[0]) > 1e-9)[0]) + 1
+                                   for e in edges])
+    return joined, report
