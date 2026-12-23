@@ -42,7 +42,7 @@
     "bringup/config/chassis_bench.yaml",
     "bringup/config/can2_bench.yaml",
     "bringup/config/chassis_four_motor_bench.yaml",
-    "bringup/config/chassis_wall_test_125_candidate.yaml"
+    "bringup/config/chassis_wall_test.yaml"
   ],
   "note": "Keep existing chassis IDs and ENCOS packet layout; arm IDs are on a separate controller.",
   "wheel_mapping_confirmation": {

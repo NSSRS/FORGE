@@ -1,182 +1,132 @@
-# Wall-drive handoff — 24 December 2026
+# Wall-drive handoff — Nm limits, 24 December 2026
 
-## Start here
+## Current request and state
 
-The operator intends upward, downward and sideways travel on actual walls. Earlier wheel evidence was free-running, not a loaded ground/wall test. On Dec 23 the operator confirmed **all four wheel motors are ENCOS EC-A4310-P2-36 (36 Nm peak)** and requested substantially more available torque, about 125% rated or more, with quick rollback.
+The operator confirmed four **ENCOS EC-A4310-P2-36** wheel motors and will test upward, downward and sideways on actual walls. Earlier wheel tests were free-running. The latest instruction supersedes the earlier amp-based proposal: **use Nm, default to 12 Nm maximum per wheel, and allow selection from 12 to 20 Nm**. Push the completed work to `nathan` and hibernate the laptop after verification.
 
-This change prepares the software and an opt-in current-budget candidate. **No physical motor owner was opened, no motor was flashed, and no wall run was performed during this preparation.** Physical traction, loaded stopping, electrical capacity and overload duty remain unverified. Do not mark `hardware_qualified` true from the offline checks.
+The implementation is in `src/bringup/config/chassis_wall_test.yaml` and `scripts/prepare_wall_drive.py`. **No physical motor was operated or flashed.** This is prepared software, not a physical wall qualification. Supply/regen capability, loaded mass, required duty and loaded stopping still require operator checks. The previous `chassis_wall_test_125_candidate.yaml` was removed so it cannot be mistaken for the current procedure.
 
-Read this file, then `docs/DIFFERENTIAL_DRIVE.md`, `docs/MOTOR_TELEMETRY.md` and the delivered `wall-drive-test-plan-2026-12-24.md` / CSV run sheet. The earlier plan describes the pre-change implementation; this handoff records the implemented additions.
+## Select the limit in Nm
 
-## Version and rollback
-
-- Original `nathan`: `74bb3b1e56b7529b296c714260ad6b4ebb605ad3`.
-- **Pre-wheel-change checkpoint:** `70baf4449d31ae03a8187d84e06acbd5772d0e46`, tag `wall-drive-before-20261223`. This includes the requested welding-arm 125% changes, including A1; reverting the wheel work must preserve them.
-- Working branch: `codex/wall-drive-prep`; completed candidate tag: `wall-drive-candidate-20261223`.
-- No remote branch was pushed. The delivery includes an incremental Git bundle (requires the original commit), separate baseline/wheel patches, validation logs and checksums.
-
-For **configuration-only rollback**, support the robot, stop the current owner through the operator's controlled procedure, and restart with `src/bringup/config/chassis_four_motor_bench.yaml`. It retains **2 A, 5 RPM**, signs `+,+,-,-`, slots `0,1,3,4`, no new host ramp, and no wall journal. Current limits are loaded at owner startup; editing YAML while running does not change them. A 2 A rollback profile may not support a robot on a wall: keep it mechanically supported.
-
-For **complete source rollback**, first save run evidence and local edits, support the robot, and stop motor owners. From a clean checkout of the candidate use:
+From the repository root, choose a new output filename for every run:
 
 ```bash
-git revert --no-edit wall-drive-candidate-20261223
+# Default is 12 Nm per wheel; the option is shown explicitly here.
+.venv/bin/python scripts/prepare_wall_drive.py   --torque-nm 12 --speed-mm-s 3   --output logs/wall-drive/up-003-12nm-run1.yaml
+
+# Upper selection, after the lower trial and duty/supply review.
+.venv/bin/python scripts/prepare_wall_drive.py   --torque-nm 20 --speed-mm-s 3   --output logs/wall-drive/up-003-20nm-run1.yaml
 ```
 
-This reverses only the wheel-preparation commit. Rebuild native/ROS artifacts as below, then select the original 2 A profile. Alternatively, with a clean tree, `git switch -c rollback/wall-drive-20261223 wall-drive-before-20261223` creates an explicit baseline branch. Do not use a hard reset on a checkout containing later work. Do not flash/revert the arm merely to roll back wheel settings.
+Intermediate limits within 12–20 Nm are accepted. For different budgets on individual wheels, use `--torque-nm 20 --motor-torque 2=14 --motor-torque 4=12`; the result is 20/14/20/12 Nm on IDs 1/2/3/4. These are example weights, not a prescribed load distribution. Every per-wheel budget must stay within 12–20 Nm and below the selected common maximum. IDs are explicit, so list order cannot send a limit to the wrong wheel.
 
-To import the delivery into an existing FORGE clone containing `74bb3b1`:
+Generated YAML and the `.review.json` use Nm. They record the selected torque, the estimated effective limit after packet quantization, and the estimated feedback-fault threshold in Nm. Old `--current-a` / `--motor-current` options are no longer accepted. The generator never opens hardware and keeps simulation enabled, execution disabled and mapping unconfirmed. A unique JSONL path is assigned; existing run files cannot be overwritten.
 
-```bash
-git bundle verify /path/to/wall-drive-commits.bundle
-git fetch /path/to/wall-drive-commits.bundle \
-  refs/heads/codex/wall-drive-prep:refs/heads/codex/wall-drive-prep \
-  'refs/tags/wall-drive-*:refs/tags/wall-drive-*'
-git switch codex/wall-drive-prep
-```
+**Selection is made before owner startup.** Changing a YAML while running does not change the motor budget. Support the robot before stopping/restarting an owner between trials. The original commissioned profile remains available for rollback.
 
-If those branch/tag names already exist, inspect them rather than forcing replacements.
+## Conversion and protections
 
-## Implemented behavior
+ENCOS Mode 2 controls wheel speed and carries a phase-current ceiling on the wire. `motors/torque_limits.py` handles that conversion inside both the ROS driver and combined-weld owner. The operator selects output Nm; current is an internal protocol detail retained in engineering logs for traceability.
 
-| Item | Behavior |
-| --- | --- |
-| Candidate | `src/bringup/config/chassis_wall_test_125_candidate.yaml`; opt-in, simulation on, execution/mapping confirmation off |
-| Electrical ceiling | 10.7 A phase-current command per wheel, 5.35 times the former 2 A cap |
-| Native current trip | `cap + max(0.5 A, cap*0.25)`; 13.375 A for 10.7 A, either current sign; already enforced by the C driver |
-| Per-wheel budgets | `current_limit_motor_ids` + `current_limits_a`, paired by ID; complete unique mapping, finite 0.1 A increments, each at most `max_current_a`; scalar fallback for old profiles |
-| Owners | Both ROS `motor_driver` and combined-weld `ChassisOwner` use the same resolver |
-| Ramp | ROS owner only: candidate 1.5 output RPM/s, about 3.18 s to 20 mm/s; legacy profiles default to no added host ramp; native 60 RPM/s remains |
-| Stops | Zero/expired commands bypass the added ramp; E-stop/reconnect resets it; reconnect remains query-only until fresh motion |
-| Journal | ROS timer captures one cached snapshot per 20 ms tick to a bounded asynchronous JSONL writer; records caps/trips, requested/emitted RPM, field timestamps, faults, temperatures and current; no extra bridge owner/polling |
-| Evidence integrity | New journal files use exclusive creation; dropped samples/write errors are reported; logs with missing data are incomplete evidence |
-| Unchanged | 5 RPM command cap, ordinary 6 RPM speed trip, >70 C native temperature trip, watchdogs, routing/signs, and ordinary Mode 2 velocity control |
+The conversion interpolates the manufacturer's **24 V measured stall curve** for this exact model, then rounds down to the protocol step. It is restricted to the existing **5 output RPM** wall-test envelope. These are low-speed torque estimates, not calibrated shaft-torque measurements. Unit variation, temperature, supply conditions and traction still need physical validation. [Manufacturer manual, printed page 6](https://teika-machine.co.jp/wp-content/uploads/2025/11/ENCOS%E5%85%B3%E8%8A%82%E6%A8%A1%E7%BB%84%E6%95%B0%E6%8D%AE%E6%89%8B%E5%86%8C-V3.10.pdf#page=7)
 
-The manufacturer lists 12 Nm rated torque, 36 Nm peak, 7.8 A rated phase current and nominal 1.4 Nm/A. The candidate uses `12*1.25/1.4 = 10.714 A`, rounded down to the protocol's **10.7 A** step. This is **nominally about 15 Nm, not a calibrated mechanical torque ceiling**. The manual's measured stall curve differs; actual output torque can be higher. 10.7 A is also above the listed rated phase current, so it does not establish continuous duty. The 36 Nm peak does not establish continuous 36 Nm capability. [Manufacturer manual, specification and stall data](https://teika-machine.co.jp/wp-content/uploads/2025/11/ENCOS%E5%85%B3%E8%8A%82%E6%A8%A1%E7%BB%84%E6%95%B0%E6%8D%AE%E6%89%8B%E5%86%8C-V3.10.pdf#page=5)
+| Selected limit per wheel | Estimated effective command limit | Estimated feedback fault threshold |
+| ---: | ---: | ---: |
+| 12 Nm (default) | 11.70 Nm | 14.26 Nm |
+| 14 Nm | 13.94 Nm | 17.75 Nm |
+| 16 Nm | 15.98 Nm | 19.69 Nm |
+| 18 Nm | 17.93 Nm | 20.77 Nm |
+| 20 Nm | 19.97 Nm | 25.88 Nm |
 
-Do not multiply output RPM/torque by the internal 36:1 ratio again. Per-wheel caps make effort available to the existing speed loops; **automatic traction/torque allocation is not implemented**. Never use `wheel_rpm_scales` to increase torque.
+The last column translates the existing native electrical protection margin through the same curve. It is a fault threshold above the command budget, not additional commanded effort. Native positive/negative current protection, the ordinary **6 RPM speed trip**, **>70 C temperature trip**, command leases and transport checks remain active. There is no 80% planner cap applied to these wheel limits. Do not multiply output torque or RPM by the motor's internal 36:1 ratio again.
 
-The new ramp and ROS journal do not alter the weld trajectory's timing. Combined welding uses its existing trajectory and journal; only its current-cap resolution changed. Use chassis-only driving for the first wall trials. The weld adapter still limits feed to 12 mm/s.
+The 12 Nm rated / 36 Nm peak manufacturer values do not establish continuous operation at the optional 20 Nm setting. Above-rated duty needs the applicable motor revision's thermal/duty evidence. Use the lowest selected budget that meets the required speed with grip and stable supply.
 
-## Inputs to record before a loaded run
+## Implemented behavior and file map
 
-The motor model is confirmed; do not ask for it again unless the physical labels differ. Still needed: supply voltage and continuous/peak capacity, wiring ratings and regeneration absorption, loaded mass, representative arm pose/hose drag, required speed and duration, and applicable above-rated duty/cooling limits. Existing targets of **12 mm/s welding and 20 mm/s travel are provisional** until the operator confirms them.
+- `motors/torque_limits.py`: model-bound Nm validation, measured-curve conversion, conservative packet rounding and estimated Nm metadata. Mixed current/Nm profiles, unknown models, incomplete ID maps, >20 Nm selections and >5 RPM torque-profile configurations are rejected before opening a bus.
+- `motors/current_limits.py`: retained for existing bench profiles and internal packet validation. Old default profiles retain their behavior.
+- `motor_control/motor_driver.py`: uses the shared limits resolver. Optional host ramp is 1.5 RPM/s in the wall profile; zero/expired commands bypass it, and E-stop/reconnect resets it. Native 60 RPM/s slew remains.
+- `controls/hardware/weld_ports.py`: same Nm resolver for the combined-weld owner. Welding retains its existing trajectory timing and journal; the new host ramp applies only to the ROS chassis owner.
+- `motors/journal.py`: bounded asynchronous writer. The ROS owner records one cached snapshot per 20 ms tick, with requested/emitted RPM, Nm limits, backend diagnostics, timestamps, errors and observation ages. No second owner or enabled-state polling is added. Dropped samples/write failures are reported.
+- `motor_control/wall_profile.py` and its thin script wrapper: prepare dated Nm profiles and review files without enabling motors.
+- `tests/test_wall_drive.py`, `test_wall_drive_ros.py`, extended native/owner tests: conversion, limits, wire packets, per-wheel trips, ramp, stale-command stops and evidence.
 
-Use an independently rated restraint/catch on a low wall section. Record any tether load: an unknown upward support force invalidates the loaded torque result. Define allowable travel/rollback and recovery before enabling. Hardware operations remain operator-controlled; this handoff does not establish that an unseen robot is supported or ready to power.
+Per-wheel budgets let existing speed loops draw more effort at loaded contacts. **Automatic traction/torque allocation is not implemented.** Do not change RPM scaling to allocate torque. Equal limits are the first trial; unequal budgets require evidence of a gripping, current-limited wheel. The chassis cannot strafe; sideways testing means orienting it for horizontal rolling on the wall.
 
-## Build and offline preflight on the deployment host
+## Deployment-host checks before motion
 
-Deployment target is native Ubuntu 24.04 / ROS Jazzy. Run from the repository root while no physical owner is running. The preparation host's Linux runtime is WSL Ubuntu 22.04 / ROS Humble; see the delivered verification record for exact checks and any limitations.
+Target: **native Ubuntu 24.04 / ROS Jazzy**. The preparation host has WSL Ubuntu 22.04 / ROS Humble. Its existing safety-topic test fails because the older subscription executor does not supply `MessageInfo`; the identical failure was reproduced with the saved pre-wheel-change driver. Do not treat the local ROS pass subset as safety-topic qualification. Run the complete checks on Jazzy before a physical run, and do not bypass source-timestamp ordering to make an older runtime pass.
 
-**Required deployment check:** the available Humble runtime fails the existing
-`test_ros_chassis.RosChassisTests.test_estop_topic_and_reconnect_reject_queued_commands`
-because its subscription executor omits the `MessageInfo` callback argument.
-The identical failure was reproduced using the saved pre-wheel-change driver.
-The new wall ROS/native test and other ROS motion/telemetry cases pass here,
-but that does not qualify safety-topic delivery on this host. Do not deploy
-this branch on the observed Humble runtime. Run the full ROS checks below on
-the target Jazzy host and resolve any failure before a physical wall run;
-do not bypass source-timestamp ordering to make an older runtime pass.
-
-Preparation results: 72 control/native Python checks and 114 shared-owner,
-recording, weld-runtime and arm-torque regression checks passed; all seven
-ENCOS/arm CTest targets passed. Five of six ROS integration cases passed,
-including the new native wall path; the baseline-confirmed Humble safety-topic
-case above is unresolved on this host. The three affected ROS package wheels
-were built and their contents checked. A full colcon build was unavailable
-locally (colcon missing; its download timed out), so the target-host colcon
-build below is still required. Broader CAD launcher checks also encountered
-missing optional `dotenv` / `fast_simplification` dependencies; those are not
-wheel-control failures. Detailed logs are included in the delivery.
+From the repo root, while no physical owner is running:
 
 ```bash
 ./scripts/build.sh
 source /opt/ros/jazzy/setup.bash
-colcon --log-base logs/colcon build --base-paths src \
-  --build-base build/ros2 --install-base install/ros2 --symlink-install \
-  --packages-select motor_control teleop bringup
+colcon --log-base logs/colcon build --base-paths src   --build-base build/ros2 --install-base install/ros2 --symlink-install   --packages-select motor_control teleop bringup
 source scripts/ros2_env.sh
-QT_QPA_PLATFORM=offscreen ROS_DOMAIN_ID=96 \
-  PYTHONPATH="tests:$PYTHONPATH" \
-  ENCOS_TEST_LIBRARY="$PWD/build/encos_driver/libencos_driver_test.so" \
-  .venv/bin/python -m unittest test_wall_drive test_wall_drive_ros \
-  test_ros_chassis test_ros_motor_telemetry test_weld_chassis -v
+QT_QPA_PLATFORM=offscreen ROS_DOMAIN_ID=96   PYTHONPATH="tests:$PYTHONPATH"   ENCOS_TEST_LIBRARY="$PWD/build/encos_driver/libencos_driver_test.so"   .venv/bin/python -m unittest test_wall_drive test_wall_drive_ros   test_ros_chassis test_ros_motor_telemetry test_weld_chassis -v
 ```
 
-Use a domain with no physical drivers for tests. `test_wall_drive_ros` explicitly substitutes the socket-free library even though it exercises the hardware-owner code path. Do not export that test library as `FORGE_MOTORS_LIBRARY` for a real run. The production library is `build/encos_driver/libencos_driver.so`; rebuild for the target host, not by copying a WSL binary. The wheel changes require no motor firmware flash.
+Use a domain with no physical drivers. The native tests use a socket-free fake bridge, even when exercising the hardware-owner code path. The production library is `build/encos_driver/libencos_driver.so`; rebuild it on the deployment host. Do not export the fake test library as `FORGE_MOTORS_LIBRARY` for a physical run.
 
-The previously prepared **arm** changes are separate: A1's extended trip needs the new MC02 capability `0x08000000`; the old recorded firmware lacks it. The prior welding package contains build `1629f1d3`. A chassis-only test does not require flashing it. See `docs/DAMIAO_TORQUE_LIMITS.md` before any later combined weld.
+The prior production C/SOEM build, native CTests and ROS package-wheel checks passed. Colcon is unavailable on the preparation host and its attempted installation timed out, so the target-host build remains required. Optional CAD launcher checks also encounter missing `dotenv` / `fast_simplification` dependencies locally; they are unrelated to wheel control. The latest Nm-focused results are recorded in `docs/measurements/wall-drive-nm-software-review-2026-12-23.json`.
 
-## Prepare one current/speed configuration
+The wheel change requires no motor firmware flash. The separate prior welding-arm change needs MC02 capability `0x08000000` for A1's extended torque trip; the prepared firmware build was `1629f1d3`. A chassis-only test does not require flashing the arm. See `docs/DAMIAO_TORQUE_LIMITS.md` before a later combined weld.
 
-The generator is offline and never enables hardware. Choose current from load sizing and the reviewed electrical/duty envelope; the example 7.8 A is not a guarantee that it supports the robot. Possible comparison levels are 6.0, 7.8, 8.5 and 10.7 A. Skip an inadequate lower level on the wall; use restraint and ground/contact qualification first. Preserve each run under a new filename.
+## Operator run sequence
+
+Record supply voltage/capacity, wiring ratings, regeneration absorption, loaded mass, arm pose, hose/cable drag, wall material and required speed/duration. The existing provisional targets are **12 mm/s welding** and **20 mm/s travel**. Confirm an independent rated catch/support, low-height test section, allowable rollback/travel and recovery procedure. An unknown supporting tether force invalidates the load measurement.
+
+Rehearse the selected profile in simulation first. Generate a separate filename for the physical trial because journals cannot be overwritten. Use one bridge owner and one command publisher. Do not run a weld owner beside the ROS driver. Preserve IDs 1/2 on CAN1, 3/4 on CAN2, slots 0/1/3/4 and forward signs +,+,-,-; no ID reassignment is needed.
+
+After operator authorization and support checks, terminal 1 from the repo root:
 
 ```bash
-.venv/bin/python scripts/prepare_wall_drive.py \
-  --current-a 7.8 --speed-mm-s 3 \
-  --output logs/wall-drive/up-003-078-run1.yaml
+sudo bash -c 'cd "$1" && source scripts/ros2_env.sh &&   unset FORGE_MOTORS_LIBRARY &&   ros2 launch bringup chassis.launch.py config:="$2"     simulate:=false execute:=true mapping_confirmed:=true'   _ "$PWD" "$PWD/logs/wall-drive/up-003-12nm-run1.yaml"
 ```
 
-This writes the run YAML, a `.review.json` with exact caps/trips, and a unique future JSONL path. For an unequal-cap comparison, use repeated ID overrides, for example `--current-a 10.7 --motor-current 2=7.8 --motor-current 4=8.5`. The resulting caps are 10.7/7.8/10.7/8.5 A; this is an example syntax, not a recommended force distribution. The generator rejects duplicate/unknown IDs, caps beyond the selected common ceiling, fractional deciamp settings, speeds above 20 mm/s and output overwrites. It preserves `simulate: true`, `execute: false`, `mapping_confirmed: false`.
-
-Do not silently add >10.7 A settings tomorrow. If this candidate still saturates with grip and stable supply, review its torque/current relationship and overload duty before preparing a higher envelope. If wheels spin or the supply sags, more current is not the next experiment.
-
-## Operator launch sequence
-
-1. Inspect the selected YAML/review JSON, mass and supply notes. Verify IDs 1/2 left front/rear, 3/4 right front/rear, slots 0/1/3/4 and current signs +,+,-,- against the mounted profile. Do not reassign IDs. The inventory's older fourth-motor positive-sign record is historical; use the commissioned Dec 18 profile.
-2. Rehearse the selected profile in simulation first. Use a separate generated run filename for the physical test because existing JSONL files cannot be overwritten.
-3. Support the robot before starting/stopping an owner. Use one owner and one command publisher. Run driver and keyboard under the same account, using the repository loopback DDS setup; do not mix a weld owner with the ROS driver.
-4. For an operator-authorized physical trial, from the repo root in terminal 1:
+Terminal 2 uses the same generated profile and the same account:
 
 ```bash
-sudo bash -c 'cd "$1" && source scripts/ros2_env.sh && \
-  unset FORGE_MOTORS_LIBRARY && \
-  ros2 launch bringup chassis.launch.py config:="$2" \
-    simulate:=false execute:=true mapping_confirmed:=true' \
-  _ "$PWD" "$PWD/logs/wall-drive/up-003-078-run1.yaml"
+sudo bash -c 'cd "$1" && source scripts/ros2_env.sh &&   ros2 run teleop keyboard_teleop --ros-args --params-file "$2"'   _ "$PWD" "$PWD/logs/wall-drive/up-003-12nm-run1.yaml"
 ```
 
-5. In terminal 2, using the **same generated profile**:
+For simulation, omit sudo, select `simulate:=true execute:=false mapping_confirmed:=false`, and run both processes under the same user. W/S commands forward/reverse, Space requests zero, X latches the existing software E-stop, and R is explicit recovery without resumed motion. Zero-speed/output shutdown is not a verified holding brake or torque-off. Keep independent restraint available.
 
-```bash
-sudo bash -c 'cd "$1" && source scripts/ros2_env.sh && \
-  ros2 run teleop keyboard_teleop --ros-args --params-file "$2"' \
-  _ "$PWD" "$PWD/logs/wall-drive/up-003-078-run1.yaml"
-```
-
-W/S are forward/reverse; Space requests zero; X latches the existing software E-stop; R is explicit recovery and does not resume motion. Release/deadman loss requests zero using the existing native stopping behavior. This is not a verified holding brake or torque-off. Keep independent restraint available. Turn commands are not part of the first straight wall trial.
-
-For simulation, run the same launch without sudo using `simulate:=true execute:=false mapping_confirmed:=false`, and run keyboard under that same user. Regenerate a different filename before the physical run. Do not execute a scripted open-loop motion sequence merely to test connectivity.
-
-## Physical sequence and decision rules
-
-| Stage | Test | Advance only when |
+| Stage | Trial | Advance condition |
 | --- | --- | --- |
-| Ground/contact | Actual load, fixed arm; forward/reverse at 3, 6, 12 mm/s | Directions, starts and controlled stops verified under contact |
-| Upward pilot | Restrained low-height 3 mm/s, current adequate for calculated load | No rollback/contact lift; actual chassis movement confirmed |
-| Upward sweep | Fix 6 mm/s while changing current; then 12 and 20 mm/s separately | Ground speed improves, current saturation decreases, grip/supply remain stable |
-| Downward | 3, 6, 12, then 20 mm/s | Controlled descent/stops and bus-voltage behavior verified; regenerated energy can be absorbed |
-| Sideways both ways | Reorient chassis for horizontal rolling; 3, 6, 12, 20 mm/s | No unacceptable downward lateral drift or yaw; this chassis cannot strafe |
-| Unequal loading | Repeat with representative arm pose/hose drag; compare equal caps then justified per-ID caps | More effort goes only to gripping, current-limited wheels; left/right forces remain balanced |
-| Repeat/duration | Three accepted runs per direction, then required duty | Temperature trend and actual overload envelope permit the duration |
+| Ground/contact | Loaded forward/reverse at 3, 6, then 12 mm/s; fixed arm | Correct signs, controllable starts/stops, no binding or supply limitation |
+| Upward pilot | Restrained, low height, 3 mm/s, normally 12 Nm selection | Actual travel, no rollback/contact lift, adequate force for the known mass |
+| Upward sweep | Fix 6 mm/s while selecting 12–20 Nm as needed; then try 12 and 20 mm/s separately | Speed improves as saturation is relieved; no slipping or supply sag |
+| Downward | 3, 6, 12, then 20 mm/s | Braking/stopping and regenerated bus energy are controlled |
+| Sideways both ways | Orient chassis for horizontal rolling; same speed stages | No unacceptable downward drift, yaw or lost contact |
+| Load distribution | Representative arm/hose state; equal budgets first, then justified per-ID budgets | Additional effort goes to gripping contacts without yaw imbalance |
+| Repeat/duration | Three accepted runs per direction; intended run length/duty | Temperature trend and applicable overload duration permit extension |
 
-At 40 mm radius, 3/6/12/20 mm/s are 0.716/1.432/2.865/4.775 output RPM. The 5 RPM cap clips any straight request above 20.94 mm/s. At constant upward speed, ideal gravity-only torque per driven wheel is `mass_kg*9.81*0.040/4`, before cable drag, losses and acceleration. Sideways gravity uses lateral friction; additional motor torque cannot repair inadequate lateral adhesion.
+Do not force an inadequate 12 Nm trial to support the robot unsupported: calculate required force first and use restraint. For upward steady travel, gravity-only equal-share torque is `mass_kg*9.81*0.040/4` per driven wheel, before drag/losses/acceleration. At 40 mm wheel radius, 3/6/12/20 mm/s require 0.716/1.432/2.865/4.775 output RPM. The unchanged 5 RPM cap limits straight travel to 20.94 mm/s. More torque cannot overcome that RPM cap.
 
-Measure independent wall displacement/time and yaw in addition to wheel encoders. Capture each wheel's current/RPM/temperature and field ages, commands, bus voltage/current, wall condition, mass, arm pose, cable state and support force. Encoder speed alone cannot distinguish wheel slip. Native feedback is cached bridge observation, not independently established CAN freshness. A 50 Hz log is a host sampling rate, not a claim of fresh 50 Hz measurements on every field.
+Measure independent displacement/time and yaw as well as wheel feedback. Encoder speed alone does not detect slip. For slow, gripping wheels at the budget, consider the next Nm selection; for spinning wheels, contact loss or supply sag, diagnose that constraint. Sideways gravity consumes lateral friction regardless of available motor torque.
 
-Provisional acceptance: steady segment-average speed within ±5%, three repeats, no persistent slip/rollback/contact loss, no fault or supply limiting, and stops within the predeclared clearance. Review >10% wheel/ground disagreement away from zero speed. Use 60 C or the applicable lower motor limit as an operational abort threshold; the native >70 C trip remains. Thermal telemetry may lag winding temperature. Stop increasing current if speed does not improve. Above-rated duration must be justified by the installed revision's duty data; a short pass does not prove continuous operation.
+Provisional acceptance: steady segment-average speed within ±5%, three repeats per direction, no persistent slip/rollback/contact loss, no fault/supply limiting and all stops inside the declared clearance. Review >10% wheel/ground disagreement away from zero speed. Use 60 C or the applicable lower motor limit as an operational abort threshold; telemetry can lag winding temperature. Stop increasing the budget if actual speed does not improve. A short pass does not establish continuous duty at 20 Nm.
 
-On a fault: secure the load, preserve JSONL/review/config and console output, inspect the cause, then perform explicit recovery if appropriate. Never automatically clear/retry. Loaded host/link-loss fault injection and skid turns are separate future tests.
+On a fault, secure the load, save the YAML/review/JSONL and console output, then diagnose before explicit recovery. Do not automatically clear/retry. Loaded link/host-loss injection and skid turns are separate future trials.
 
-## Files and next-agent responsibilities
+## Versions and quick rollback
 
-- `motors/current_limits.py`: shared ID-bound cap validation and reported native-trip formula.
-- `motor_control/motor_driver.py`: cap wiring, optional ramp, cached JSONL producer.
-- `motor_control/rpm_ramp.py`: bounded ramp; zero and recovery behavior.
-- `motors/journal.py`: existing bounded writer extracted for reuse; welding retains the import/API.
-- `motor_control/wall_profile.py`, `scripts/prepare_wall_drive.py`: offline dated profiles.
-- `controls/hardware/weld_ports.py`: matching per-ID caps and cached cap evidence.
-- `tests/test_wall_drive.py`, `test_wall_drive_ros.py`, extended owner/native tests: offline coverage.
-- `wall-drive-verification.json` in the delivery: exact test results, platform limitations and rollback result.
+- Original remote base: `74bb3b1e56b7529b296c714260ad6b4ebb605ad3`.
+- Saved pre-wheel-change version: `70baf4449d31ae03a8187d84e06acbd5772d0e46`, tag `wall-drive-before-20261223`. It includes the requested welding-arm 125% changes, including A1.
+- Earlier amp-based preparation: `d99e5d3d05cfc982b2c0450840c023e4bd20b0f1`, tag `wall-drive-candidate-20261223`. This is historical and superseded for new runs.
+- Nm selection release: tag `wall-drive-nm-20261223`, pushed with the completed changes to `nathan` after verification.
 
-The next agent should check the deployment host, finish the pending supply/load/duty inputs with the operator, run deployment-host preflight, generate a selected run profile, and assist the operator through the physical sequence. Record actual outcomes without upgrading offline tests into physical qualification. No automatic allocator, chassis torque calibration, >125%-nominal envelope, or verified loaded brake was completed here.
+For configuration rollback, support the robot, stop the owner using the controlled operator procedure, then restart with `chassis_four_motor_bench.yaml`. The former low bench budget may not support a robot on a wall. Current/torque budgets are fixed at owner startup.
+
+For complete source rollback while preserving the arm changes, save later work and evidence, support the robot and stop owners. From a clean checkout containing both wheel commits:
+
+```bash
+git revert --no-edit wall-drive-nm-20261223 wall-drive-candidate-20261223
+```
+
+Rebuild and choose the original profile. Alternatively, create a clean baseline branch with `git switch -c rollback/wall-drive-20261223 wall-drive-before-20261223`. Never hard-reset later work or flash/revert the arm just to undo wheel settings. A rollback worktree is used to verify that the resulting tracked source tree exactly matches the saved baseline.
+
+The next agent should read this handoff and the software-review JSON, verify the Jazzy deployment build/safety checks, complete the supply/load/duty inputs with the operator, generate the chosen **Nm** profile, and assist the operator through the supported trial sequence. Hardware readiness remains false until actual outcomes are recorded.

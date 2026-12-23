@@ -25,14 +25,15 @@ class WallRosTests(unittest.TestCase):
         fake = ctypes.CDLL(str(library))
         fake.fake_slot_current_word.argtypes = [ctypes.c_int]
         fake.fake_slot_frames.argtypes = [ctypes.c_int]
-        profile = Path(__file__).resolve().parents[1] / 'src/bringup/config/chassis_wall_test_125_candidate.yaml'
+        profile = Path(__file__).resolve().parents[1] / 'src/bringup/config/chassis_wall_test.yaml'
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, FORGE_MOTORS_LIBRARY=str(library)):
             journal = Path(directory) / 'drive.jsonl'
             rclpy.init(args=['--ros-args', '--params-file', str(profile),
                             '-p', 'simulate:=false', '-p', 'execute:=true',
                             '-p', 'mapping_confirmed:=true', '-p', 'interface:=forge-test-four',
-                            '-p', 'current_limit_motor_ids:=[4, 2, 1, 3]',
-                            '-p', 'current_limits_a:=[6.0, 7.8, 10.7, 8.5]',
+                            '-p', 'max_torque_nm:=20.0',
+                            '-p', 'torque_limit_motor_ids:=[4, 2, 1, 3]',
+                            '-p', 'torque_limits_nm:=[12.0, 14.0, 20.0, 16.0]',
                             '-p', f'telemetry_jsonl:={journal}'])
             executor = SingleThreadedExecutor()
             nodes = []
@@ -60,7 +61,7 @@ class WallRosTests(unittest.TestCase):
                 self.assertIsNone(driver._sent_targets)
                 spin(2.6, .012)
                 driver._bus.check()
-                for slot, word in [(0, 107), (1, 78), (3, 85), (4, 60)]:
+                for slot, word in [(0, 117), (1, 80), (3, 91), (4, 66)]:
                     self.assertEqual(fake.fake_slot_current_word(slot), word)
                 self.assertEqual(fake.fake_slot_frames(2), 0)
                 self.assertEqual(fake.fake_slot_frames(5), 0)
@@ -81,9 +82,11 @@ class WallRosTests(unittest.TestCase):
                 if rclpy.ok():
                     rclpy.shutdown()
             rows = [json.loads(line) for line in journal.read_text().splitlines()]
-            self.assertEqual(rows[0]['current_limits_a']['4'], 6.)
-            self.assertEqual(rows[0]['current_trips_a']['1'], 13.375)
+            self.assertEqual(rows[0]['torque_limits_nm']['4'], 12.)
+            self.assertEqual(rows[0]['torque_limits_nm']['1'], 20.)
+            self.assertLessEqual(rows[0]['effective_torque_limits_nm']['1'], 20.)
             moving = [r for r in rows if r.get('target_rpm') and r['target_rpm']['1'] > 0]
             self.assertGreater(len(moving), 80)
             self.assertIn('electrical_observed_s', moving[-1]['snapshot']['motors'][0])
+            self.assertEqual(set(moving[-1]['estimated_torque_nm']), {'1', '2', '3', '4'})
             self.assertEqual(rows[-1]['journal_dropped'], 0)

@@ -2,10 +2,11 @@
 
 ## Wall-drive preparation
 
-`test_wall_drive` checks ID-bound current budgets, invalid/rounded inputs,
+`test_wall_drive` checks the default 12 Nm and selectable 12-20 Nm budgets,
+measured-curve conversion, downward quantization, mixed-unit rejection, and
 bounded ramping/reversal, profile generation and evidence preservation.
 `test_unified_controls` and `test_weld_chassis` check both owners use the same
-ID mapping; ROS deadman/stop/reconnect bypass/reset the added ramp and cached
+Nm-to-current ID mapping; ROS deadman/stop/reconnect bypass/reset the added ramp and cached
 journaling does not create another owner. `test_native_driver` checks actual
 Mode 2 deciamp packets in physical slots 0/1/3/4 and each wheel's positive and
 negative current trip through the production C driver with fake CAN.

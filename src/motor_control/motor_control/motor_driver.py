@@ -13,7 +13,7 @@ from std_msgs.msg import Empty, Float64MultiArray
 from geometry_msgs.msg import TwistStamped
 
 from motors import MotorBus, MotorConfig, MotorError
-from motors.current_limits import current_trip_a, resolve_current_limits
+from motors.torque_limits import resolve_drive_limits
 from motors.journal import SessionJournal
 from motors.safety import ESTOP_TOPIC, RECONNECT_TOPIC, SafetyEventOrder
 from .differential import CommandLease, DifferentialDrive
@@ -34,7 +34,7 @@ class ForgeMotorDriver(Node):
         self.declare_parameter("bench_omit_motor_id", 0)
         self.declare_parameter("motor_ids", [1, 2, 3, 4])
         self.declare_parameter("max_velocity_rpm", 30.0)
-        self.declare_parameter("max_current_a", 2.0)
+        self.declare_parameter("limit_units", "current_a")
         self.declare_parameter("command_timeout_s", 0.20)
         self.declare_parameter("log_motor_targets", False)
         self._log_motor_targets = self.get_parameter("log_motor_targets").value
@@ -46,13 +46,31 @@ class ForgeMotorDriver(Node):
         self.declare_parameter("motor_slots", list(range(len(self._motor_ids))))
         motor_slots = tuple(self.get_parameter("motor_slots").value)
         self._max_velocity = float(self.get_parameter("max_velocity_rpm").value)
-        current = float(self.get_parameter("max_current_a").value)
-        self.declare_parameter("current_limit_motor_ids", list(self._motor_ids))
-        self.declare_parameter("current_limits_a", [current] * len(self._motor_ids))
-        self._current_limits = resolve_current_limits(
-            self._motor_ids, current,
-            self.get_parameter("current_limit_motor_ids").value,
-            self.get_parameter("current_limits_a").value)
+        units = self.get_parameter("limit_units").value
+        parameters = dict(limit_units=units, max_velocity_rpm=self._max_velocity)
+        if units == "torque_nm":
+            self.declare_parameter("motor_model", "")
+            self.declare_parameter("max_torque_nm", 12.0)
+            maximum = self.get_parameter("max_torque_nm").value
+            self.declare_parameter("torque_limit_motor_ids", list(self._motor_ids))
+            self.declare_parameter("torque_limits_nm", [maximum] * len(self._motor_ids))
+            for key in ("motor_model", "max_torque_nm", "torque_limit_motor_ids", "torque_limits_nm"):
+                parameters[key] = self.get_parameter(key).value
+            # Sentinel declarations reject a stale current profile merged with Nm overrides.
+            for key, empty in (("max_current_a", 0.0), ("current_limit_motor_ids", [0]),
+                               ("current_limits_a", [0.0])):
+                self.declare_parameter(key, empty)
+                if self.get_parameter(key).value != empty:
+                    raise ValueError("Do not mix Nm settings with legacy current settings")
+        else:
+            self.declare_parameter("max_current_a", 2.0)
+            current = self.get_parameter("max_current_a").value
+            self.declare_parameter("current_limit_motor_ids", list(self._motor_ids))
+            self.declare_parameter("current_limits_a", [current] * len(self._motor_ids))
+            for key in ("max_current_a", "current_limit_motor_ids", "current_limits_a"):
+                parameters[key] = self.get_parameter(key).value
+        self._drive_limits = resolve_drive_limits(self._motor_ids, parameters)
+        self._current_limits = self._drive_limits.current_a
         self.declare_parameter("target_slew_rpm_s", 0.0)
         self._ramp = RpmRamp(self.get_parameter("target_slew_rpm_s").value)
         self.declare_parameter("telemetry_jsonl", "")
@@ -90,6 +108,8 @@ class ForgeMotorDriver(Node):
         # bench motor from transport, readiness, commands and measured states.
         self._mix_motor_ids = self._motor_ids
         omitted = self.get_parameter("bench_omit_motor_id").value
+        if units == "torque_nm" and omitted:
+            raise ValueError("Nm wall trials require all four motors")
         if type(omitted) is not int or (omitted != 0 and (
                 self._lease is None or omitted not in self._motor_ids)):
             raise ValueError("bench_omit_motor_id must be 0 or a configured chassis motor ID")
@@ -132,8 +152,7 @@ class ForgeMotorDriver(Node):
             self._journal.record(dict(
                 kind="configuration", format_version=1, simulate=simulate,
                 interface=interface, motor_ids=self._motor_ids, motor_slots=motor_slots,
-                current_limits_a={i: self._current_limits[i] for i in self._motor_ids},
-                current_trips_a={i: current_trip_a(self._current_limits[i]) for i in self._motor_ids},
+                **self._drive_limits.metadata(),
                 max_velocity_rpm=self._max_velocity, target_slew_rpm_s=self._ramp.rate,
                 target_basis="host_request_before_native_slew",
                 command_timeout_s=self._command_timeout))
@@ -157,8 +176,10 @@ class ForgeMotorDriver(Node):
         self._reconnect_subscription = self.create_subscription(Empty, RECONNECT_TOPIC, lambda msg, info: self.reconnect(msg, info), 10)
         self._timer = self.create_timer(0.02, self._update)
         mode = "simulation" if simulate else f"hardware on {interface}"
+        budget = (f"; wheel torque limits (Nm)={self._drive_limits.torque_nm}"
+                  if self._drive_limits.torque_nm is not None else "")
         self.get_logger().info(
-            f"Ready in {mode}; motor IDs={self._motor_ids}; command topic={topic}"
+            f"Ready in {mode}; motor IDs={self._motor_ids}; command topic={topic}{budget}"
         )
 
     def _receive_chassis(self, message: TwistStamped) -> None:
@@ -250,6 +271,7 @@ class ForgeMotorDriver(Node):
             self._journal.record(dict(
                 kind="sample", monotonic_s=now, estopped=self._estopped,
                 requested_rpm=self._requested_targets, target_rpm=self._sent_targets,
+                estimated_torque_nm=self._drive_limits.estimated_feedback_nm(sample),
                 snapshot=sample, journal_dropped=self._journal.dropped))
             if ((self._journal.error or self._journal.dropped)
                     and now - self._last_journal_warning >= 5):

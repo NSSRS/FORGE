@@ -30,16 +30,20 @@ forward signs +,+,-,- for IDs 1-4 following the operator's direction correction,
 and unchanged 5 RPM / 2 A limits. See `docs/WELD_MOTION.md` and the dated
 `docs/measurements/assembled-weld-integration-2026-12-18.md` review.
 
-Wall-drive preparation (Dec 23): read `docs/WALL_DRIVE_HANDOFF.md` first for the
-Dec 24 operator wall trials, rollback, profile generation and deployment checks.
-The operator confirmed EC-A4310-P2-36 on all four wheels. The separate opt-in
-`chassis_wall_test_125_candidate.yaml` offers 10.7 A phase current per wheel
-(nominal ~15 Nm, not calibrated torque), 13.375 A native current trips,
-per-ID cap allocation, a ROS-only 1.5 RPM/s ramp and cached JSONL evidence.
-The commissioned default stays 2 A / 5 RPM. No wall hardware was operated;
-supply/regen capacity, loaded mass, overload duty and physical qualification
-remain pending. Do not treat the 36 Nm peak as a continuous rating.
-Rollback tag `wall-drive-before-20261223` preserves the welding-arm changes.
+Wall-drive preparation (Dec 23): read `docs/WALL_DRIVE_HANDOFF.md` first.
+The operator confirmed EC-A4310-P2-36 on all four wheels and now requires
+**Nm-based selection, default 12 Nm and selectable 12-20 Nm per wheel**.
+Use `chassis_wall_test.yaml` and `scripts/prepare_wall_drive.py --torque-nm`;
+the superseded amp-based candidate must not be used for new wall trials.
+`motors/torque_limits.py` converts through the measured V3.10 stall curve
+inside the owners; output torque remains estimated, not calibrated feedback.
+Keep the 5 RPM cap, ROS-only 1.5 RPM/s ramp, watchdogs and cached JSONL logging.
+The old commissioned profile remains available for rollback. No wall hardware
+was operated; supply/regen capacity, loaded mass and overload duty are pending.
+The local Humble safety-topic test fails identically on the old baseline;
+the complete Jazzy safety checks must pass on the deployment host before motion.
+Rollback tag `wall-drive-before-20261223` preserves the welding-arm changes;
+`wall-drive-candidate-20261223` preserves the earlier amp-based preparation.
 
 Welder communication is separate from arm motion. The read-only RTU/TCP
 probe and wiring choices are in `src/welding_machine/README.md`. Use the

@@ -56,6 +56,22 @@ class FakeNode:
 
 
 class UnifiedTests(unittest.TestCase):
+    def test_nm_limits_reach_native_configs_by_id_and_reject_mixed_units(self):
+        FakeNode.overrides = dict(limit_units='torque_nm', motor_model='EC-A4310-P2-36',
+                                  max_velocity_rpm=5., max_torque_nm=20.,
+                                  torque_limit_motor_ids=[4, 2, 1, 3],
+                                  torque_limits_nm=[12., 14., 20., 16.])
+        driver = self.load('motor_driver').ForgeMotorDriver()
+        self.addCleanup(driver.close)
+        self.assertEqual({c.motor_id: c.max_current_a for c in self.bus_class.call_args.args[0]},
+                         {1: 11.7, 2: 8., 3: 9.1, 4: 6.6})
+        self.assertEqual(driver._drive_limits.torque_nm, {1: 20., 2: 14., 3: 16., 4: 12.})
+        self.bus_class.reset_mock()
+        FakeNode.overrides['max_current_a'] = 10.7
+        with self.assertRaisesRegex(ValueError, 'mix Nm'):
+            self.load('motor_driver').ForgeMotorDriver()
+        self.bus_class.assert_not_called()
+
     def test_per_id_current_limits_reach_owner_and_bad_maps_never_open_it(self):
         FakeNode.overrides = dict(max_current_a=10.7, current_limit_motor_ids=[4, 2, 1, 3],
                                   current_limits_a=[6., 7.8, 10.7, 8.5])

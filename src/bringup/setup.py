@@ -12,7 +12,7 @@ setup(
             "config/chassis.yaml",
             "config/chassis_bench.yaml",
             "config/chassis_four_motor_bench.yaml",
-            "config/chassis_wall_test_125_candidate.yaml",
+            "config/chassis_wall_test.yaml",
             "config/radio_pocket.yaml",
             "config/pocket_controls.json",
             "config/pocket_controls_rig.json",

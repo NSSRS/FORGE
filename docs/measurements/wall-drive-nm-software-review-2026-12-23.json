@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "scope": "Nm wheel-limit selection; software-only preparation",
+  "release_ref": "wall-drive-nm-20261223",
+  "remote_target": "NSSRS/FORGE:nathan",
+  "previous_preparation_commit": "d99e5d3d05cfc982b2c0450840c023e4bd20b0f1",
+  "pre_wheel_baseline_commit": "70baf4449d31ae03a8187d84e06acbd5772d0e46",
+  "operator_confirmed_model": "EC-A4310-P2-36",
+  "settings": {
+    "units": "Nm",
+    "default_per_wheel": 12.0,
+    "selectable_range_per_wheel": [
+      12.0,
+      20.0
+    ],
+    "per_id_overrides": true,
+    "profile": "src/bringup/config/chassis_wall_test.yaml",
+    "selection_loaded_at_owner_startup": true
+  },
+  "conversion": {
+    "model": "encos_ec_a4310_p2_36_v3_10_24v_stall",
+    "source": "ENCOS V3.10, printed page 6, measured stall torque/phase-current table",
+    "method": "Piecewise-linear interpolation followed by downward native-packet quantization",
+    "maximum_output_rpm": 5.0,
+    "physical_torque_calibrated": false,
+    "raw_electrical_diagnostics_retained_in_journals": true
+  },
+  "checks": {
+    "core_control_and_native": {
+      "run": 75,
+      "passed": 75,
+      "skipped": 0
+    },
+    "shared_owner_and_arm_regressions": {
+      "run": 115,
+      "passed": 115,
+      "skipped": 0
+    },
+    "final_focused_after_reporting_and_routing_edits": {
+      "run": 40,
+      "passed": 40,
+      "skipped": 0,
+      "overlaps_prior_suites": true
+    },
+    "ros_integration": {
+      "run": 6,
+      "passed": 5,
+      "failed": 1,
+      "skipped": 0,
+      "new_nm_ros_to_native_path": "passed, including packet budgets, deadman, reconnect and estimated Nm journal fields",
+      "remaining_failure": "Installed ROS Humble lacks the existing MessageInfo callback behavior expected by the repository; reproduced on the saved baseline in the previous review"
+    },
+    "packages": {
+      "built_and_contents_verified": [
+        "motor_control",
+        "teleop",
+        "bringup"
+      ],
+      "removed_amp_candidate_absent_from_release_wheels": true
+    },
+    "prior_unchanged_native_checks": {
+      "encos_ctest_passed": 3,
+      "arm_ctest_passed": 4,
+      "production_soem_build": "passed"
+    },
+    "syntax_and_diff_checks": "passed"
+  },
+  "environment": {
+    "os": "WSL Ubuntu 22.04 on Windows",
+    "ros": "Humble",
+    "deployment_target": "native Ubuntu 24.04 / ROS Jazzy"
+  },
+  "hardware_operated": false,
+  "hardware_qualified": false,
+  "deployment_checks_required": [
+    "Target-host colcon build and full ROS Jazzy safety/topic checks",
+    "Supply, wiring and regenerative-energy handling",
+    "Loaded mass, required speed and duty",
+    "Motor revision torque/current and overload envelope verification",
+    "Operator-controlled supported ground/wall trials"
+  ],
+  "rollback": {
+    "baseline_ref": "wall-drive-before-20261223",
+    "source_command": "git revert --no-edit wall-drive-nm-20261223 wall-drive-candidate-20261223",
+    "preserves_prior_welding_125_percent_changes": true
+  }
+}

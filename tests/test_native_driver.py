@@ -14,9 +14,12 @@ class NativeTests(unittest.TestCase):
         self.bus.close()
         self.fake.fake_slot_current_word.argtypes = [ctypes.c_int]
         self.fake.fake_slot_current.argtypes = [ctypes.c_int, ctypes.c_float]
-        from motors.current_limits import resolve_current_limits, current_trip_a
+        from motors.current_limits import current_trip_a
+        from motors.torque_limits import resolve_drive_limits
         ids, slots = [4, 2, 1, 3], [4, 1, 0, 3]
-        caps = resolve_current_limits(ids, 10.7, [1, 2, 3, 4], [10.7, 7.8, 8.5, 6.])
+        caps = resolve_drive_limits(ids, dict(limit_units='torque_nm', motor_model='EC-A4310-P2-36',
+            max_torque_nm=20., torque_limit_motor_ids=[1, 2, 3, 4],
+            torque_limits_nm=[20., 14., 16., 12.])).current_a
         configs = [MotorConfig(i, -720, 720, 5, caps[i]) for i in ids]
         for motor_id, slot in zip(ids, slots):
             for sign in (1, -1):

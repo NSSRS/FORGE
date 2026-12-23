@@ -29,6 +29,19 @@ def profile():
 
 
 class ChassisTests(unittest.TestCase):
+    def test_nm_profile_reaches_weld_owner_without_amp_settings(self):
+        config = yaml.safe_load((ROOT/'src/bringup/config/chassis_wall_test.yaml').read_text())
+        config['motor_driver']['ros__parameters'].update(
+            max_torque_nm=20., torque_limit_motor_ids=[4, 2, 1, 3],
+            torque_limits_nm=[12., 14., 20., 16.])
+        with patch('motors.MotorBus') as factory:
+            factory.return_value.snapshot.return_value = {}
+            owner = ChassisOwner(config, simulate=False, execute=True, mapping_confirmed=True)
+            self.assertEqual({c.motor_id: c.max_current_a for c in factory.call_args.args[0]},
+                             {1: 11.7, 2: 8., 3: 9.1, 4: 6.6})
+            self.assertEqual(owner.cached_feedback()['torque_limits_nm'][4], 12.)
+            owner.close()
+
     def test_per_id_current_limits_reach_weld_owner_and_cached_evidence(self):
         config = profile()
         config['motor_driver']['ros__parameters'].update(
