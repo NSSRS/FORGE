@@ -15,7 +15,7 @@ import time
 from motors.arm_calibration import CalibrationMap, digest
 from motors.safety import SafetyLink
 from controls.controller.calibration import select_a1_encoder_branch, nearest_a1_recovery_branch
-from controls.controller.limits import MAX_PREPARATION_SPEED_DEG_S, GUN_LOAD_RIG, arm_torque_trips
+from controls.controller.limits import MAX_PREPARATION_SPEED_DEG_S, WELD_RIG, arm_torque_trips
 from controls.tools.tracking import tracking_settings as selected_tracking_settings
 from controls.controller.weld_plan import (
     Settings,
@@ -1415,7 +1415,7 @@ def main(argv=None):
     parser.add_argument(
         "--arm-profile",
         type=Path,
-        help="arm rig file (offline planning assumes gun load; hardware still defaults to the standard rig)",
+        help="arm rig file (default: 125%% rated-torque welding profile for planning and hardware)",
     )
     parser.add_argument(
         "--chassis-profile", type=Path,
@@ -1565,7 +1565,7 @@ def main(argv=None):
         from motors.arm_calibration import CHASSIS_MAPPING, CHASSIS_STANDBY
         config = root / "src/robot_description/config"
         if args.arm_profile is None:
-            args.arm_profile = config / ("arm_rig_a1_a6.json" if args.execute else GUN_LOAD_RIG)
+            args.arm_profile = config / WELD_RIG
         if args.mapping is None:
             args.mapping = config / (CHASSIS_MAPPING if args.execute and args.arm else "arm_calibration_measured.json")
         if args.initial_pose is None:

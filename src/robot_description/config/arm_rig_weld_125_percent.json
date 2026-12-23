@@ -1,0 +1,188 @@
+{
+  "fixture_confirmed": false,
+  "sequence": "Supported welding with 125% of rated output torque available on all six axes, including A1.",
+  "current_protection_verified": false,
+  "timing_note": "Supported jogging defaults to 5 deg/s. The keyboard --speed-trial option permits staged manual trials up to 10 deg/s. Hardware qualification pending.",
+  "limits_basis": "Protocol bounds for disabled probing. Manual session windows are not calibrated mechanical limits.",
+  "motors": [
+    {
+      "unit": "A1",
+      "model": "8009P",
+      "bus": 1,
+      "can_id": 1,
+      "feedback_id": 17,
+      "identity_confirmed": true,
+      "individual_test_passed": true,
+      "ranges": {
+        "pmax": 12.5,
+        "vmax": 45,
+        "tmax": 54
+      },
+      "lower_rad": -12.5,
+      "upper_rad": 12.5,
+      "speed_rad_s": 0.08726646259971647,
+      "speed_trip_rad_s": 1.5,
+      "torque_trip_nm": 31.25,
+      "delta_degrees": 2
+    },
+    {
+      "unit": "A2",
+      "model": "4340P",
+      "bus": 2,
+      "can_id": 2,
+      "feedback_id": 18,
+      "identity_confirmed": true,
+      "individual_test_passed": true,
+      "ranges": {
+        "pmax": 12.5,
+        "vmax": 10,
+        "tmax": 40
+      },
+      "lower_rad": -12.5,
+      "upper_rad": 12.5,
+      "speed_rad_s": 0.08726646259971647,
+      "speed_trip_rad_s": 1.5,
+      "torque_trip_nm": 18.75,
+      "delta_degrees": 2
+    },
+    {
+      "unit": "A3",
+      "model": "4340P",
+      "bus": 2,
+      "can_id": 3,
+      "feedback_id": 19,
+      "identity_confirmed": true,
+      "individual_test_passed": false,
+      "ranges": {
+        "pmax": 12.5,
+        "vmax": 10,
+        "tmax": 40
+      },
+      "lower_rad": -12.5,
+      "upper_rad": 12.5,
+      "speed_rad_s": 0.08726646259971647,
+      "speed_trip_rad_s": 1.5,
+      "torque_trip_nm": 18.75,
+      "delta_degrees": 2
+    },
+    {
+      "unit": "A4",
+      "model": "4310P",
+      "bus": 2,
+      "can_id": 4,
+      "feedback_id": 20,
+      "identity_confirmed": true,
+      "individual_test_passed": true,
+      "ranges": {
+        "pmax": 12.5,
+        "vmax": 30,
+        "tmax": 12.5
+      },
+      "lower_rad": -12.5,
+      "upper_rad": 12.5,
+      "speed_rad_s": 0.08726646259971647,
+      "speed_trip_rad_s": 1.5,
+      "torque_trip_nm": 5.46875,
+      "delta_degrees": 2
+    },
+    {
+      "unit": "A5",
+      "model": "4310P",
+      "bus": 2,
+      "can_id": 5,
+      "feedback_id": 21,
+      "identity_confirmed": true,
+      "individual_test_passed": false,
+      "ranges": {
+        "pmax": 12.5,
+        "vmax": 30,
+        "tmax": 12.5
+      },
+      "lower_rad": -12.5,
+      "upper_rad": 12.5,
+      "speed_rad_s": 0.08726646259971647,
+      "speed_trip_rad_s": 1.5,
+      "torque_trip_nm": 5.46875,
+      "delta_degrees": 2
+    },
+    {
+      "unit": "A6",
+      "model": "4310P",
+      "bus": 2,
+      "can_id": 6,
+      "feedback_id": 22,
+      "identity_confirmed": true,
+      "individual_test_passed": false,
+      "ranges": {
+        "pmax": 12.5,
+        "vmax": 30,
+        "tmax": 12.5
+      },
+      "lower_rad": -12.5,
+      "upper_rad": 12.5,
+      "speed_rad_s": 0.08726646259971647,
+      "speed_trip_rad_s": 1.5,
+      "torque_trip_nm": 5.46875,
+      "delta_degrees": 2
+    }
+  ],
+  "4340p_guard_basis": "Route-specific welding trips retain 20% planning headroom. A1 requires MC02 capability 0x08000000; A2-A6 retain their existing gun-load capabilities and verified feedback ranges.",
+  "test_scope": "Operator-requested 125% rated-torque welding budget. Existing temperature, speed, tracking, freshness and communication stops remain.",
+  "active_joints": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "fixture_mode": "supported",
+  "supported_confirmed": false,
+  "speed_guard_basis": "A1-A6 measured-speed trips are 1.5 rad/s. A1 matches the existing A2-A6 setting at the operator's request. Supported jog commands remain 5 deg/s; trial command speeds are independent of these reactive guards.",
+  "load_context": {
+    "welding_gun_attached": true,
+    "end_effector_mass_kg_approximate": null,
+    "mass_basis": "Use the selected welding-tool profile for tool mass.",
+    "continuous_load_qualified": false
+  },
+  "torque_policy": {
+    "rated_reference_nm": {
+      "A1": 20,
+      "A2": 12,
+      "A3": 12,
+      "A4": 3.5,
+      "A5": 3.5,
+      "A6": 3.5
+    },
+    "planning_fraction_of_rated": 1.25,
+    "planning_fraction_of_trip": 0.8,
+    "planning_budget_nm": {
+      "A1": 25.0,
+      "A2": 15.0,
+      "A3": 15.0,
+      "A4": 4.375,
+      "A5": 4.375,
+      "A6": 4.375
+    },
+    "trip_nm": {
+      "A1": 31.25,
+      "A2": 18.75,
+      "A3": 18.75,
+      "A4": 5.46875,
+      "A5": 5.46875,
+      "A6": 5.46875
+    },
+    "feedback_tmax_required_nm": {
+      "A1": 54,
+      "A2": 40,
+      "A3": 40,
+      "A4": 12.5,
+      "A5": 12.5,
+      "A6": 12.5
+    },
+    "overload_duration_cutoff_s": null,
+    "temperature_trip_c": 80,
+    "basis": "Operator reported 125% rated torque sustainable in their tests and requested it for every welding axis. Trips equal the planning budget divided by 0.8. A1 requires updated MC02 firmware. TMAX, drive current, gains and thermal settings are unchanged.",
+    "drive_range_change_verified": false
+  }
+}

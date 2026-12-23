@@ -4,7 +4,12 @@ Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 
-## Current status — December 18
+## Current status — December 23
+
+- **December 23 welding torque update:** both planning and hardware default to
+  `arm_rig_weld_125_percent.json`, allowing 125% rated torque on A1–A6.
+  A1 requires updated MC02 firmware capability `0x08000000`; see
+  [the effective limits and compatibility](docs/DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 
 - **Mounted arm and chassis welding:** use the [combined launch and sequence](docs/WELD_MOTION.md#driving-the-installed-chassis-during-welding).
   `scripts/control_weld.sh` loads ROS after sudo and uses the workspace Python.

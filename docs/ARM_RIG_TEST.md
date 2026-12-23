@@ -7,6 +7,8 @@ For the assembled robot with chassis travel during welding, use the
 It sources ROS after sudo and selects the corrected four-motor profile.
 The command below is arm-only; historical v7 commands later in this document
 retain their original mounting and response-profile scope.
+Current welding uses the 125%-rated profile and requires updated MC02 A1
+capability `0x08000000`; see [limits and firmware compatibility](DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 
 ### Supported A2 resting-stop recovery
 
@@ -23,7 +25,7 @@ hardware weld-panel command:
 cd /home/forge2/forge2_ws
 bash scripts/control_weld.sh \
   --gun apw503_water --execute --supported --arm --profile weld --a2-rest-recovery \
-  --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
+  --arm-profile src/robot_description/config/arm_rig_weld_125_percent.json \
   --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
   --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json
 ```
@@ -65,7 +67,7 @@ The manual controller loads `arm_cable_limits.json`. The mounted arm uses
 `arm_calibration_chassis_20261218.json` and the APW503 uses its matching
 `arm_standby_chassis_20261218.json` under `src/robot_description/config/`.
 Hardware welding and model calibration use the mounted mapping by default.
-The explicit gun-load motor profile below remains required. Reopen old panels
+The welding profile below supplies the all-axis 125% torque budget. Reopen old panels
 after any calibration change. Recalculate from fresh feedback before motion.
 Never mix a previous map, plan or response profile with this mounting.
 
@@ -75,7 +77,7 @@ To check the mounted APW503 standby and weld path offline, run
 .venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --arm --profile weld \
   --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
   --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json \
-  --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
+  --arm-profile src/robot_description/config/arm_rig_weld_125_percent.json \
   --hz 2 --amplitude-mm 10 --feed-mm-s 12 --cycles 1 --max-speed-deg-s 30 \
   --prep-seconds 10 --optimize-preparation --approach-lift-mm 30 --lowering-seconds 2.3
 ```

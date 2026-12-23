@@ -124,14 +124,17 @@ Both plans pass the static checks. Acceleration limits reduce the requested
 2 Hz rate. With the standard rig selected explicitly, the same six-cycle
 simulation reaches 0.509 Hz for air and 0.396 Hz for water.
 
-Each joint gets the lower of 125% of rated torque and 80% of its reactive
-trip, capped by the gun-load profile. The resulting A1–A6 budgets are
-16, 15, 15, 4.375, 4.375 and 4.375 N·m. Offline planning assumes the gun-load
-rig. Hardware still defaults to the standard rig. Pass the intended
-`--arm-profile` to match them. The standard rig gives 16, 9.6, 9.6, 2.8, 2.8
-and 2.8 N·m. Speed limits, reactive trips and the half-reserve acceleration
-rule are unchanged. The planner permits above-rated loads without evaluating
-their duration or thermal duty. Neither plan qualifies the hardware.
+The results above used the historical gun-load profile, with A1–A6 budgets
+16, 15, 15, 4.375, 4.375 and 4.375 N·m. On Dec 23 the operator requested the
+full 125% of rated torque for every welding motor. Both offline and hardware
+now default to `arm_rig_weld_125_percent.json`: 25, 15, 15, 4.375, 4.375 and
+4.375 N·m. Its reactive trips are each budget divided by 0.8, preserving the
+20% headroom without clipping A1. The A1 extension requires updated MC02
+firmware; see [limits and compatibility](DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
+Explicit older profiles retain their lower trips: the standard rig still gives
+16, 9.6, 9.6, 2.8, 2.8 and 2.8 N·m. Speed limits and the half-reserve
+acceleration rule are unchanged. The planner does not evaluate above-rated
+duration or thermal duty. The earlier plan results keep their original scope.
 
 The previous 1.694460 Hz result and fake-shaft replay below belong to the
 superseded 0.571891 kg model. They do not validate the measured-mass model.

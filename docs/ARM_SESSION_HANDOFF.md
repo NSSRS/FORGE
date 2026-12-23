@@ -1,11 +1,22 @@
 # Arm and chassis session handoff
 
-Updated 2026-12-18 on `nathan`. This file describes the current baseline;
+Updated 2026-12-23 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Current status and next session
+
+**Dec 23 welding torque.** The operator reported maintaining 125% of rated
+torque in their tests and requested it as the actual planning limit for every
+welding axis, including A1. The new default `arm_rig_weld_125_percent.json`
+provides 25/15/15/4.375/4.375/4.375 Nm, with corresponding trips
+31.25/18.75/18.75/5.46875/5.46875/5.46875 Nm. Offline and hardware defaults now
+match. A1 needs the new MC02 capability 0x08000000; the previously deployed
+cd93f9b3 build is rejected before motor requests. Firmware deployment is still
+operator work. Existing TMAX values and other guards are retained; historical
+profiles and the Dec 7 results below keep their original settings. See
+[limits and compatibility](DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 
 **Dec 18 assembled arm.** The operator selected the new A4 initial capture
 at −184.262166° raw and retained ±270° of travel. Use the [mounted mapping

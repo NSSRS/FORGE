@@ -107,10 +107,13 @@ sudo --preserve-env=DISPLAY,XAUTHORITY,ROS_DOMAIN_ID bash scripts/control_weld.s
   --gun apw503_water --execute --supported --arm --chassis --profile weld \
   --mapping-confirmed --a2-rest-recovery \
   --chassis-profile src/bringup/config/chassis_four_motor_bench.yaml \
-  --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
+  --arm-profile src/robot_description/config/arm_rig_weld_125_percent.json \
   --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
   --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json
 ```
+
+The welding profile requires the updated MC02 A1 torque capability
+`0x08000000`; see [limits and firmware compatibility](DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 
 `sudo` supplies the EtherCAT raw-socket permission for this run. The shell
 wrapper sources ROS **after elevation**, using the workspace virtualenv;
@@ -630,11 +633,11 @@ readbacks and their limits are described in [DAMIAO_TORQUE_LIMITS.md](DAMIAO_TOR
 - Preparation/debug additionally use the selected <=100 deg/s request ceiling.
   The operator raised this request range on Nov 17; it does not raise the
   68.7549 deg/s motor command guard or 1.5 rad/s measured-speed trip.
-- The default torque budget is the lesser of 125% of rated output torque
-  and 80% of the selected trip, bounded by the gun-load rig. Offline plans
-  default to the gun-load rig and hardware still defaults to the standard rig.
-  Use the same `--arm-profile` for matching plans. See the
-  [effective joint budgets](WELDING_GUN_SELECTION.md#preview-floor-and-measured-mass-verification).
+- The default welding profile provides 125% of rated output torque on every
+  axis: 25, 15, 15, 4.375, 4.375 and 4.375 Nm. Its trips are each budget divided
+  by 0.8, retaining 20% trip headroom. Offline and hardware defaults match.
+  Explicit older `--arm-profile` overrides still respect their lower trips.
+  See [joint budgets and required firmware](DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 - Coupled acceleration uses half the reserve after D3-reduced gravity and bias.
   Preparation is also capped at 30 deg/s². The planner does not assess
   above-rated duration, continuous holding or thermal duty.

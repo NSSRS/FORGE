@@ -9,7 +9,7 @@ import numpy as np
 MAX_PREPARATION_SPEED_DEG_S = 100.0
 MAX_PLANNING_TORQUE_FRACTION = 1.25
 TRIP_MARGIN_FRACTION = 0.8
-GUN_LOAD_RIG = "arm_rig_gun_a2_a6_load.json"
+WELD_RIG = "arm_rig_weld_125_percent.json"
 
 
 def joint_speed_policy(root=None):
@@ -63,7 +63,7 @@ def motor_constraints(
     root = Path(root)
     policy = joint_speed_policy(root)
     specs = json.loads((root / "src/controls/config/damiao_physics.json").read_text())
-    rig = json.loads((root / "src/robot_description/config" / GUN_LOAD_RIG).read_text())
+    rig = json.loads((root / "src/robot_description/config" / WELD_RIG).read_text())
     trips = arm_torque_trips(rig)
     if torque_trips_nm is not None:
         trips = tuple(map(min, trips, _validated_trips(torque_trips_nm)))

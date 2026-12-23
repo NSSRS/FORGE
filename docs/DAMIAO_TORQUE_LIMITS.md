@@ -3,6 +3,39 @@
 Manufacturer/incident review: 2026-11-10; expanded gun-load profile added 2026-11-19. This separates manufacturer ratings, FORGE configuration
 ceilings, per-test trip thresholds and motor-side current protection.
 
+## Welding at 125% of rated torque (2026-12-23)
+
+The operator reported that 125% of rated torque was sustainable in their tests
+and requested that effective planning limit on all six welding motors. Both
+offline planning and the hardware weld panel now default to
+`arm_rig_weld_125_percent.json`. The trip thresholds are the requested budgets
+divided by 0.8, so the existing 20% planning headroom no longer reduces any
+axis below 125% of rated torque:
+
+| Joints | Rated torque | Welding budget | Reactive trip | Feedback TMAX |
+| --- | ---: | ---: | ---: | ---: |
+| A1 | 20 Nm | 25 Nm | 31.25 Nm | 54 Nm |
+| A2/A3 | 12 Nm | 15 Nm | 18.75 Nm | 40 Nm |
+| A4/A5/A6 | 3.5 Nm | 4.375 Nm | 5.46875 Nm | 12.5 Nm |
+
+The A1 extension is restricted to slot 0, CAN1, command ID 1 and feedback ID 17
+in both the host and MC02. It requires new firmware capability **0x08000000**
+(full capability mask **0x0FFFFF8F**). The previously deployed `cd93f9b3`
+firmware cannot accept A1 trips above 20 Nm; host preflight rejects it before
+motor requests. Build and deploy the updated MC02 firmware before using this
+profile on hardware. No firmware was flashed for this source change.
+
+The existing loaded-rig TMAX values already exceed the new trips; no range
+setup, current/gain writes or change to temperature, speed, tracking, freshness
+or lease guards is required. Old standard and gun-load profiles remain available
+as explicit overrides with their original trips and correspondingly lower
+planning budgets. Recalculate plans after selecting the new profile.
+
+This is a planning torque envelope plus measured-torque fault thresholds.
+Mode 2 still commands position and speed, not a torque/current clamp. The
+operator's reported test result is distinct from the offline fake-motor checks;
+broader hardware qualification flags retain their recorded scope.
+
 ## Manufacturer manuals
 
 The cached manufacturer PDFs were re-read, and each specification table on

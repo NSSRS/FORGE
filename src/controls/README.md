@@ -28,6 +28,10 @@ continuous weld -> Pause / Hold. The checked `--cycles` block repeats; add
 `--single-pass` only for an explicitly requested finite run and endpoint hold.
 Preparation defaults to 5 deg/s; optimized staging requires explicit
 `--optimize-preparation` on hardware.
+Offline and hardware welding default to `arm_rig_weld_125_percent.json`, with
+125% of rated torque available on every axis and 20% planning headroom to its
+trip. A1 requires updated MC02 capability `0x08000000`; see
+[the limits and firmware requirement](../../docs/DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 The default host PID tracker slows the preparation clock as shaft error grows,
 with bounded velocity lead and acceleration-bounded braking inside each finite
 leg and the existing correction envelope. Welding retains nominal timing and the tiny

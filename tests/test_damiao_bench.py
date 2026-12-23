@@ -1261,7 +1261,9 @@ class RoutedRoundTrip(unittest.TestCase):
                     m.update(delta_degrees=45, speed_rad_s=math.radians(45)/3,
                              speed_trip_rad_s=rated_speed, torque_trip_nm=torque)
                     bench.validate_plan(dict(fixture_confirmed=True, motors=[m]), execute=True)
-                    for key, value in (('speed_trip_rad_s', rated_speed+.1), ('torque_trip_nm', torque+.1)):
+                    # A1's exact rig route additionally supports the explicit welding profile.
+                    ceiling = 31.25 if index == 0 else torque
+                    for key, value in (('speed_trip_rad_s', rated_speed+.1), ('torque_trip_nm', ceiling+.1)):
                         bad=dict(m); bad[key]=value
                         with self.assertRaises(ValueError):
                             bench.validate_plan(dict(fixture_confirmed=True, motors=[bad]), execute=True)

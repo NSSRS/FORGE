@@ -98,7 +98,8 @@ arm_request_result arm_prepare_routed_result(arm_controller *a, unsigned i, cons
        The explicit configured trip remains instantaneous; no overload timer. */
     const bool load_trial=i>=1 && i<ARM_COUNT && model==(i<3?2:3) &&
         c->bus==2 && c->id==i+1 && c->feedback_id==i+17;
-    const float max_torque=model==1?20.0f:model==3?(load_trial?10.0f:3.5f):(load_trial?30.0f:12.0f);
+    const bool a1_weld=i==0 && model==1 && c->bus==1 && c->id==1 && c->feedback_id==17;
+    const float max_torque=model==1?(a1_weld?31.25f:20.0f):model==3?(load_trial?10.0f:3.5f):(load_trial?30.0f:12.0f);
     if (i >= ARM_COUNT) return ARM_REJECT_INVALID_ARGUMENT;
     if (a->id_commissioning || a->range_commissioning) return ARM_REJECT_INVALID_STATE;
     if (a->fault) return ARM_REJECT_FAULT_LATCHED;
@@ -673,7 +674,8 @@ void arm_receive(arm_controller *a,uint8_t bus,uint16_t id,const uint8_t *d,uint
             case 23:
                 /* Extended trips must remain observable at feedback saturation. */
                 if(positive(f) && f<=10000 && j->cfg.torque<=f &&
-                   !(((j->model==2 && j->cfg.torque>12.0f) ||
+                   !(((j->model==1 && j->cfg.torque>20.0f) ||
+                      (j->model==2 && j->cfg.torque>12.0f) ||
                       (j->model==3 && j->cfg.torque>3.5f)) && j->cfg.torque>=f)) {
                     j->range.t=f; j->registers|=4;
                 }

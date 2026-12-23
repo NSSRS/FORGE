@@ -15,8 +15,13 @@ Operator procedures belong in `docs/ARM_RIG_TEST.md`; architecture and ownership
 are in `docs/ARM_BASE_LAYER.md` and `docs/SOURCE_LAYOUT.md`.
 
 Current mounted rig (Dec 18): use `arm_calibration_chassis_20261218.json` and
-its matching `arm_standby_chassis_20261218.json`, plus the explicit gun-load
-profile. A4's fixed center is now -184.26216599444936 degrees; historical maps
+its matching `arm_standby_chassis_20261218.json`. Welding now defaults to
+`arm_rig_weld_125_percent.json` (Dec 23 operator request), with 125% rated torque
+available on all six axes and trips 31.25/18.75/18.75/5.46875/5.46875/5.46875 Nm.
+A1 requires new MC02 capability 0x08000000; the recorded deployed cd93f9b3 build
+does not support it. Do not flash or operate hardware automatically.
+Historical standard/gun-load profiles keep their original trips. See
+`docs/DAMIAO_TORQUE_LIMITS.md`. A4's fixed center is now -184.26216599444936 degrees; historical maps
 remain offline data. Supported A2 resting-stop recovery requires the explicit
 `--a2-rest-recovery` flag and its independent bounded inward-only guard.
 Use `scripts/control_weld.sh` inside sudo for combined chassis hardware so ROS
@@ -97,7 +102,10 @@ The previous 0.571891 kg air model reached 1.694460 Hz at 20 mm stroke and 6 mm
 feed per cycle by allocating the existing torque reserve to path acceleration.
 The six-cycle offline gun-load plans now reach 1.372 Hz for 1.75 kg air and
 0.942 Hz for 1.96 kg water. The preview floor is advisory for the arm.
-Planning uses 125% of rated torque capped at 80% of the applicable trip.
+Planning uses 125% of rated torque capped at 80% of the applicable trip;
+the Dec 23 welding profile raises A1's trip and aligns all six trips so this
+cap permits the full 125% on every axis. Explicit older profiles remain bounded
+by their selected trips.
 Above-rated duty remains unqualified. Preserve the half-reserve margin,
 speed/current trips and preparation limits. See `docs/WELDING_GUN_SELECTION.md`.
 Reuse the existing planner/controller/optimizer.

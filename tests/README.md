@@ -1,5 +1,25 @@
 # Controls, sensors, and robot-model tests
 
+## All-axis 125% welding torque
+
+`test_weld_constraints.MotorConstraintTests` checks the effective budget on
+each axis and matching offline/hardware defaults, including explicit legacy
+profile overrides. `test_arm_weld_torque` uses the real native MC02 code with
+fake CAN motors: signed 125% holding, each signed trip, whole-arm fault disable,
+old-firmware rejection before motor requests, exact A1 routing and observable
+feedback range. Run from the repository root:
+
+```bash
+PYTHONPATH=tests:src python3 -m unittest test_weld_constraints.MotorConstraintTests \
+  test_arm_weld_torque test_arm_gun_load test_arm_load_range_setup \
+  test_damiao_arm test_damiao_bench test_air_dynamics -v
+cmake -S src/damiao_firmware -B build/damiao_native
+cmake --build build/damiao_native
+ctest --test-dir build/damiao_native --output-on-failure
+```
+
+The native suites require a C compiler. These tests never open physical motors.
+
 ## Welding-gun selection (2026-12-07)
 
 Run the profile, corrected-geometry, session-routing and fake-owner dropdown checks:

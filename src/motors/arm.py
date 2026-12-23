@@ -30,6 +30,7 @@ CAP_GUN_LOAD = 1 << 23
 CAP_LOAD_RANGE_SETUP = 1 << 24
 CAP_ARM_CONFIG_DIAGNOSTICS = 1 << 25
 CAP_ATOMIC_TARGETS = 1 << 26
+CAP_A1_WELD_TORQUE = 1 << 27
 # P-series manual register maps. These are reads only; write whitelist stays
 # TIMEOUT/CTRL_MODE. Imax/VBus are documented for 4340P/4310P, not 8009P V1.1.
 CONTROL_REGISTERS = {
@@ -66,6 +67,9 @@ BENCH_MODEL_LIMITS = {
 
 def routed_torque_ceiling(slot, motor):
     """Known rig commissioning allowances; manufacturer/default ratings stay unchanged."""
+    if (slot == 0 and motor['model'] == '8009P' and motor['bus'] == 1
+            and motor['can_id'] == 1 and motor['feedback_id'] == 17):
+        return 31.25  # 25 Nm welding budget with the planner's 20% trip headroom.
     if (1 <= slot <= 5 and motor['model'] == ('4340P' if slot < 3 else '4310P')
             and motor['bus'] == 2 and motor['can_id'] == slot + 1
             and motor['feedback_id'] == slot + 17):
@@ -74,6 +78,10 @@ def routed_torque_ceiling(slot, motor):
 
 
 def require_torque_capability(motor, capabilities):
+    if (motor['model'] == '8009P' and motor['torque_trip_nm'] > 20
+            and not capabilities & CAP_A1_WELD_TORQUE):
+        raise RuntimeError('A1 torque trips above 20 Nm require MC02 capability 0x08000000; '
+                           'deploy the A1 welding-torque firmware before using this profile')
     if ((motor['model'] == '4340P' and motor['can_id'] == 3 and motor['torque_trip_nm'] > 12)
             or (motor['model'] == '4310P' and motor['torque_trip_nm'] > 3.5)):
         if not capabilities & CAP_GUN_LOAD:

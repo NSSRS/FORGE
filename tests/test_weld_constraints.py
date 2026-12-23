@@ -6,10 +6,11 @@ import math
 from pathlib import Path
 import unittest
 import tempfile
+from unittest.mock import patch
 import numpy as np
 
 from controls.controller.calibration import fit_alignment, derive_measured_configuration
-from controls.controller.limits import arm_torque_trips, motor_constraints, trajectory_feasibility, joint_speed_policy
+from controls.controller.limits import WELD_RIG, arm_torque_trips, motor_constraints, trajectory_feasibility, joint_speed_policy
 from controls.controller.weld_plan import JointPath, retime, smooth_level, initial_from_model
 from motors.arm_calibration import CalibrationMap
 
@@ -71,8 +72,37 @@ class MotorConstraintTests(unittest.TestCase):
         self.assertEqual([j["requested_torque_budget_nm"] for j in limits["joints"]],
                          [25, 15, 15, 4.375, 4.375, 4.375])
         self.assertEqual([j["torque_budget_nm"] for j in limits["joints"]],
-                         [16, 15, 15, 4.375, 4.375, 4.375])
+                         [25, 15, 15, 4.375, 4.375, 4.375])
         self.assertFalse(limits["dynamics_qualified"])
+
+    def test_default_welding_profile_delivers_125_percent_on_every_axis(self):
+        rig = json.loads((ROOT / "src/robot_description/config" / WELD_RIG).read_text())
+        for profile in ("debug", "weld"):
+            limits = motor_constraints(ROOT, profile=profile, torque_trips_nm=arm_torque_trips(rig))
+            for motor, row in zip(rig["motors"], limits["joints"]):
+                with self.subTest(profile=profile, joint=row["joint"]):
+                    self.assertEqual(row["torque_budget_nm"], 1.25 * row["rated_output_torque_nm"])
+                    self.assertEqual(row["torque_budget_nm"], .8 * motor["torque_trip_nm"])
+                    self.assertLess(motor["torque_trip_nm"], motor["ranges"]["tmax"])
+
+    def test_weld_application_uses_same_default_trips_offline_and_on_hardware(self):
+        from controls.hardware import weld_app
+
+        class BeforeOwners(BaseException):
+            pass
+
+        for mode in ("--simulate", "--execute", "--audit", "--plan-only"):
+            for profile, expected in ((None, (31.25, 18.75, 18.75, 5.46875, 5.46875, 5.46875)),
+                                      ("arm_rig_a1_a6.json", (20, 12, 12, 3.5, 3.5, 3.5))):
+                argv = [mode, "--arm", "--supported", "--profile", "weld"]
+                if profile:
+                    argv += ["--arm-profile", str(ROOT / "src/robot_description/config" / profile)]
+                with self.subTest(mode=mode, profile=profile), \
+                        patch.object(weld_app, "selected_tool_identity", return_value=None), \
+                        patch.object(weld_app, "Settings", side_effect=BeforeOwners) as settings:
+                    with self.assertRaises(BeforeOwners):
+                        weld_app.main(argv)
+                    self.assertEqual(settings.call_args.kwargs["torque_trips_nm"], expected)
 
     def test_selected_trip_margin_and_fraction_both_limit_planning(self):
         standard = json.loads((ROOT / "src/robot_description/config/arm_rig_a1_a6.json").read_text())
