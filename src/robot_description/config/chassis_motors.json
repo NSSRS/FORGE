@@ -29,12 +29,20 @@
     }
   ],
   "fourth_motor_present": true,
-  "model": null,
+  "model": "EC-A4310-P2-36",
+  "model_confirmation": {
+    "date": "2026-12-23",
+    "source": "Operator confirmed all four ENCOS wheel motors; 36 Nm peak",
+    "rated_torque_nm": 12.0,
+    "peak_torque_nm": 36.0,
+    "loaded_wall_qualified": false
+  },
   "profiles": [
     "bringup/config/chassis.yaml",
     "bringup/config/chassis_bench.yaml",
     "bringup/config/can2_bench.yaml",
-    "bringup/config/chassis_four_motor_bench.yaml"
+    "bringup/config/chassis_four_motor_bench.yaml",
+    "bringup/config/chassis_wall_test_125_candidate.yaml"
   ],
   "note": "Keep existing chassis IDs and ENCOS packet layout; arm IDs are on a separate controller.",
   "wheel_mapping_confirmation": {

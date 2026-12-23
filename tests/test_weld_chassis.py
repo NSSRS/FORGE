@@ -29,6 +29,23 @@ def profile():
 
 
 class ChassisTests(unittest.TestCase):
+    def test_per_id_current_limits_reach_weld_owner_and_cached_evidence(self):
+        config = profile()
+        config['motor_driver']['ros__parameters'].update(
+            max_current_a=10.7, current_limit_motor_ids=[4, 2, 1, 3],
+            current_limits_a=[6., 7.8, 10.7, 8.5])
+        with patch('motors.MotorBus') as factory:
+            factory.return_value.snapshot.return_value = {}
+            owner = ChassisOwner(config, simulate=False, execute=True, mapping_confirmed=True)
+            self.assertEqual({c.motor_id: c.max_current_a for c in factory.call_args.args[0]},
+                             {1: 10.7, 2: 7.8, 3: 8.5, 4: 6.})
+            self.assertEqual(owner.cached_feedback()['current_limits_a'][4], 6.)
+            owner.close()
+        config['motor_driver']['ros__parameters']['current_limits_a'][0] = 10.8
+        with patch('motors.MotorBus') as factory, self.assertRaises(ValueError):
+            ChassisOwner(config, simulate=False, execute=True, mapping_confirmed=True)
+        factory.assert_not_called()
+
     def test_cli_defaults_to_commissioned_split_bus_profile(self):
         # Stop at window creation: no owner is constructed by this CLI check.
         with tempfile.TemporaryDirectory() as directory, \

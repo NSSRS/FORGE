@@ -1,9 +1,11 @@
 """Exercise actual node callbacks with a minimal ROS facade and no hardware."""
 import source_paths  # source-checkout package imports
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import time
+import tempfile
 from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
@@ -54,6 +56,67 @@ class FakeNode:
 
 
 class UnifiedTests(unittest.TestCase):
+    def test_per_id_current_limits_reach_owner_and_bad_maps_never_open_it(self):
+        FakeNode.overrides = dict(max_current_a=10.7, current_limit_motor_ids=[4, 2, 1, 3],
+                                  current_limits_a=[6., 7.8, 10.7, 8.5])
+        driver = self.load('motor_driver').ForgeMotorDriver()
+        self.addCleanup(driver.close)
+        self.assertEqual({c.motor_id: c.max_current_a for c in self.bus_class.call_args.args[0]},
+                         {1: 10.7, 2: 7.8, 3: 8.5, 4: 6.})
+        self.bus_class.reset_mock()
+        FakeNode.overrides['current_limit_motor_ids'] = [1, 2, 3, 3]
+        with self.assertRaises(ValueError):
+            self.load('motor_driver').ForgeMotorDriver()
+        self.bus_class.assert_not_called()
+
+    def test_wall_ramp_expiry_stop_and_reconnect_reset(self):
+        FakeNode.overrides = dict(target_slew_rpm_s=1.5, max_velocity_rpm=5.)
+        module = self.load('motor_driver')
+        driver = module.ForgeMotorDriver()
+        self.addCleanup(driver.close)
+        msg = Message()
+        msg.twist.linear.x = .02
+        with patch.object(module.time, 'monotonic', return_value=1.):
+            driver._receive_chassis(msg)
+            driver._update()
+        with patch.object(module.time, 'monotonic', return_value=1.02):
+            driver._update()
+        self.assertAlmostEqual(max(abs(a.args[1]) for a in self.bus.velocity.call_args_list[-4:]), .03)
+        with patch.object(module.time, 'monotonic', return_value=1.21):
+            driver._update()
+        self.assertEqual([a.args[1] for a in self.bus.velocity.call_args_list[-4:]], [0.] * 4)
+        driver.emergency_stop()
+        self.assertIsNone(driver._ramp.output)
+        driver.reconnect()
+        self.assertIsNone(driver._ramp.output)
+        self.assertIsNone(driver._lease.targets)
+
+    def test_wall_journal_uses_cached_owner_and_preserves_caps_targets_and_stop(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'wall.jsonl'
+            FakeNode.overrides = dict(telemetry_jsonl=str(path), max_current_a=10.7,
+                                      target_slew_rpm_s=1.5)
+            module = self.load('motor_driver')
+            driver = module.ForgeMotorDriver()
+            self.bus.snapshot.reset_mock()
+            driver._update()
+            self.bus.snapshot.assert_called_once()
+            self.bus.velocity.assert_not_called()
+            driver.emergency_stop()
+            driver._update()
+            driver.close()
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual(rows[0]['current_trips_a']['1'], 13.375)
+            self.assertIsNone(rows[1]['target_rpm'])
+            self.assertTrue(rows[-2]['estopped'])
+            self.assertEqual(rows[-1]['kind'], 'closed')
+            self.assertEqual(rows[-1]['journal_dropped'], 0)
+            self.bus_class.assert_called_once()
+            self.bus_class.reset_mock()
+            with self.assertRaises(FileExistsError):
+                module.ForgeMotorDriver()
+            self.bus_class.assert_not_called()
+
     def setUp(self):
         FakeNode.overrides = {}
         modules = {"rclpy": NS(ok=lambda: True), "rclpy.node": NS(Node=FakeNode),

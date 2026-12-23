@@ -13,8 +13,11 @@ from std_msgs.msg import Empty, Float64MultiArray
 from geometry_msgs.msg import TwistStamped
 
 from motors import MotorBus, MotorConfig, MotorError
+from motors.current_limits import current_trip_a, resolve_current_limits
+from motors.journal import SessionJournal
 from motors.safety import ESTOP_TOPIC, RECONNECT_TOPIC, SafetyEventOrder
 from .differential import CommandLease, DifferentialDrive
+from .rpm_ramp import RpmRamp
 from .telemetry import TelemetryPublisher, encos_frame
 
 
@@ -44,6 +47,19 @@ class ForgeMotorDriver(Node):
         motor_slots = tuple(self.get_parameter("motor_slots").value)
         self._max_velocity = float(self.get_parameter("max_velocity_rpm").value)
         current = float(self.get_parameter("max_current_a").value)
+        self.declare_parameter("current_limit_motor_ids", list(self._motor_ids))
+        self.declare_parameter("current_limits_a", [current] * len(self._motor_ids))
+        self._current_limits = resolve_current_limits(
+            self._motor_ids, current,
+            self.get_parameter("current_limit_motor_ids").value,
+            self.get_parameter("current_limits_a").value)
+        self.declare_parameter("target_slew_rpm_s", 0.0)
+        self._ramp = RpmRamp(self.get_parameter("target_slew_rpm_s").value)
+        self.declare_parameter("telemetry_jsonl", "")
+        self._journal = None
+        self._last_journal_warning = -math.inf
+        self._sent_targets = None
+        self._requested_targets = None
         self._command_timeout = float(self.get_parameter("command_timeout_s").value)
 
         if not simulate and not bool(self.get_parameter("execute").value):
@@ -89,20 +105,38 @@ class ForgeMotorDriver(Node):
                 f"Bench chassis test: motor {omitted} omitted; four-wheel mixing retained")
 
         configs = [
-            MotorConfig(motor_id, -720.0, 720.0, self._max_velocity, current)
+            MotorConfig(motor_id, -720.0, 720.0, self._max_velocity,
+                        self._current_limits[motor_id])
             for motor_id in self._motor_ids
         ]
         kwargs = {"simulate": True} if simulate else {
             "interface": interface,
             "execute": True,
         }
-        self._bus = MotorBus(configs, motor_slots=motor_slots, **kwargs)
+        journal_path = self.get_parameter("telemetry_jsonl").value
+        if journal_path:
+            self._journal = SessionJournal(journal_path)
         try:
+            self._bus = MotorBus(configs, motor_slots=motor_slots, **kwargs)
             self._bus.wait_ready(timeout=3.0)
             self._bus.snapshot()  # Require the additive native telemetry ABI before commands.
         except Exception:
-            self._bus.close()
+            try:
+                if hasattr(self, "_bus"):
+                    self._bus.close()
+            finally:
+                if self._journal:
+                    self._journal.close()
             raise
+        if self._journal:
+            self._journal.record(dict(
+                kind="configuration", format_version=1, simulate=simulate,
+                interface=interface, motor_ids=self._motor_ids, motor_slots=motor_slots,
+                current_limits_a={i: self._current_limits[i] for i in self._motor_ids},
+                current_trips_a={i: current_trip_a(self._current_limits[i]) for i in self._motor_ids},
+                max_velocity_rpm=self._max_velocity, target_slew_rpm_s=self._ramp.rate,
+                target_basis="host_request_before_native_slew",
+                command_timeout_s=self._command_timeout))
         self._targets = [0.0] * len(self._motor_ids)
         self._last_command: float | None = None
         self._closed = False
@@ -162,6 +196,9 @@ class ForgeMotorDriver(Node):
         self._last_command = time.monotonic()
 
     def _clear_commands(self):
+        self._ramp.reset()
+        self._sent_targets = None
+        self._requested_targets = None
         self._targets = [0.0] * len(self._motor_ids)
         self._last_command = None
         if self._lease is not None:
@@ -208,6 +245,17 @@ class ForgeMotorDriver(Node):
 
     def _publish_state(self) -> None:
         sample = self._bus.snapshot()
+        if self._journal:
+            now = time.monotonic()
+            self._journal.record(dict(
+                kind="sample", monotonic_s=now, estopped=self._estopped,
+                requested_rpm=self._requested_targets, target_rpm=self._sent_targets,
+                snapshot=sample, journal_dropped=self._journal.dropped))
+            if ((self._journal.error or self._journal.dropped)
+                    and now - self._last_journal_warning >= 5):
+                self.get_logger().error(
+                    f"Incomplete chassis journal: dropped={self._journal.dropped}; error={self._journal.error}")
+                self._last_journal_warning = now
         self._telemetry.publish(*encos_frame(sample, self._motor_ids, time.monotonic()))
 
     def _update(self) -> None:
@@ -231,6 +279,9 @@ class ForgeMotorDriver(Node):
                 )
                 targets = [0.0] * len(self._motor_ids) if stale else self._targets
             if targets is not None:
+                self._requested_targets = dict(zip(self._motor_ids, targets))
+                targets = self._ramp.step(targets, time.monotonic())
+                self._sent_targets = dict(zip(self._motor_ids, targets))
                 if self._log_motor_targets:
                     now = time.monotonic()
                     if now - self._last_target_log >= 0.1:
@@ -254,7 +305,15 @@ class ForgeMotorDriver(Node):
     def close(self) -> None:
         if not self._closed:
             self._closed = True
-            self._bus.close()
+            try:
+                self._bus.close()
+            finally:
+                if self._journal:
+                    self._journal.record(dict(kind="closed", journal_dropped=self._journal.dropped))
+                    self._journal.close()
+                    if self._journal.error or self._journal.dropped:
+                        self.get_logger().error(
+                            f"Incomplete chassis journal: dropped={self._journal.dropped}; error={self._journal.error}")
 
     def destroy_node(self) -> bool:
         self.close()

@@ -15,6 +15,10 @@ static atomic_int retained_slot, retain_pair, sample_every_other;
 static encos_can_frame_t latest[6], last_position_ack[6], last_velocity_ack[6];
 static unsigned exchange_index;
 static atomic_int slot_controls[6], slot_frames[6];
+static atomic_int slot_current_word[6];
+static _Atomic float slot_feedback_current[6];
+int fake_slot_current_word(int slot) { return atomic_load(&slot_current_word[slot]); }
+void fake_slot_current(int slot, float amps) { atomic_store(&slot_feedback_current[slot], amps); }
 static _Atomic float motor2_test_rpm;
 static _Atomic float motor1_test_rpm;
 static _Atomic float motor1_peak;
@@ -56,6 +60,8 @@ int ec_init(const char *name)
     for (int i = 0; i < 6; ++i) {
         atomic_store(&slot_controls[i], 0);
         atomic_store(&slot_frames[i], 0);
+        atomic_store(&slot_current_word[i], -1);
+        atomic_store(&slot_feedback_current[i], 0);
     }
     bad_layout = strcmp(name, "forge-test-bad-layout") == 0;
     memset(&output, 0, sizeof(output)); memset(&input, 0, sizeof(input));
@@ -129,6 +135,7 @@ int ec_receive_processdata(int timeout)
             unsigned ack = mode == 1 ? (f->data[7] & 3) : (f->data[0] & 3);
             if (mode == 2) {
                 velocity[i] = get_float(&f->data[1]);
+                atomic_store(&slot_current_word[i], (f->data[5] << 8) | f->data[6]);
                 if (f->id == 1) {
                     int amps = (f->data[5] << 8) | f->data[6];
                     if (velocity[i] == 0) atomic_store(&stopped_word, amps);
@@ -153,6 +160,9 @@ int ec_receive_processdata(int timeout)
                 else if (atomic_load(&drop_after_peak)) r->dlc = 0;
             }
             put_float(&r->data[1], ack == 2 ? position[i] : rpm);
+            int16_t current = (int16_t)(atomic_load(&slot_feedback_current[i]) * 100);
+            r->data[5] = (uint8_t)((uint16_t)current >> 8);
+            r->data[6] = (uint8_t)current;
             r->data[7] = 100;
         }
     }

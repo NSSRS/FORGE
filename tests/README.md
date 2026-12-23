@@ -1,5 +1,36 @@
 # Controls, sensors, and robot-model tests
 
+## Wall-drive preparation
+
+`test_wall_drive` checks ID-bound current budgets, invalid/rounded inputs,
+bounded ramping/reversal, profile generation and evidence preservation.
+`test_unified_controls` and `test_weld_chassis` check both owners use the same
+ID mapping; ROS deadman/stop/reconnect bypass/reset the added ramp and cached
+journaling does not create another owner. `test_native_driver` checks actual
+Mode 2 deciamp packets in physical slots 0/1/3/4 and each wheel's positive and
+negative current trip through the production C driver with fake CAN.
+The shared journal retains `test_weld_recording` coverage.
+
+On Linux, run the focused policy/owner tests, then the real-ROS tests in a
+separate process after sourcing ROS. `test_wall_drive_ros` connects real ROS
+messages, the Python hardware-owner path, native C and a socket-free bridge;
+it never uses the physical interface. Required skips are not passes.
+
+```bash
+PYTHONPATH=tests:src ENCOS_TEST_LIBRARY="$PWD/build/encos_driver/libencos_driver_test.so" \
+  .venv/bin/python -m unittest test_wall_drive test_unified_controls \
+  test_differential_drive test_python_motors test_native_driver -v
+source scripts/ros2_env.sh
+ROS_DOMAIN_ID=96 QT_QPA_PLATFORM=offscreen PYTHONPATH="tests:$PYTHONPATH" \
+  ENCOS_TEST_LIBRARY="$PWD/build/encos_driver/libencos_driver_test.so" \
+  .venv/bin/python -m unittest test_wall_drive_ros test_ros_chassis \
+  test_ros_motor_telemetry -v
+```
+
+See [wall handoff](../docs/WALL_DRIVE_HANDOFF.md) for exact physical-test
+boundaries and rollback. An offline pass does not qualify wall adhesion,
+motor duty, supply regeneration or loaded braking.
+
 ## All-axis 125% welding torque
 
 `test_weld_constraints.MotorConstraintTests` checks the effective budget on

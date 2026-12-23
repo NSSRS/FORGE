@@ -10,6 +10,36 @@ from motors.commissioning import BenchPlan, configs
 
 @unittest.skipUnless(os.environ.get("ENCOS_TEST_LIBRARY"), "requires C fake-bridge test library")
 class NativeTests(unittest.TestCase):
+    def test_wall_per_id_caps_encode_exactly_and_trip_each_motor_in_both_directions(self):
+        self.bus.close()
+        self.fake.fake_slot_current_word.argtypes = [ctypes.c_int]
+        self.fake.fake_slot_current.argtypes = [ctypes.c_int, ctypes.c_float]
+        from motors.current_limits import resolve_current_limits, current_trip_a
+        ids, slots = [4, 2, 1, 3], [4, 1, 0, 3]
+        caps = resolve_current_limits(ids, 10.7, [1, 2, 3, 4], [10.7, 7.8, 8.5, 6.])
+        configs = [MotorConfig(i, -720, 720, 5, caps[i]) for i in ids]
+        for motor_id, slot in zip(ids, slots):
+            for sign in (1, -1):
+                with self.subTest(motor_id=motor_id, sign=sign), MotorBus(
+                        configs, interface='forge-test-four', execute=True,
+                        library=self.path, motor_slots=slots) as bus:
+                    bus.wait_ready()
+                    for i in ids:
+                        bus.velocity(i, sign * 2.)
+                    self.fake.fake_slot_current(slot, sign * (current_trip_a(caps[motor_id]) - .03))
+                    time.sleep(.06)
+                    bus.check()
+                    for i, s in zip(ids, slots):
+                        self.assertEqual(self.fake.fake_slot_current_word(s), round(caps[i] * 10))
+                    self.assertEqual(self.fake.fake_slot_frames(2), 0)
+                    self.assertEqual(self.fake.fake_slot_frames(5), 0)
+                    self.fake.fake_slot_current(slot, sign * (current_trip_a(caps[motor_id]) + .03))
+                    time.sleep(.06)
+                    with self.assertRaisesRegex(MotorError, 'feedback/limit'):
+                        bus.check()
+                    for i, s in zip(ids, slots):
+                        self.assertEqual(self.fake.fake_slot_current_word(s), round(caps[i] * 10))
+
     def setUp(self):
         self.path = os.environ["ENCOS_TEST_LIBRARY"]
         self.fake = ctypes.CDLL(self.path)

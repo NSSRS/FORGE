@@ -90,6 +90,14 @@ ENCOS snapshot ABI/cache belongs to `src/encos_driver/`, its Python wrapper to
 and published by the existing arm/chassis owners. No extra bus owner or enabled
 CAN register polling is added. See [MOTOR_TELEMETRY.md](MOTOR_TELEMETRY.md).
 
+`motors/current_limits.py` resolves per-ID phase-current caps for the ROS and
+weld owners. `motors/journal.py` provides their shared bounded asynchronous
+writer; weld recording re-exports the existing SessionJournal API.
+`motor_control/rpm_ramp.py` is the optional ROS chassis ramp; zero requests
+bypass it. `motor_control/wall_profile.py` prepares dated run profiles offline,
+through the thin `scripts/prepare_wall_drive.py` wrapper. See
+[wall-drive handoff](WALL_DRIVE_HANDOFF.md).
+
 `src/controls/controls/tools/` owns gun selection, fresh-session routing and the
 separate air geometry, tracking, standby and acceleration-allocation adapters.
 It reuses the shared planner/controller and sole transport owner. Package data

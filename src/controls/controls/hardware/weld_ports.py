@@ -523,6 +523,7 @@ class SimulatedArm:
 class ChassisOwner:
     def __init__(self, config, *, simulate, execute, mapping_confirmed):
         from motors import MotorBus, MotorConfig
+        from motors.current_limits import resolve_current_limits
         from motor_control.differential import DifferentialDrive
 
         self.offline = bool(simulate)
@@ -571,6 +572,9 @@ class ChassisOwner:
             raise ValueError(
                 "Chassis speed ceiling would clip weld feed; revise the reviewed profile"
             )
+        self.current_limits = resolve_current_limits(
+            self.drive.motor_ids, p["max_current_a"],
+            p.get("current_limit_motor_ids"), p.get("current_limits_a"))
         self.bus = MotorBus(
             [
                 MotorConfig(
@@ -578,7 +582,7 @@ class ChassisOwner:
                     min_position_deg=-720.0,
                     max_position_deg=720.0,
                     max_velocity_rpm=p["max_velocity_rpm"],
-                    max_current_a=p["max_current_a"],
+                    max_current_a=self.current_limits[i],
                 )
                 for i in self.drive.motor_ids
             ],
@@ -613,6 +617,7 @@ class ChassisOwner:
         return dict(
             interface=self.interface,
             commanded_feed_m_s=self.last_feed,
+            current_limits_a=dict(self.current_limits),
             target_rpm=targets,
             closed=self._closed,
             snapshot=self._last_snapshot,

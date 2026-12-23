@@ -30,6 +30,17 @@ forward signs +,+,-,- for IDs 1-4 following the operator's direction correction,
 and unchanged 5 RPM / 2 A limits. See `docs/WELD_MOTION.md` and the dated
 `docs/measurements/assembled-weld-integration-2026-12-18.md` review.
 
+Wall-drive preparation (Dec 23): read `docs/WALL_DRIVE_HANDOFF.md` first for the
+Dec 24 operator wall trials, rollback, profile generation and deployment checks.
+The operator confirmed EC-A4310-P2-36 on all four wheels. The separate opt-in
+`chassis_wall_test_125_candidate.yaml` offers 10.7 A phase current per wheel
+(nominal ~15 Nm, not calibrated torque), 13.375 A native current trips,
+per-ID cap allocation, a ROS-only 1.5 RPM/s ramp and cached JSONL evidence.
+The commissioned default stays 2 A / 5 RPM. No wall hardware was operated;
+supply/regen capacity, loaded mass, overload duty and physical qualification
+remain pending. Do not treat the 36 Nm peak as a continuous rating.
+Rollback tag `wall-drive-before-20261223` preserves the welding-arm changes.
+
 Welder communication is separate from arm motion. The read-only RTU/TCP
 probe and wiring choices are in `src/welding_machine/README.md`. Use the
 machine manual for its pinout, link settings, unit ID and register map.
