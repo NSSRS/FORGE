@@ -12,8 +12,7 @@ Separate APW503/APG35F tool profiles, corrected air mounting/cap/TCP and the
 approved floor demonstration are implemented; see the [package guide](README.md).
 The air mass is measured at 1.75 kg; its mass distribution and inertia remain
 CAD-based estimates. [**TOOL-01**](../../docs/ARM_LAYER_TODOS.md#tool-01--air-tool-startup-with-measured-mass)
-tracks the observed simulated startup wire/floor contact and required reruns;
-see the measured-mass review in the package guide. Saved native wall poses still
+tracks offline feasibility and above-rated duty. Saved native wall poses still
 overlap the longer gun and need separate posing before dynamic use.
 
 The reference captures, return round and A5 visual comparison are already

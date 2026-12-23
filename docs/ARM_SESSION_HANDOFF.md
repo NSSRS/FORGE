@@ -49,22 +49,25 @@ collects the mounted calibration, recovery, runtime timing, chassis feed,
 launcher and direction changes. It distinguishes operator observations from
 offline checks and retains the earlier evidence in its original scope.
 
-The Dec 7 APG35F air-cooled integration is complete in the existing weld panel:
-gun selection, corrected D6/cap/gun geometry, independent TCP/inertia data and
-calibration-aware standby. The original APW503 water-cooled v7 setup remains
-the default and is unchanged. See [tool selection](WELDING_GUN_SELECTION.md)
+The weld panel and arm mirror default to the APG35F air-cooled tool. The weld
+panel uses its corrected geometry, TCP, inertia and calibration-aware standby.
+Use `--gun apw503_water` for the 1.96 kg water tool. Archived v7 compensation
+is tied to the previous model and timing.
+See [tool selection](WELDING_GUN_SELECTION.md)
 and the [offline comparison record](measurements/air-cooled-tool-review-2026-12-07.json).
 
 The operator's Dec 7 physical measurement sets the air tool's total mass to
 **1.75 kg** in its profile and all five MJCF variants. Part masses and inertia
 are normalized from the existing CAD distribution; center of mass and inertia
-remain estimates. The updated model rejects a wire/floor contact during
-simulated startup, before a weld rate can be calculated. See the
+remain estimates. The preview floor is advisory for the arm and still supports
+the wheels. Six-cycle offline gun-load plans reach 1.372 Hz for air and
+0.942 Hz for water using 125% of rated torque capped at 80% of the applicable
+trip. Above-rated duty remains unqualified. The earlier floor rejection is documented in the
 [measured-mass review](measurements/air-cooled-tool-mass-review-2026-12-07.json).
 The prior 1.694460 Hz / 10.166761 mm/s result, complete paths and fake-shaft
 replay belong to the superseded 0.571891 kg model. They do not validate the
-heavier model. No gains, torque budgets, collision guards, calibration or
-original CAD sources were changed; no hardware session was performed.
+heavier model. No gains, reactive trips, mechanical stops, calibration or
+original CAD sources were changed. No hardware session was performed.
 
 The operator selected software E-stop/reconnect work on Dec 3. **X** now
 requests a shared latched stop and red indication; **R** requests recovery with
@@ -80,7 +83,7 @@ confirmed the lamp is **24 V DC** on Dec 7. The
 [3.3 V Haikui MOS-module wiring and quick test](ARM_SIGNAL_LIGHT.md) are prepared.
 The selected item is 724932566921 / SKU 6085986397086, with H-trigger jumpers;
 output-topology confirmation, assembly and physical output verification remain
-under SIGNAL-01. The measured-mass startup contact is tracked under TOOL-01.
+under SIGNAL-01. The measured-mass torque issue is tracked under TOOL-01.
 Open interface work is **SAFETY-01 / WELDER-01 /
 SIGNAL-01** in the [registry](ARM_LAYER_TODOS.md). The broader ROS-02 production
 lifecycle remains deferred from Nov 26, and no next physical motor test is
@@ -136,7 +139,7 @@ USB identity/cached state and the invalid readback request described above.
 | Software stop and reconnect | [E-stop guide](EMERGENCY_STOP.md) | X/R implemented offline; SA/SD, gun, ENCOS torque-off and physical lamp boundaries remain open |
 | Mounted arm/chassis welding | [Combined launch](WELD_MOTION.md#driving-the-installed-chassis-during-welding) | Dec 18 calibration, supported A2 recovery option, slots 0/1/3/4 and corrected forward signs +,+,−,−; motion only |
 | Historical water-cooled v7 | [V7 operator command](ARM_RIG_TEST.md#weld-motion-accuracy-test) | Original arm-only physical baseline retained; it does not validate the remounted setup |
-| Air-cooled welding | [Gun selection](WELDING_GUN_SELECTION.md) | Measured mass 1.75 kg; simulated startup currently rejects wire/floor contact; historical 1.694 Hz checks used the old CAD mass |
+| Air-cooled welding | [Gun selection](WELDING_GUN_SELECTION.md) | Default 1.75 kg tool passes offline planning at 1.372 Hz with the gun-load profile |
 | Four ENCOS motors | `bash scripts/run_motor_test.sh --four-motors` | IDs 1/2 CAN1, 3/4 CAN2; slots 0/1/3/4; 5 RPM, 2 A trial limits |
 | Combined sensors/Pocket | [Full-system guide](FULL_SYSTEM_TEST.md) | Broader Pocket/IMU/camera check remains deferred; mounted weld feed is separate. Explicitly select `chassis_four_motor_bench.yaml` for four |
 
@@ -194,9 +197,10 @@ and other failure cases remain unmeasured. They are not new automatic test tasks
 ## V7 baseline and reusable control scheme
 
 This section describes the recorded APW503 water-cooled setup. Its measured
-response coefficients do not apply to the new APG35F profile.
+response coefficients apply only to the archived scene and timing. Both
+the corrected APW503 and APG35F reject this profile.
 
-The active `src/controls/config/weld_response_gun_20261124.json` exactly matches
+The archived `src/controls/config/weld_response_gun_20261124.json` exactly matches
 physical session `20261124T101206.334308Z-lz462pcc`: tracker version **7**,
 response profile version **1**, `periodic_blend` startup and 1.96 kg EE.
 [Parameters and future comparison rules](measurements/arm-weld-v7-baseline-2026-11-24.json)

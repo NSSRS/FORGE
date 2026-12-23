@@ -15,7 +15,7 @@ import time
 from motors.arm_calibration import CalibrationMap, digest
 from motors.safety import SafetyLink
 from controls.controller.calibration import select_a1_encoder_branch, nearest_a1_recovery_branch
-from controls.controller.limits import MAX_PREPARATION_SPEED_DEG_S
+from controls.controller.limits import MAX_PREPARATION_SPEED_DEG_S, GUN_LOAD_RIG, arm_torque_trips
 from controls.tools.tracking import tracking_settings as selected_tracking_settings
 from controls.controller.weld_plan import (
     Settings,
@@ -319,6 +319,7 @@ def make_window(args, mapping, initial, settings, root):
                             runtime_geometry_policy=("explicit mechanical guards; advisory scene in preview"
                                                      if args.execute else "full scene"),
                             spatial_clearance_policy="advisory" if args.execute else "enforced",
+                            preview_floor_policy="advisory",
                             a1_recovery_policy="nearest adjacent equivalent target from fresh stationary feedback" if args.execute else "explicit simulation branch",
                             continuous_weld=not getattr(args, "single_pass", False),
                             settings=asdict(settings),
@@ -341,6 +342,9 @@ def make_window(args, mapping, initial, settings, root):
                         plan, joints = read_arm_plan(args.arm_profile)
                         if tuple(joints) != tuple(range(1, 7)):
                             raise ValueError("All six arm joints are required")
+                        if (settings.torque_trips_nm is not None
+                                and arm_torque_trips(plan) != settings.torque_trips_nm):
+                            raise ValueError("Arm torque trips changed since startup; reopen the panel")
                         plan.update(
                             fixture_confirmed=True,
                             fixture_mode="supported",
@@ -357,6 +361,7 @@ def make_window(args, mapping, initial, settings, root):
                             root,
                             settings.max_speed_deg_s,
                             profile=settings.limit_profile,
+                            torque_trips_nm=settings.torque_trips_nm,
                         )
                         arm = ArmOwner(
                             plan,
@@ -1410,7 +1415,7 @@ def main(argv=None):
     parser.add_argument(
         "--arm-profile",
         type=Path,
-        default=root / "src/robot_description/config/arm_rig_a1_a6.json",
+        help="arm rig file (offline planning assumes gun load; hardware still defaults to the standard rig)",
     )
     parser.add_argument(
         "--chassis-profile", type=Path,
@@ -1499,7 +1504,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--output", type=Path,
-        help="optional new report path; default: build/weld/latest/session.json, with each run retained in build/weld/sessions/",
+        help="optional new report path (default under build/weld/apg35f_air/sessions/ for air or build/weld/sessions/ for water)",
     )
     args = parser.parse_args(argv)
     from controls.tools.context import current_tool_id
@@ -1559,11 +1564,19 @@ def main(argv=None):
     try:
         from motors.arm_calibration import CHASSIS_MAPPING, CHASSIS_STANDBY
         config = root / "src/robot_description/config"
+        if args.arm_profile is None:
+            args.arm_profile = config / ("arm_rig_a1_a6.json" if args.execute else GUN_LOAD_RIG)
         if args.mapping is None:
             args.mapping = config / (CHASSIS_MAPPING if args.execute and args.arm else "arm_calibration_measured.json")
         if args.initial_pose is None:
             args.initial_pose = config / (CHASSIS_STANDBY if args.mapping.name == CHASSIS_MAPPING else "arm_initial_measured.json")
-        tool_identity = selected_tool_identity() if current_tool_id() == "apg35f_air" else None
+        from controls.tools.context import uses_tool_profile
+        validate_tool = uses_tool_profile(current_tool_id()) or (args.execute and args.arm)
+        tool_identity = selected_tool_identity() if validate_tool else None
+        if (tool_identity is not None and args.weld_response_document is not None
+                and args.weld_response_document.get("scene_fingerprint") != tool_identity["scene_fingerprint"]):
+            raise ValueError("Response profile belongs to a different model. "
+                             "The archived v7 response cannot be applied to the corrected gun mass.")
         if output is not None and output.exists():
             raise ValueError("Output already exists; omit --output to save a new session automatically")
         mapping = CalibrationMap(json.loads(args.mapping.read_text()))
@@ -1593,6 +1606,7 @@ def main(argv=None):
             auto_retime=not args.strict_timing,
             lock_base_yaw=args.lock_base_yaw,
             limit_profile=args.profile,
+            torque_trips_nm=arm_torque_trips(json.loads(args.arm_profile.read_text())),
             search_solution=(
                 json.loads(args.solution.read_text()) if args.solution else None
             ),

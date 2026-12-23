@@ -72,7 +72,7 @@ Never mix a previous map, plan or response profile with this mounting.
 To check the mounted APW503 standby and weld path offline, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --plan-only --arm --profile weld \
+.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --arm --profile weld \
   --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
   --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json \
   --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
@@ -161,6 +161,7 @@ holding. Do not bypass a range mismatch in other diagnostic/calibration tools.
 
 ## Independent encoder-to-model mirror
 
+The arm mirror shows the APG35F by default. Use `--gun apw503_water` for APW503.
 Use this separate diagnostic to compare physical joint motion with raw encoders
 and the candidate model mapping before attempting recovery. The current six
 directions are all `-1`; their offsets/signs still need independent physical
@@ -255,16 +256,17 @@ explicitly labeled offline. Code and interface text remain English.
 
 ## Weld panel with embedded model preview
 
-Use the **Welding gun** dropdown for APW503 water-cooled or APG35F air-cooled.
+The **Welding gun** dropdown defaults to APG35F air-cooled. Select APW503
+water-cooled for the 1.96 kg model. The previous v7 response is archived.
 The selection is available in both simulation and physical-control modes.
 Changing guns requires outputs and retained hold off; the old session shuts
 down before the new panel starts with outputs off and no accepted plan.
 
-To open the selected air-gun panel without hardware (the measured-mass model
-currently rejects a wire/floor contact during simulated startup):
+To open the air-gun panel without hardware, run the command below. The 1.75 kg
+model passes settling and the six-cycle gun-load plan reaches 1.372 Hz offline.
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld --gun apg35f_air
+.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld
 ```
 
 Keep the operator's reviewed `--mapping` when using a different calibration.
@@ -373,11 +375,11 @@ motor guard still limits actual commands to 68.7549 deg/s. This changes the
 requested speed allowance, not acceleration, tracking or overspeed protections.
 Hardware model space warnings use the advisory policy described below.
 
-For the Nov 17 direct-approach floor fault, add `--approach-lift-mm 30`. This
+To request the Nov 17 raised approach, add `--approach-lift-mm 30`. This
 requires a waypoint with the tool 30 mm above the weld point, followed by a
 checked lowering route to the original weld start. It does not increase the
-final wire gap or change mapping. The gun/floor check is advisory on hardware
-and enforced in simulation. Optimization must
+final wire gap or change mapping. Arm clearance to the preview floor is advisory
+in simulation and hardware. Optimization must
 preserve the requested lift; if it cannot find that route, planning fails rather
 than silently choosing the direct joint blend. The panel identifies the lift.
 Preparation time depends on the starting pose and checked route; it can exceed
@@ -443,7 +445,7 @@ space checks are advisory for every hardware path sample and runtime correction.
 They do not block Calculate/Start or force a detour. The preview retains the
 warnings and labels them advisory. D3 closure, explicit mechanical stops, fixed
 cable limits and all motor protections remain enforced. Simulation keeps its
-pose limits and enforced spatial clearance.
+pose limits and enforces other spatial clearance checks.
 There is no new launch flag. Readings are never wrapped or clamped. An impossible
 D3 closure still withholds the pose image. Blocked actions are saved in the journal, including
 the planning-start readings when available, even when no motor was enabled.
@@ -552,12 +554,13 @@ offline simulation starts at the configured mapping's simulation pose.
 This test and command describe the original APW503 water-cooled gun.
 The November command below is historical and incompatible with the December mounting. The operator-selected baseline is restored v7 with the exact version-1 bounded
 A1/A6 response profile from the physical v7 run. Further weld tuning is deferred.
-For later welding, close the previous panel
-normally and use the same 1.96 kg gun setup:
+The following command documents the historical 1.96 kg physical setup. The
+corrected model rejects this response profile because the original scene
+modeled D6 as 0.197009 kg. Do not use this command for a new session.
 
 ```bash
 cd /home/forge2/forge2_ws
-.venv/bin/python scripts/control_weld.py \
+.venv/bin/python scripts/control_weld.py --gun apw503_water \
   --execute --supported --arm --profile weld \
   --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
   --mapping build/arm_tests/hold-01-20261119/mapping.json \
@@ -569,17 +572,11 @@ cd /home/forge2/forge2_ws
   --optimize-preparation --approach-lift-mm 30 --lowering-seconds 2.3
 ```
 
-Use **Calculate path -> Start recovery -> Ready -> Start welding**. The first
-approximately 0.58 s cycle gradually expands the stroke; subsequent cycles
-retain 20 mm and the checked approximately 1.73 Hz. The panel shows
-`Tracker: periodic response feedforward`. Continue for about 10-15 seconds,
-then use **Pause / Hold** and normal supported shutdown. Send the live journal
-path. Verify `tracker.version=7`, response profile `version=1`, `weld_entry`, and
-`weld_response.policy=bounded_periodic_response`; startup is `periodic_blend`.
-Do not combine this profile with `--weld-a1-shaper-only` or `--single-pass`.
-No setup or flash is required. Compensation intentionally changes A1/A6 command
-spans; judge measured tip stroke and error. The original 0.20/0.05-degree
-residual caps, 0.58 s entry and subsequent planned cycle are restored.
+In the archived run the first 0.58 s cycle gradually expanded the stroke.
+Subsequent cycles retained 20 mm and about 1.73 Hz. The journal records
+`tracker.version=7`, response profile `version=1`, `weld_entry`,
+`weld_response.policy=bounded_periodic_response` and `periodic_blend` startup.
+Compensation changed A1/A6 command spans with 0.20/0.05-degree residual caps.
 
 The retained physical v7 result has 2.168 mm same-time tip RMS, 3.19 ms fitted
 periodic lag and 0.759 deg orientation peak over matched cycles 3-18. Whole-pass
@@ -594,8 +591,8 @@ The Nov 23 operator session provides a joint-diagnostic and encoder-reconstructe
 tool-pose baseline; see the [review](ARM_SESSION_HANDOFF.md#accuracy-01-and-speed-01-review)
 and [complete offline archive](measurements/weld/2026-11-23/README.md).
 ACCURACY-01's physical motion check and review completed on Nov 26; remaining
-startup/stroke improvements are deferred under SPEED-01. For future checks, use the
-v7 launch above and select **Arm output**. Save the journal under
+startup/stroke improvements are deferred under SPEED-01. For a new water
+session, recalculate with the current model and omit the v7 response. Save the journal under
 `build/weld/latest/` and review per-cycle stroke and both edges against the
 20 mm plan. On a continuous arm-only pass, position scoring allows one fixed
 time shift. Report same-time orientation separately with a **0.5 deg target**
@@ -624,10 +621,12 @@ Calculate and inspect the checked path. Start recovery, wait for Ready, and
 start welding motion. After the desired observation interval, click
 **Pause / Hold**; the cycle count does not end the run automatically. Then close
 the panel with the fixture supporting the arm. The panel writes `session.jsonl`
-and the final `session.json`. Analyze the journal from the same model checkout:
+and the final `session.json`. Use the command below for a new 1.96 kg APW503
+model journal from the same checkout. For original v7 journals, use the
+[historical model override](WELDING_GUN_SELECTION.md#independent-tool-data).
 
 ```bash
-.venv/bin/python scripts/analyze_weld_accuracy.py \
+.venv/bin/python scripts/analyze_weld_accuracy.py --gun apw503_water \
   build/weld/latest/session.jsonl \
   --fit-tip-lag --orientation-target-deg 0.5 --max-orientation-deg 1.0 \
   --output build/arm_tests/accuracy/accuracy.json
@@ -654,7 +653,7 @@ with the CSV. The comparison uses the checked retimed path and adds the planned
 feed in +X when Chassis feed was selected.
 
 ```bash
-.venv/bin/python scripts/analyze_weld_accuracy.py \
+.venv/bin/python scripts/analyze_weld_accuracy.py --gun apw503_water \
   build/weld/latest/session.jsonl \
   --fit-tip-lag --orientation-target-deg 0.5 --max-orientation-deg 1.0 \
   --tip-csv build/arm_tests/accuracy/tip.csv \
@@ -763,8 +762,9 @@ The new profile is `src/robot_description/config/arm_rig_gun_a2_a6_load.json`.
 It requires physical feedback TMAX **40 Nm on A2/A3** and **12.5 Nm on A4-A6**.
 The original A4-A6 encoding ended at 10 Nm and could not observe a crossing
 above 10 Nm, so the commissioning changed both range and trip together. TMAX changes encoding;
-it does not raise current, gain or temperature settings. Standard profiles and
-model planning torque budgets are unchanged; qualification flags stay false.
+it does not raise current, gain or temperature settings. Standard profiles
+are unchanged. See the [current planning torque budgets](WELD_MOTION.md#damiao-physical-and-deployment-constraints).
+Qualification flags stay false.
 
 Firmware build **f78f6b0d**, capability mask **0x1FFFF8F**, is staged at
 `build/dm_mc02/arm-load-30-10/forge_arm.elf`. The operator deployed it on Nov 19;
@@ -826,7 +826,7 @@ The following remains the deployment procedure for a board/rig needing setup:
    Calculate selects A1's nearest equivalent target from fresh feedback.
 
    ```bash
-   .venv/bin/python scripts/control_weld.py \
+   .venv/bin/python scripts/control_weld.py --gun apw503_water \
      --execute --supported --arm --profile weld \
      --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
      --mapping build/arm_tests/hold-01-20261119/mapping.json \

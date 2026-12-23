@@ -294,7 +294,11 @@ class RecordedRecoveryBranchTests(unittest.TestCase):
                 np.testing.assert_array_equal(plan["home"]["raw_deg"][-1], start)
                 self.assertIn("30 mm", plan["approach_route"])
                 self.assertAlmostEqual(plan["lowering_timing"]["duration_s"], 2.3)
-                self.assertAlmostEqual(plan["effective_hz"], 1.729907219140131, places=5)
+                # This regression uses the archived CAD scene. With the revised
+                # budget it reaches the full request, unlike the 1.96 kg model.
+                self.assertAlmostEqual(plan["effective_hz"], 2.0, places=5)
+                np.testing.assert_allclose(plan["optimization"]["dynamics"]["torque_budget_nm"],
+                                           [16, 15, 15, 4.375, 4.375, 4.375])
                 self.assertFalse(plan["hardware_qualified"])
                 geometry = WeldGeometry(mapping, arm_contacts_only=False, enforce_spatial_clearance=False)
                 recovery = RecoveryGeometry(geometry, MeasuredStart.from_document(plan["measured_start"]))

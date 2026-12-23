@@ -110,7 +110,8 @@ def initialize_worker(root, mapping, settings):
     global _worker
     root = Path(root)
     settings = Settings(**settings)
-    constraints = motor_constraints(root, settings.max_speed_deg_s, profile=settings.limit_profile)
+    constraints = motor_constraints(root, settings.max_speed_deg_s, profile=settings.limit_profile,
+                                    torque_trips_nm=settings.torque_trips_nm)
     _worker = (WeldGeometry(CalibrationMap(mapping)), settings, constraints)
 
 
@@ -189,7 +190,8 @@ def search(
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False)
     geometry = WeldGeometry(CalibrationMap(mapping))
-    constraints = motor_constraints(root, settings.max_speed_deg_s, profile=settings.limit_profile)
+    constraints = motor_constraints(root, settings.max_speed_deg_s, profile=settings.limit_profile,
+                                    torque_trips_nm=settings.torque_trips_nm)
     warm = (
         validate_search_solution(warm_start, geometry, settings, constraints)
         if warm_start

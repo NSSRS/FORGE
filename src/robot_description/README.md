@@ -7,14 +7,16 @@ model remains in `mujoco/`, with its historical scene identity unchanged.
 | Path | Responsibility |
 | --- | --- |
 | `mujoco/` | Original water-cooled robot, scenes and meshes |
-| `tool_profiles/apw503_water/profile.json` | Original tool identity and descriptive metadata |
+| `tool_profiles/apw503_water/profile.json` | 1.96 kg water assembly and the source mass for inertia scaling |
 | `tool_profiles/apg35f_air/` | Corrected D6 bracket, authoritative STEP cap, APG35F gun, TCP, inertia and separate demo standby |
 | `robot_description/tool_profiles.py` | Profile validation, source identity and complete model materialization |
 | `config/` | Existing motor inventories, calibration candidates, bounds and cable policies |
 | `urdf/` | Motor visual macros; not a calibrated full-robot URDF |
 
-Air source assets are copied into a complete cache alongside the required
-unchanged base assets. Source-checkout caches live in
+Each tool uses its own cache. The water model keeps the CAD center of mass,
+sets D6 to 1.96 kg in all five variants and scales its inertia tensor by
+`1.96 / 0.197009`. The historical v7 response remains bound to the original
+model. Source-checkout caches live in
 `build/simulation/tool-models/`; installed use defaults to the XDG cache.
 The cache identity includes geometry, tool data and demo/control policy. Source
 changes require a fresh session; altered caches and stale plans are rejected.
@@ -30,14 +32,15 @@ Model poses remain distinct from raw encoder coordinates and measured startup.
 
 The approved air floor demo uses seam X=-0.460 m and a separate standby. Its
 previous 1.694460 Hz offline result used the old CAD mass. At 1.75 kg, the
-simulated startup rejects a wire/floor contact before planning. The water
-baseline remains unchanged. Saved native wall poses still overlap
+air tool passes settling with the preview floor advisory and reaches
+1.372 Hz offline with the gun-load profile. Saved native wall poses still overlap
 the longer tool and require separate posing before dynamic use.
 
-Use the existing weld panel's gun dropdown or:
+The weld panel and arm mirror default to APG35F. Use `--gun apw503_water` to
+select the corrected water model. To open the air panel offline, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld --gun apg35f_air
+.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld
 ```
 
 See [selection, assumptions and comparison](../../docs/WELDING_GUN_SELECTION.md),

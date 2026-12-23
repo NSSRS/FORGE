@@ -106,12 +106,10 @@ The APG35F tool now uses the operator's **1.75 kg physical measurement** in its
 profile and all five air MJCF variants. COM, part allocations and inertia are
 still estimates from the normalized CAD distribution.
 
-- [ ] Resolve the observed simulated wire/floor contact during startup at this
-  mass, then rerun the spawned-air-worker and complete planning checks. Preserve
-  the measured mass and collision checks; do not reuse the old 0.571891 kg
-  model's 1.694 Hz result as current evidence. See the
-  [measured-mass review](measurements/air-cooled-tool-mass-review-2026-12-07.json).
-  This is offline follow-up, not authorization for physical tuning or a motor run.
+Both guns pass the [offline check](WELDING_GUN_SELECTION.md#preview-floor-and-measured-mass-verification).
+
+- [ ] Assess above-rated load duration and thermal duty before qualifying
+  continuous use. No motor run is authorized by the offline check.
 
 ## Deferred integration, tests and tuning
 

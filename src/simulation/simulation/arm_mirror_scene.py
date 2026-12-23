@@ -7,13 +7,13 @@ class ArmMirrorScene:
     def __init__(self):
         import mujoco as mj
         import numpy as np
-        from simulation.paths import MODEL_DIR
+        from simulation.paths import MODEL_DIR, load_model_spec
         from simulation.arm_closure import ArmClosure
         from simulation.arm_sweep import descendant_bodies
         from motors.arm_calibration import DRIVES
 
         self.mj, self.np, self.drives = mj, np, DRIVES
-        spec = mj.MjSpec.from_file(str(MODEL_DIR / "scene.xml"))
+        spec = load_model_spec(MODEL_DIR / "scene.xml")
         wall = spec.geom("steel_wall")
         wall_face = wall.pos[1] + wall.size[1]
         spec.delete(wall)

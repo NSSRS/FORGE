@@ -90,9 +90,9 @@ This dimension does not calibrate motor zeros or certify physical joint limits.
 
 ## Welding-gun profiles (2026-12-07)
 
-The default model and existing control path remain the original APW503
-water-cooled gun. The weld panel now includes a gun dropdown in simulation and
-physical-control modes. APG35F air-cooled geometry, corrected D6 mounting, TCP
+Native CAD viewers retain the original APW503 base model. The arm mirror
+and weld panel default to APG35F in simulation and physical-control modes.
+Use `--gun apw503_water` for APW503. Air-cooled geometry, corrected D6 mounting, TCP
 and inertia are stored separately and selected in a fresh session. Its total
 mass is the operator-measured 1.75 kg; the tensor and center of mass remain
 CAD-distribution estimates normalized to that total.
@@ -102,8 +102,8 @@ The selected air-cooled model has its own identity and cannot reuse water-cooled
 response compensation. Its approved floor demonstration uses a separate seam
 at X=-0.460 m and standby with 74.4 mm kinematic tip clearance. The prior complete
 path and 1.69 Hz result used the old 0.571891 kg estimate. With the measured
-1.75 kg mass, simulated settling rejects a wire/floor contact before planning.
-Water planning is unchanged.
+1.75 kg mass, simulated settling passes with advisory arm/floor clearance.
+The current six-cycle demo reaches 1.372 Hz offline with the gun-load profile.
 Saved native wall poses still need clearance adjustment for the longer gun.
 The original measured limits and calibration remain unchanged.
 

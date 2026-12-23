@@ -10,17 +10,17 @@ adapters; `controls/simulation/` is its sibling. Rendering lives in the separate
 ## Select the welding gun
 
 The existing panel has a **Welding gun** dropdown in both simulation and physical
-modes. APW503 water-cooled remains the default; `--gun apg35f_air` selects the
-corrected air gun before model-dependent imports. Switching requires idle,
+modes. APG35F air-cooled is the default. Pass `--gun apw503_water` to load the
+1.96 kg water gun before model-dependent imports. Switching requires idle,
 disabled outputs and closes the current owner/session before a fresh process.
-The original planner, controller, waveform and water v7 settings are reused.
+Both guns reuse the same planner, controller and waveform. The original v7
+response is bound to the previous scene and timing.
 
 The air tool has separate geometry, standby, tracking data and acceleration
 allocation within the same coupled torque budget. Its total mass is now the
 operator-measured 1.75 kg, with estimated mass distribution and inertia. The
-prior 1.694460 Hz demo used the old CAD mass; current simulated startup rejects
-a wire/floor contact before planning. The water baseline is unchanged. The old
-v7 response compensation remains water-only; air initial lag is unmeasured.
+prior 1.694460 Hz demo used the old CAD mass. Six-cycle gun-load plans now
+reach 1.372 Hz for air and 0.942 Hz for water. Air initial lag is unmeasured.
 An explicit `--mapping` converts the air default model standby through that
 unchanged calibration; explicit `--initial-pose` files must match it.
 
@@ -31,11 +31,11 @@ inspect the newly calculated route rather than assuming old preparation timing.
 
 ## Run without hand-calculating timing
 
-From the repository root, with the simulation/calibration environment installed:
+To plan or simulate with the corrected water mass, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --plan-only --profile weld --cycles 1
-.venv/bin/python scripts/control_weld.py --simulate --profile weld --cycles 1
+.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --profile weld --cycles 1
+.venv/bin/python scripts/control_weld.py --gun apw503_water --simulate --profile weld --cycles 1
 ```
 
 The ROS 2 package also exposes `ros2 run controls control_weld` after building and
@@ -182,7 +182,10 @@ Equivalent angles a full turn away are not interchangeable cable positions.
 By operator request on Nov 24, hardware model spatial clearance is advisory for
 the complete path and runtime checks. Floor, self-contact and environment
 warnings remain visible, but they do not reject a path, force a detour or scale
-tracker correction. Simulation retains enforced spatial clearance. This policy
+tracker correction. Simulation enforces spatial clearance except against
+`preview_floor`. For both guns the plane supports the wheels, sets the seam
+reference and gives advisory arm clearance without exerting force on the arm.
+The journal and plan record `preview_floor_policy` as `advisory`. The general policy
 is recorded as `spatial_clearance_policy` in the journal and accepted plan and is
 part of the weave-cache identity. Raw/cable limits, D3 closure and explicit
 adjacent mechanical stops remain enforced. The reviewed A3 retreat remains
@@ -229,9 +232,10 @@ ceiling. The host command is the reference plus velocity lead and PID correction
 This is position pre-emphasis, not a signed velocity/torque feedforward input to
 the drive. There are no drive gain, mode, current or firmware changes.
 
-Tracker v7 is the operator-selected baseline restored on Nov 24. Its explicit
-`--weld-response-profile` uses the exact version-1 profile from the first
-physical v7 run. `controller/weld_response.py` compiles bounded periodic
+Tracker v7 is the operator-selected historical baseline restored on Nov 24.
+Its version-1 `--weld-response-profile` remains bound to the first physical
+v7 run. Both current tool models reject that response.
+`controller/weld_response.py` compiles bounded periodic
 position feedforward from the command-to-shaft response on A1/A6. It retains
 three harmonics, caps inverse gain at two, normalizes predicted stroke, and adds
 proportional residual gain 0.15 capped at 0.20 deg A1 / 0.05 deg A6. Ordinary
@@ -242,7 +246,7 @@ compensation, with no ILC or online learning.
 The first 0.578 s cycle uses the original quintic `periodic_blend` expansion;
 subsequent 20 mm / 1.730 Hz cycles retain the original nominal path. Combined
 A1/A6 command-span ceilings remain 4/1 deg, with speed/acceleration checks.
-The active profile's response frequencies, damping and delays are preserved
+The archived profile's response frequencies, damping and delays are preserved
 exactly, rather than refitted after each run. The saved v7 fixture includes its
 accepted path and all 561 commands; rollback regression reproduces its startup
 reference and dispatches within 1e-10 deg.
@@ -422,7 +426,7 @@ during calculation. Reports separate `planning_timing_s` from preparation time.
 See the [seeded benchmark and reproduction commands](PLANNER_BENCHMARK.md).
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld \
+.venv/bin/python scripts/control_weld.py --gun apw503_water --simulate --arm --profile weld \
   --mapping PATH_TO_REVIEWED_MAPPING --initial-pose PATH_TO_MATCHING_STANDBY \
   --start-report PATH_TO_SAVED_START --max-speed-deg-s 10 \
   --prep-seconds 5 --optimize-preparation --cycles 1
@@ -468,7 +472,7 @@ its total preparation estimate; the requested preparation goal does not override
 minimum or measured settling. The default is zero additional minimum; optimized
 raised routes still retain their authored two-second lowering floor.
 
-The Nov 17 direct route reaches the modeled floor guard with unequal synthetic
+The Nov 17 direct route reached the former floor guard with unequal synthetic
 joint lag. The raised route is exercised against those starts with the same
 lagging fake shafts and unchanged runtime guards. Manual jogging differs from
 this coordinated path: at 10 deg/s it permits up to 10 degrees of forward target
@@ -536,10 +540,10 @@ Evidence is in [the Nov 17 review](measurements/arm-preparation-review-2026-11-1
 
 ```bash
 .venv/bin/python -m pip install -r src/controls/search-requirements.txt
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python scripts/optimize_weld.py \
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python scripts/optimize_weld.py --gun apw503_water \
   --output-dir build/weld/my-search --seeds 11 23 47 \
   --generations 12 --population 12 --workers 6
-.venv/bin/python scripts/control_weld.py --simulate --profile weld --cycles 1 \
+.venv/bin/python scripts/control_weld.py --gun apw503_water --simulate --profile weld --cycles 1 \
   --solution build/weld/my-search/solution.json
 ```
 
@@ -560,9 +564,9 @@ Saved artifacts predating A4/A5 mapping changes must be regenerated.
 ### Render the actual optimized plan
 
 ```bash
-.venv/bin/python scripts/control_weld.py --plan-only --profile weld --cycles 12 \
+.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --profile weld --cycles 12 \
   --solution build/weld/my-search/solution.json --output build/weld/animation-plan.json
-.venv/bin/python scripts/render_weld.py --plan build/weld/animation-plan.json \
+.venv/bin/python scripts/render_weld.py --gun apw503_water --plan build/weld/animation-plan.json \
   --output-dir build/weld/animation --approach-speedup 1
 ```
 
@@ -605,10 +609,10 @@ branch; periodic cubic interpolation avoids cycle-to-cycle null-space drift.
 D3 closure preserves the 150 mm rod connection spacing. Shape 1 retains +/-10 mm
 stroke and dwell; quintic ramps replace velocity steps. Exact polynomial extrema
 set a common time factor, reducing arm frequency and nominal chassis feed together.
-Initial and approach are retimed separately. A raised-tool path is checked when
-a direct transition clips the floor. Model validation bounds sample travel to
-0.2 deg and inspects 0.5 mm arm/environment clearance (advisory on hardware,
-enforced in simulation), with enforced 0.1 mm adjacent-stop checks in both modes.
+Initial and approach are retimed separately. A raised-tool path is checked on
+request or when an enforced check rejects the direct transition. Model validation
+bounds sample travel to 0.2 deg and checks 0.5 mm arm/environment clearance.
+The preview floor is advisory. Both modes enforce 0.1 mm adjacent-stop checks.
 
 `weld_start_check` records target/tip positions, residual and floor standoff. The
 authored 2 mm `WIRE_GAP` is independent of the reported post-prep joint sag.
@@ -626,12 +630,19 @@ readbacks and their limits are described in [DAMIAO_TORQUE_LIMITS.md](DAMIAO_TOR
 - Preparation/debug additionally use the selected <=100 deg/s request ceiling.
   The operator raised this request range on Nov 17; it does not raise the
   68.7549 deg/s motor command guard or 1.5 rad/s measured-speed trip.
-- Acceleration: D3-reduced inertia and gravity/bias use a derated torque reserve;
-  preparation is also capped at 30 deg/s². The model box is provisional.
+- The default torque budget is the lesser of 125% of rated output torque
+  and 80% of the selected trip, bounded by the gun-load rig. Offline plans
+  default to the gun-load rig and hardware still defaults to the standard rig.
+  Use the same `--arm-profile` for matching plans. See the
+  [effective joint budgets](WELDING_GUN_SELECTION.md#preview-floor-and-measured-mass-verification).
+- Coupled acceleration uses half the reserve after D3-reduced gravity and bias.
+  Preparation is also capped at 30 deg/s². The planner does not assess
+  above-rated duration, continuous holding or thermal duty.
 
-The operator estimates 6.5 kg moving load and 0.30 m COM extension at 24 V; CAD
-A1-descendant mass is about 0.898 kg. Distribution, orientation, inertia and payload
-remain unmeasured. Current mode 2 does not command model torques. LOAD-01 and
+The operator estimates 6.5 kg moving load and 0.30 m COM extension at 24 V.
+The original CAD estimate of about 0.898 kg downstream of A1 predates the
+1.75 kg air and 1.96 kg water assemblies. The remaining mass distribution and
+inertias are estimates. Current mode 2 does not command model torques. LOAD-01 and
 FEEDBACK-01 own later load compensation and sensor/ESO work.
 
 ## Independent debug outputs, no compensation
@@ -693,7 +704,8 @@ limits are documented in [software E-stop and reconnect](EMERGENCY_STOP.md).
 
 The explicit gun-load profile selects A2/A3 30 Nm and A4-A6 10 Nm reactive
 trips with independently verified TMAX 40/12.5. A1 remains 20/54 Nm. Standard
-profiles, planning torque budgets and drive gains remain unchanged. Matching
+profiles and drive gains remain unchanged. The planning budget above still
+reserves 20% of each reactive trip. Matching
 host/MC02 capabilities and disabled range readback are required; firmware setup
 is separate from normal panel launch. See [deployment and current status](ARM_RIG_TEST.md#expanded-gun-load-profile-a2a3-30-nm-a4-a6-10-nm).
 

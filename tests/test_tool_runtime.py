@@ -13,12 +13,19 @@ from controls.tools import standby as tool_standby
 
 class ToolRuntimeTests(unittest.TestCase):
     def setUp(self):
-        self.environment = patch.dict(os.environ, {}, clear=True)
+        self.environment = patch.dict(os.environ)
         self.environment.start()
         self.addCleanup(self.environment.stop)
+        for key in ("FORGE_WELDING_GUN", "FORGE_GUN_SESSION_OPTIONS",
+                    "FORGE_MODEL_DIR", "FORGE_TOOL_MANAGED_CONTEXT"):
+            os.environ.pop(key, None)
 
-    def test_default_keeps_water_arguments_and_explicit_selection_is_separate(self):
+    def test_default_air_and_water_overrides_preserve_common_arguments(self):
         argv = ["--simulate", "--arm", "--profile", "weld"]
+        self.assertEqual(runtime.split_selection(argv), ("apg35f_air", argv, False))
+        self.assertEqual(runtime.split_selection(["--gun", "apw503_water", *argv]),
+                         ("apw503_water", argv, True))
+        os.environ["FORGE_WELDING_GUN"] = "apw503_water"
         self.assertEqual(runtime.split_selection(argv), ("apw503_water", argv, False))
         self.assertEqual(runtime.split_selection(["--gun=apg35f_air", *argv]),
                          ("apg35f_air", argv, True))
@@ -26,18 +33,27 @@ class ToolRuntimeTests(unittest.TestCase):
     def test_air_response_rejected_before_model_or_owner_imports(self):
         with patch.object(runtime, "configure") as configure, \
              patch.object(runtime.importlib, "import_module") as imports:
-            result = runtime.main(["--gun", "apg35f_air", "--execute", "--arm",
+            result = runtime.main(["--execute", "--arm",
                                    "--weld-response-profile", "water-v7.json"])
         self.assertEqual(result, 2)
         configure.assert_not_called()
         imports.assert_not_called()
+
+    def test_mirror_uses_selected_geometry_without_injecting_motion_options(self):
+        for args, expected in (([], "apg35f_air"), (["--gun", "apw503_water"], "apw503_water")):
+            module = SimpleNamespace(main=lambda: sys.argv[1:])
+            with self.subTest(gun=expected), patch.object(runtime, "configure") as configure, \
+                    patch.object(runtime.importlib, "import_module", return_value=module):
+                self.assertEqual(runtime.mirror_main([*args, "--simulate"]), ["--simulate"])
+                configure.assert_called_once_with(expected, explicit=bool(args))
 
     def test_context_is_set_before_control_module_import(self):
         events = []
         module = SimpleNamespace(main=lambda argv: events.append(("main", argv)) or 0)
         with patch.object(runtime, "configure", side_effect=lambda *a, **k: events.append(("configure", a[0]))), \
              patch.object(runtime.importlib, "import_module", side_effect=lambda name: events.append(("import", name)) or module):
-            runtime._run_selected("controls.hardware.weld_app", ["--gun", "apg35f_air", "--simulate"])
+            runtime._run_selected("controls.hardware.weld_app", ["--simulate"])
+        self.assertEqual(events[0], ("configure", "apg35f_air"))
         self.assertEqual([e[0] for e in events], ["configure", "import", "main"])
         self.assertIn("--output", events[-1][1])
         self.assertIn("--initial-pose", events[-1][1])
@@ -77,10 +93,11 @@ class ToolRuntimeTests(unittest.TestCase):
 
     def test_legacy_explicit_model_override_is_preserved_without_selection(self):
         os.environ["FORGE_MODEL_DIR"] = "/legacy/custom-model"
+        self.assertEqual(runtime.split_selection([]), ("apw503_water", [], False))
         with patch.dict(sys.modules, {"simulation.paths": None}), \
              patch.object(runtime, "materialize_model") as materialize:
             path = runtime.configure("apw503_water", explicit=False)
-        self.assertEqual(path, Path("/legacy/custom-model"))
+        self.assertEqual(path, Path("/legacy/custom-model").resolve())
         materialize.assert_not_called()
 
     def test_no_in_place_switch_after_model_import(self):
@@ -156,7 +173,7 @@ class ToolRuntimeTests(unittest.TestCase):
         module = SimpleNamespace(main=lambda argv: calls.append(argv) or 0)
         with patch.object(runtime, "configure"), \
              patch.object(runtime.importlib, "import_module", return_value=module):
-            runtime._run_selected("controls.hardware.weld_app", ["--simulate"])
+            runtime._run_selected("controls.hardware.weld_app", ["--gun", "apw503_water", "--simulate"])
         self.assertEqual(calls, [["--simulate"]])
 
     def test_failed_cleanup_never_restarts(self):
@@ -192,7 +209,7 @@ class ToolRuntimeTests(unittest.TestCase):
              patch("controls.tools.selection.consume_pending_tool", return_value="apg35f_air"), \
              patch.object(runtime.os, "execv", side_effect=lambda *a: events.append("restart")) as execute, \
              patch.object(sys, "argv", ["scripts/control_weld.py"]):
-            self.assertEqual(runtime.main(["--simulate"]), 0)
+            self.assertEqual(runtime.main(["--gun", "apw503_water", "--simulate"]), 0)
         self.assertEqual(events, ["closed", "restart"])
         self.assertEqual(execute.call_args.args[1][-3:], ["--gun", "apg35f_air", "--simulate"])
 

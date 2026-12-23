@@ -1,4 +1,4 @@
-"""APG35F source geometry, TCP, preview inertia and stale-profile contracts."""
+"""Welding gun geometry, TCP, preview inertia and stale-profile contracts."""
 import source_paths
 import json
 from pathlib import Path
@@ -9,15 +9,30 @@ import mujoco
 import numpy as np
 from robot_description.tool_profiles import materialize_model
 from simulation.arm_calibration import scene_fingerprint
+from simulation.paths import load_model_spec
 from controls.controller.weld_response import WeldResponse
 from controls.tools.air_cooled import AirCooledTool
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = materialize_model("apg35f_air", cache_root=ROOT/"build/simulation/tool-models")
+WATER = materialize_model("apw503_water", cache_root=ROOT/"build/simulation/tool-models")
+LEGACY = ROOT/"src/robot_description/mujoco"
 PARTS = {"bracket", "cap", "gun_body", "gun_wire", "gun_neck", "gun_sleeve", "gun_nozzle"}
 
 
 class ToolGeometryTests(unittest.TestCase):
+    def test_water_mass_and_inertia_change_once_preserving_cad_center(self):
+        self.assertNotEqual(WATER, LEGACY)
+        for name in ("cad_robot.xml", "robot.xml", "arm_preview.xml", "scene_curved.xml", "scene_bumpy.xml"):
+            with self.subTest(model=name):
+                old = load_model_spec(LEGACY/name).compile()
+                new = load_model_spec(WATER/name).compile()
+                before, after = (m.body("l6_arm_linkage_d6") for m in (old, new))
+                self.assertAlmostEqual(float(before.mass[0]), 0.197009)
+                self.assertAlmostEqual(float(after.mass[0]), 1.96)
+                np.testing.assert_array_equal(after.ipos, before.ipos)
+                np.testing.assert_allclose(after.inertia, before.inertia * (1.96 / 0.197009), rtol=1e-5)
+
     def test_source_and_generated_models_share_the_authored_tcp(self):
         expected = np.array([-.00005, -.000530410989, -.223164003944])
         for name in ("cad_robot.xml", "robot.xml", "arm_preview.xml", "scene_curved.xml", "scene_bumpy.xml"):
@@ -51,7 +66,7 @@ class ToolGeometryTests(unittest.TestCase):
 
         # Check the actual compiled geometry too, so editing metadata alone
         # cannot hide a reversed mesh or a plate translated into the motor.
-        m = mujoco.MjModel.from_xml_path(str(MODEL/"robot.xml"))
+        m = load_model_spec(MODEL/"robot.xml").compile()
         d = mujoco.MjData(m)
         mujoco.mj_forward(m, d)
         body = d.body("l6_arm_linkage_d6")
@@ -86,7 +101,7 @@ class ToolGeometryTests(unittest.TestCase):
                     self.assertAlmostEqual(nearest, radius, delta=2e-7)
 
     def test_tcp_is_the_actual_distal_wire_face_and_points_outward(self):
-        m = mujoco.MjModel.from_xml_path(str(MODEL/"scene.xml"))
+        m = load_model_spec(MODEL/"scene.xml").compile()
         d = mujoco.MjData(m)
         mujoco.mj_forward(m, d)
         g = m.geom("collision_d6_gun_wire").id
@@ -127,7 +142,7 @@ class ToolGeometryTests(unittest.TestCase):
         tensor = np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]])
         for name in ("cad_robot.xml", "robot.xml", "arm_preview.xml", "scene_curved.xml", "scene_bumpy.xml"):
             with self.subTest(model=name):
-                m = mujoco.MjModel.from_xml_path(str(MODEL/name))
+                m = load_model_spec(MODEL/name).compile()
                 body = m.body("l6_arm_linkage_d6")
                 self.assertAlmostEqual(float(body.mass[0]), expected, places=10)
                 np.testing.assert_allclose(body.ipos, center, atol=1e-12)
@@ -149,12 +164,13 @@ class ToolGeometryTests(unittest.TestCase):
 
     def test_old_response_profile_rejects_the_new_model_identity(self):
         profile = json.loads((ROOT/"src/controls/config/weld_response_gun_20261124.json").read_text())
-        legacy = materialize_model("apw503_water")
-        self.assertEqual(scene_fingerprint(legacy/"robot.xml"), profile["scene_fingerprint"])
-        identity = scene_fingerprint(MODEL/"robot.xml")
-        self.assertNotEqual(identity, profile["scene_fingerprint"])
-        with self.assertRaisesRegex(ValueError, "scene_fingerprint does not match"):
-            WeldResponse(profile, None, dict(mapping_fingerprint=profile["mapping_fingerprint"], scene_fingerprint=identity))
+        self.assertEqual(scene_fingerprint(LEGACY/"robot.xml"), profile["scene_fingerprint"])
+        for model in (MODEL, WATER):
+            with self.subTest(model=model):
+                identity = scene_fingerprint(model/"robot.xml")
+                self.assertNotEqual(identity, profile["scene_fingerprint"])
+                with self.assertRaisesRegex(ValueError, "scene_fingerprint does not match"):
+                    WeldResponse(profile, None, dict(mapping_fingerprint=profile["mapping_fingerprint"], scene_fingerprint=identity))
 
 
 if __name__ == "__main__":

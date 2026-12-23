@@ -7,6 +7,9 @@ import numpy as np
 
 
 MAX_PREPARATION_SPEED_DEG_S = 100.0
+MAX_PLANNING_TORQUE_FRACTION = 1.25
+TRIP_MARGIN_FRACTION = 0.8
+GUN_LOAD_RIG = "arm_rig_gun_a2_a6_load.json"
 
 
 def joint_speed_policy(root=None):
@@ -28,23 +31,44 @@ def joint_speed_policy(root=None):
     return policy
 
 
+def arm_torque_trips(rig):
+    """Snapshot the selected arm's reactive trips in planner joint order."""
+    motors = rig["motors"]
+    if [m["unit"] for m in motors] != [f"A{i}" for i in range(1, 7)]:
+        raise ValueError("Six ordered motors required for torque planning")
+    return _validated_trips([m["torque_trip_nm"] for m in motors])
+
+
+def _validated_trips(trips):
+    if (not isinstance(trips, (tuple, list)) or len(trips) != 6
+            or any(isinstance(v, bool) or not isinstance(v, (float, int))
+                   or not math.isfinite(v) or v <= 0 for v in trips)):
+        raise ValueError("Six finite positive torque trips required")
+    return tuple(trips)
+
+
 def motor_constraints(
-    root, command_ceiling_deg_s=5.0, *, speed_fraction=0.5, torque_fraction=0.5, profile="debug"
+    root, command_ceiling_deg_s=5.0, *, speed_fraction=0.5,
+    torque_fraction=MAX_PLANNING_TORQUE_FRACTION, profile="debug", torque_trips_nm=None
 ):
     if profile not in ("debug", "weld"):
         raise ValueError("Unknown constraint profile")
     if (
         not 0 < command_ceiling_deg_s <= MAX_PREPARATION_SPEED_DEG_S
         or not 0 < speed_fraction <= 1
-        or not 0 < torque_fraction <= 1
+        or isinstance(torque_fraction, bool)
+        or not 0 < torque_fraction <= MAX_PLANNING_TORQUE_FRACTION
     ):
-        raise ValueError("Invalid commissioning or motor derating policy")
+        raise ValueError("Invalid commissioning or motor planning policy")
     root = Path(root)
     policy = joint_speed_policy(root)
     specs = json.loads((root / "src/controls/config/damiao_physics.json").read_text())
-    rig = json.loads((root / "src/robot_description/config/arm_rig_a1_a6.json").read_text())
+    rig = json.loads((root / "src/robot_description/config" / GUN_LOAD_RIG).read_text())
+    trips = arm_torque_trips(rig)
+    if torque_trips_nm is not None:
+        trips = tuple(map(min, trips, _validated_trips(torque_trips_nm)))
     rows = []
-    for motor in rig["motors"]:
+    for motor, trip in zip(rig["motors"], trips):
         spec = specs["models"][motor["model"]]
         values = [
             spec["rated_output_rpm_24v"],
@@ -65,9 +89,9 @@ def motor_constraints(
         if joint_cap is not None:
             native = min(native, joint_cap)
         deployment = min(command_ceiling_deg_s, native) if profile == "debug" else native
-        torque = min(
-            spec["rated_output_torque_nm"] * torque_fraction, motor["torque_trip_nm"] * 0.8
-        )
+        rated_torque = spec["rated_output_torque_nm"]
+        requested = rated_torque * torque_fraction
+        torque = min(requested, trip * TRIP_MARGIN_FRACTION)
         rows.append(
             dict(
                 joint=motor["unit"],
@@ -77,6 +101,9 @@ def motor_constraints(
                 deployment_deg_s=deployment,
                 joint_policy_speed_deg_s=joint_cap,
                 native_guarded_speed_deg_s=native,
+                rated_output_torque_nm=rated_torque,
+                requested_torque_budget_nm=requested,
+                torque_trip_nm=trip,
                 torque_budget_nm=torque,
                 internal_reduction=spec["reduction_ratio"],
                 protocol_vmax_rad_s=motor["ranges"]["vmax"],
@@ -97,7 +124,9 @@ def motor_constraints(
         secondary_jog_smoothing=False,
         host_commissioning_ceiling_deg_s=command_ceiling_deg_s,
         voltage_basis="24 V specification, conservative across listed variants; not a measured supply voltage",
-        policy="Rated continuous output, not peak torque or no-load speed. Fractions are design margins.",
+        torque_trip_fraction=TRIP_MARGIN_FRACTION,
+        policy="Planning torque may exceed rated output. The trip margin still applies. "
+               "Continuous holding, overload duration and thermal duty are unqualified.",
         dynamics_qualified=False,
         hardware_qualified=False,
     )
@@ -206,7 +235,7 @@ def dynamics_constraints(geometry, raw_samples, constraints, *, acceleration_pol
     reserve = budget - max_bias
     if np.any(reserve <= 0):
         raise ValueError(
-            "Model static torque exceeds derated budget: "
+            "Model static torque exceeds planning budget: "
             + str(dict(bias=max_bias.tolist(), budget=budget.tolist()))
         )
     weights = np.array([row["physical_design_deg_s"] for row in constraints["joints"]])

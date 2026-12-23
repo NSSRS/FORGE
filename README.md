@@ -22,14 +22,12 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   ENCOS torque-off and lamp wiring remain unverified. See the
   [controls and limits](docs/EMERGENCY_STOP.md) and
   [remaining integration work](docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration).
-- **Welding-gun selection:** simulation and physical-control panels now offer
-  APW503 water-cooled and APG35F air-cooled profiles. The corrected air tool has
-  separate geometry, TCP, estimated inertia, standby and tracking data, with
-  **1.75 kg measured tool mass**. The updated model currently encounters a
-  wire/floor contact during simulated startup; the earlier 1.694 Hz result
-  belongs to its superseded CAD mass. Water-cooled behavior is unchanged. See
+- **Welding-gun selection:** the arm mirror and weld panel default to the
+  **1.75 kg APG35F air-cooled** assembly. The preview floor is advisory for
+  the arm. Select `--gun apw503_water` for the **1.96 kg APW503**. Both
+  six-cycle plans pass offline with the gun-load profile. See
   [selection and comparison](docs/WELDING_GUN_SELECTION.md).
-- **Water-cooled welding:** the operator selected **v7**, with exact sampled commands and
+- **Historical water-cooled welding:** the operator selected **v7**, with exact sampled commands and
   bounded A1/A6 response compensation. Matched-cycle tip RMS is 2.168 mm and
   orientation peak 0.759 deg; startup still peaks at 1.095 deg. Further tuning
   and ILC are deferred. Preserve the [baseline and reusable scheme](docs/measurements/arm-weld-v7-baseline-2026-11-24.json).
@@ -106,11 +104,11 @@ owning modules, profiles, entry points and report/log locations.
 
 ## Robot model and preview
 
-The original APW503 model remains the default. To inspect the corrected APG35F
-tool in the weld panel with fake motors and outputs initially off:
+To inspect the default APG35F in the weld panel with fake motors and outputs
+initially off, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld --gun apg35f_air
+.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld
 ```
 
 Gun-specific source assets live in `src/robot_description/tool_profiles/`;

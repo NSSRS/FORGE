@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 import json
 from pathlib import Path
-import sys
 
 import mujoco as mj
 import numpy as np
@@ -45,19 +44,15 @@ class AirCooledTool:
         # the compiled site direction is checked after MuJoCo resolves it.
 
 
-def floor_scene(seam_length=.072):
+def floor_scene(seam_length=.072, *, for_planning=False):
     """Build the APG35F floor scene with the corrected, authored tool frame."""
-    from controls.simulation.weave_xy_z import SEAM_XY, SEAM_WIDTH, check_arm_contacts
+    from controls.simulation.weave_xy_z import SEAM_XY, SEAM_WIDTH, settle_floor_scene
     from simulation.arm_closure import ArmClosure
-    from simulation.arm_sweep import descendant_bodies
+    from simulation.paths import load_model_spec
     from simulation.preview_sim import ARM_DRIVES
 
     tool = AirCooledTool.load()
-    spec = mj.MjSpec.from_file(str(tool.model_directory / "scene.xml"))
-    if sys.platform == "win32":
-        names = {Path(asset.file).name for asset in spec.meshes if asset.file}
-        spec.assets.update({name: (tool.model_directory / spec.meshdir / name).read_bytes()
-                            for name in names})
+    spec = load_model_spec(tool.model_directory / "scene.xml")
     tool.validate_site(spec)
     wall = spec.geom("steel_wall")
     wall_face = wall.pos[1] + wall.size[1]
@@ -88,10 +83,4 @@ def floor_scene(seam_length=.072):
         data.joint(name).qpos[0] = data.actuator(name + "_target").ctrl[0] = angle
     if not closure.apply(data):
         raise RuntimeError("APG35F approach pose cannot close the D3 linkage")
-    mj.mj_forward(model, data)
-    bodies = descendant_bodies(model, model.body(ARM_DRIVES[0]).id)
-    for _ in range(round(1 / model.opt.timestep)):
-        mj.mj_step(model, data)
-        check_arm_contacts(model, data, bodies)
-    mj.mj_forward(model, data)
-    return model, data
+    return settle_floor_scene(model, data, for_planning=for_planning)

@@ -356,9 +356,18 @@ class WeldResponseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Recalculate'):c.load_plan(plan)
         self.assertFalse(arm.enabled)
 
+    def test_corrected_water_model_rejects_v7_before_opening_panel(self):
+        result = subprocess.run([
+            sys.executable, str(ROOT/'scripts/control_weld.py'), '--gun', 'apw503_water',
+            '--simulate', '--arm', '--tracker', 'pid', '--weld-response-profile',
+            str(ROOT/'src/controls/config/weld_response_gun_20261124.json'),
+        ], cwd=ROOT, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('Response profile belongs to a different model', result.stderr)
+
     def test_cli_rejects_mixed_trial_modes_before_opening_any_owner(self):
         for extra in (['--weld-a1-shaper-only'],['--single-pass'],['--chassis'],['--tracker','paced']):
-            result=subprocess.run([sys.executable,str(ROOT/'scripts/control_weld.py'),
+            result=subprocess.run([sys.executable,str(ROOT/'scripts/control_weld.py'), '--gun', 'apw503_water',
                                    '--arm','--weld-response-profile',str(ROOT/'src/controls/config/weld_response_gun_20261124.json'),*extra],
                                   cwd=ROOT,capture_output=True,text=True)
             self.assertEqual(result.returncode,2)

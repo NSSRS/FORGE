@@ -75,10 +75,12 @@ The operator confirmed the earlier A1 undervoltage issue was fixed.
 
 ## Welding-gun selection (2026-12-07)
 
-The existing simulation and hardware panels select APW503 water-cooled (default)
-or APG35F air-cooled. Read `docs/WELDING_GUN_SELECTION.md` before tool changes.
-Keep the original water MJCF, calibration, response profile and behavior intact;
-air assets/data live under `src/robot_description/tool_profiles/apg35f_air/`,
+The arm mirror and weld panel default to APG35F air-cooled. Use
+`--gun apw503_water` for the corrected 1.96 kg water-cooled model.
+Read `docs/WELDING_GUN_SELECTION.md` before tool changes.
+Keep the original water MJCF, calibration and v7 response intact for historical analysis.
+The active water model uses a separate cache with scaled inertia and the CAD center of mass.
+Air assets/data live under `src/robot_description/tool_profiles/apg35f_air/`,
 and its adapters under `src/controls/controls/tools/`. Never edit the original
 operator CAD sources; work with copies in the designated workspace.
 
@@ -93,12 +95,12 @@ not reuse a raw standby from another calibration or substitute it for feedback.
 
 The previous 0.571891 kg air model reached 1.694460 Hz at 20 mm stroke and 6 mm
 feed per cycle by allocating the existing torque reserve to path acceleration.
-At 1.75 kg, the existing simulated startup rejects a wire/floor contact before
-planning; no current effective rate is validated. See the measured-mass review
-linked in `docs/WELDING_GUN_SELECTION.md`. Do not hide this by changing guards.
-Torque budgets, the half-reserve margin, speed/current trips and preparation
-limits are unchanged. The earlier 0.819737 Hz estimate is superseded; water
-still reproduces 1.729910 Hz. Reuse the existing planner/controller/optimizer.
+The six-cycle offline gun-load plans now reach 1.372 Hz for 1.75 kg air and
+0.942 Hz for 1.96 kg water. The preview floor is advisory for the arm.
+Planning uses 125% of rated torque capped at 80% of the applicable trip.
+Above-rated duty remains unqualified. Preserve the half-reserve margin,
+speed/current trips and preparation limits. See `docs/WELDING_GUN_SELECTION.md`.
+Reuse the existing planner/controller/optimizer.
 Air tracking starts with explicitly unmeasured zero lag; never transplant the
 water v7 response coefficients or rewrite old plan identities. Earlier full-path
 and fake-shaft results belong to the old mass; no air-tool hardware was operated.
@@ -202,8 +204,9 @@ now uses the exact version-1 profile from `20261124T101206.334308Z-lz462pcc`,
 tracker version 7, periodic-blend startup and A1/A6 residual caps 0.20/0.05 deg.
 Retain bounded three-harmonic amplitude/phase compensation, exact reference
 increments, no stacked weld lead/PID, unchanged A2-A5/preparation, shared startup
-reference and all guards. The active profile covers only the recorded arm-only
-1.96 kg gun setup; ILC remains deferred. The v8 profile is test data only.
+reference and all guards. The archived profile covers only the recorded arm-only
+setup with the historical scene and timing. Neither current gun can use it.
+ILC remains deferred. The v8 profile is test data only.
 See `docs/measurements/arm-weld-v7-baseline-2026-11-24.json` for the exact
 parameters and reusable scheme. V7 steady matched-cycle tip RMS is 2.168 mm,
 fitted lag 3.19 ms and orientation peak 0.759 deg. Whole-pass startup peak
@@ -273,7 +276,8 @@ advisory throughout planning, recovery, approach, welding and tracker correction
 Floor/self/environment contacts remain visible but must not block hardware
 motion or force detours. Explicit mechanical stops and D3 closure still apply.
 The measured angle extent ends before approach/welding. Simulation retains
-strict pose and spatial checks. Physical qualification remains open.
+strict pose and spatial checks except for the advisory `preview_floor` plane,
+which supports the wheels and sets the seam reference. Physical qualification remains open.
 
 The special A3 contact retreat permits up to 0.25 deg startup excess above 151.39 deg, with a separate
 checked inward retreat to 149.39 deg at <=1 deg/s and <=5 deg/s². It requires

@@ -9,7 +9,7 @@ import tempfile
 import numpy as np
 
 from controls.controller.calibration import fit_alignment, derive_measured_configuration
-from controls.controller.limits import motor_constraints, trajectory_feasibility, joint_speed_policy
+from controls.controller.limits import arm_torque_trips, motor_constraints, trajectory_feasibility, joint_speed_policy
 from controls.controller.weld_plan import JointPath, retime, smooth_level, initial_from_model
 from motors.arm_calibration import CalibrationMap
 
@@ -66,10 +66,29 @@ class MotorConstraintTests(unittest.TestCase):
             [j["physical_design_deg_s"] for j in limits["joints"]], [300, 108, 108, 360, 360, 360]
         )
         self.assertEqual([j["deployment_deg_s"] for j in limits["joints"]], [10] * 6)
-        self.assertEqual(
-            [j["torque_budget_nm"] for j in limits["joints"]], [10, 6, 6, 1.75, 1.75, 1.75]
-        )
+        self.assertEqual(limits["torque_fraction"], 1.25)
+        self.assertEqual(limits["torque_trip_fraction"], 0.8)
+        self.assertEqual([j["requested_torque_budget_nm"] for j in limits["joints"]],
+                         [25, 15, 15, 4.375, 4.375, 4.375])
+        self.assertEqual([j["torque_budget_nm"] for j in limits["joints"]],
+                         [16, 15, 15, 4.375, 4.375, 4.375])
         self.assertFalse(limits["dynamics_qualified"])
+
+    def test_selected_trip_margin_and_fraction_both_limit_planning(self):
+        standard = json.loads((ROOT / "src/robot_description/config/arm_rig_a1_a6.json").read_text())
+        trips = arm_torque_trips(standard)
+        limits = motor_constraints(ROOT, profile="weld", torque_trips_nm=trips)
+        np.testing.assert_allclose([j["torque_budget_nm"] for j in limits["joints"]],
+                                   [16, 9.6, 9.6, 2.8, 2.8, 2.8])
+        lower = motor_constraints(ROOT, torque_fraction=0.5)
+        self.assertEqual([j["torque_budget_nm"] for j in lower["joints"]],
+                         [10, 6, 6, 1.75, 1.75, 1.75])
+        for fraction in (1.251, True, 0, math.nan, math.inf):
+            with self.assertRaises(ValueError):
+                motor_constraints(ROOT, torque_fraction=fraction)
+        for invalid in (trips[:-1], [math.nan] * 6, [0] * 6, [True] * 6):
+            with self.assertRaises(ValueError):
+                motor_constraints(ROOT, torque_trips_nm=invalid)
 
     def test_no_rated_speed_can_raise_host_debug_ceiling(self):
         with self.assertRaises(ValueError):

@@ -8,13 +8,16 @@ from pathlib import Path
 import sys
 import uuid
 
-from robot_description.tool_profiles import DEFAULT_TOOL, TOOL_IDS, materialize_model
+from robot_description.tool_profiles import BASE_TOOL, DEFAULT_TOOL, TOOL_IDS, materialize_model
 
 
 def split_selection(argv):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    # A preselected legacy model directory still means water unless the
+    # operator explicitly selects a gun. Never label that model as air.
+    default = BASE_TOOL if os.environ.get("FORGE_MODEL_DIR") else DEFAULT_TOOL
     parser.add_argument("--gun", choices=TOOL_IDS,
-                        default=os.environ.get("FORGE_WELDING_GUN", DEFAULT_TOOL))
+                        default=os.environ.get("FORGE_WELDING_GUN", default))
     args, remaining = parser.parse_known_args(argv)
     if args.gun not in TOOL_IDS:
         raise ValueError(f"Unknown welding gun: {args.gun}")
@@ -26,7 +29,7 @@ def configure(tool_id, *, explicit=True):
     # Model modules cache their directory at import time. Never switch an active
     # session in place; planner children inherit this selection through env.
     managed = os.environ.get("FORGE_TOOL_MANAGED_CONTEXT") == "1"
-    keep_override = tool_id == DEFAULT_TOOL and not explicit and not managed
+    keep_override = tool_id == BASE_TOOL and not explicit and not managed
     workspace = Path(__file__).resolve().parents[4]
     cache_root = (workspace / "build/simulation/tool-models"
                   if (workspace / "scripts").is_dir() else None)
@@ -106,7 +109,7 @@ def _run_selected(module_name, argv):
     # --help does not need to create a model cache or import a motor owner.
     help_requested = "--help" in remaining or "-h" in remaining
     if help_requested:
-        print("Gun selection: --gun {apw503_water,apg35f_air}; default: apw503_water")
+        print(f"Gun selection: --gun {{{','.join(TOOL_IDS)}}}; default: {DEFAULT_TOOL}")
     else:
         configure(tool_id, explicit=explicit)
     if module_name == "controls.hardware.weld_app":
@@ -162,6 +165,11 @@ def weave_main(argv=None):
     except (ValueError, RuntimeError, OSError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
+
+
+def mirror_main(argv=None):
+    return _run_selected("visualization.arm_pose_mirror",
+                         list(sys.argv[1:] if argv is None else argv))
 
 
 def analysis_main(argv=None):

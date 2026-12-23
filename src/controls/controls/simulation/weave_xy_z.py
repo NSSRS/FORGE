@@ -3,8 +3,6 @@ import argparse
 import csv
 from contextlib import nullcontext
 from itertools import cycle
-from pathlib import Path
-import sys
 import time
 
 import mujoco as mj
@@ -14,7 +12,7 @@ from scipy.optimize import least_squares
 from controls.weave_xy_z import PHASE, reference
 from simulation.arm_closure import ArmClosure
 from simulation.arm_sweep import descendant_bodies
-from simulation.paths import MODEL_DIR
+from simulation.paths import MODEL_DIR, load_model_spec
 from simulation.preview_sim import ARM_DRIVES
 from simulation.velocity_control import DRIVEN_JOINTS, WHEEL_DIRECTIONS
 from simulation.weave_viewer import weave_viewer
@@ -42,16 +40,12 @@ def wire_direction(floor_angle_deg):
 TARGET_WIRE = wire_direction(WIRE_TO_FLOOR_DEG)
 
 
-def floor_scene(seam_length=.072):
+def floor_scene(seam_length=.072, *, for_planning=False):
     from controls.tools.context import current_tool_id
     if current_tool_id() == "apg35f_air":
         from controls.tools.air_cooled import floor_scene as air_cooled_floor_scene
-        return air_cooled_floor_scene(seam_length)
-    spec = mj.MjSpec.from_file(str(MODEL_DIR / "scene.xml"))
-    if sys.platform == "win32":
-        # Python opens the Unicode CAD filenames on NTFS and WSL shares.
-        names = {Path(mesh.file).name for mesh in spec.meshes if mesh.file}
-        spec.assets.update({name: (MODEL_DIR / spec.meshdir / name).read_bytes() for name in names})
+        return air_cooled_floor_scene(seam_length, for_planning=for_planning)
+    spec = load_model_spec(MODEL_DIR / "scene.xml")
     wall = spec.geom("steel_wall")
     wall_face = wall.pos[1] + wall.size[1]
     spec.delete(wall)
@@ -79,11 +73,27 @@ def floor_scene(seam_length=.072):
         data.joint(name).qpos[0] = data.actuator(name + "_target").ctrl[0] = angle
     if not closure.apply(data):
         raise RuntimeError("Centered approach pose cannot close the D3 linkage")
-    mj.mj_forward(model, data)
+    return settle_floor_scene(model, data, for_planning=for_planning)
+
+
+def settle_floor_scene(model, data, *, for_planning):
+    """Settle on the wheels alone. Kinematic previews still report floor gaps."""
+    from controls.controller.collision_filter import exclude_arm_floor_pairs
+
     bodies = descendant_bodies(model, model.body(ARM_DRIVES[0]).id)
+    masks = (model.geom_contype, model.geom_conaffinity, model.body_contype, model.body_conaffinity)
+    if for_planning:
+        original = [mask.copy() for mask in masks]
+    exclude_arm_floor_pairs(model, np.isin(model.geom_bodyid, list(bodies)))
+    mj.mj_forward(model, data)
     for _ in range(round(1 / model.opt.timestep)):
         mj.mj_step(model, data)
         check_arm_contacts(model, data, bodies)
+    if for_planning:
+        # The planner uses collision queries only, so contacts here cannot
+        # apply forces or change the settled chassis pose.
+        for mask, saved in zip(masks, original):
+            mask[:] = saved
     mj.mj_forward(model, data)
     return model, data
 

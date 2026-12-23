@@ -11,7 +11,7 @@ import numpy as np
 
 from controls.controller.path_sampling import geometry_times, interval_peaks
 from controls.controller.weld_plan import JointPath, Settings, move_path
-from controls.controller.collision_filter import retain_arm_pairs
+from controls.controller.collision_filter import exclude_arm_floor_pairs, retain_arm_pairs
 from controls.controller.planning_cache import cached_weave, clear_planning_caches
 from controls.controller.preparation_search import stopped_move_lower_bound, fit_timing
 
@@ -74,6 +74,26 @@ class GeometrySamplingTests(unittest.TestCase):
 
 
 class ArmCollisionFilterTests(unittest.TestCase):
+    def test_preview_floor_only_loses_arm_pairs(self):
+        # Include asymmetric wheel/floor and arm/floor pairs and a visual geom.
+        types = np.array([1, 2, 4, 2, 1, 0])
+        affinity = np.array([2, 0, 1, 4, 3, 0])
+        arm = np.array([False, False, False, True, True, True])
+        model = SimpleNamespace(geom_contype=types, geom_conaffinity=affinity,
+            geom_bodyid=np.arange(6), body_contype=types.copy(), body_conaffinity=affinity.copy(),
+            geom=lambda name: SimpleNamespace(id={"preview_floor": 0}[name]))
+
+        def pairs():
+            directed = (types[:, None] & affinity) != 0
+            return directed | directed.T
+
+        expected = pairs()
+        expected[0, arm] = expected[arm, 0] = False
+        exclude_arm_floor_pairs(model, arm)
+        np.testing.assert_array_equal(pairs(), expected)
+        np.testing.assert_array_equal(model.body_contype, types)
+        np.testing.assert_array_equal(model.body_conaffinity, affinity)
+
     def test_pair_equivalence_including_asymmetric_types_and_body_aggregates(self):
         rng = np.random.default_rng(34)
         types, affinity = rng.integers(0, 32, (2, 100))

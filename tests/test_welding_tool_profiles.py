@@ -25,6 +25,10 @@ class ToolProfileIsolationTests(unittest.TestCase):
             (self.base / name).write_text(value)
         (self.base / 'assets/shared.stl').write_bytes(b'common geometry')
         (self.base / 'assets/old.stl').write_bytes(b'water geometry')
+        for name in ('cad_robot.xml', 'robot.xml', 'arm_preview.xml', 'scene_curved.xml', 'scene_bumpy.xml'):
+            (self.base / name).write_text(
+                '<mujoco><body name="l6_arm_linkage_d6"><inertial mass="0.197009" '
+                'fullinertia="1 1 1 0 0 0"/></body></mujoco>')
         self.overlay = self.root / 'tool_profiles/apg35f_air/model'
         (self.overlay / 'assets').mkdir(parents=True)
         (self.overlay / 'robot.xml').write_text('<mujoco model="air"/>')
@@ -36,6 +40,8 @@ class ToolProfileIsolationTests(unittest.TestCase):
                    'id': tool_id, 'label': tool_id, 'description': tool_id,
                    'model_overlay': 'model' if tool_id == 'apg35f_air' else None,
                    'remove_base_assets': ['old.stl']}
+            if tool_id == 'apw503_water':
+                doc.update(mass_kg=1.96, d6_source_mass_kg=0.197009, remove_base_assets=[])
             (folder / 'profile.json').write_text(json.dumps(doc))
         self.cache = self.root / 'cache'
         self.resolve = patch.object(profiles, '_package_directory', return_value=self.root)
@@ -46,7 +52,10 @@ class ToolProfileIsolationTests(unittest.TestCase):
         before = {p.relative_to(self.base): p.read_bytes() for p in self.base.rglob('*') if p.is_file()}
         air = profiles.materialize_model('apg35f_air', self.cache)
         with patch.dict(os.environ, {'FORGE_MODEL_DIR': str(air)}):
-            self.assertEqual(profiles.materialize_model('apw503_water', self.cache), self.base)
+            water = profiles.materialize_model('apw503_water', self.cache)
+            self.assertNotIn(water, (air, self.base))
+            self.assertIn('mass="1.96"', (water / 'robot.xml').read_text())
+            self.assertEqual((water / 'assets/old.stl').read_bytes(), b'water geometry')
         after = {p.relative_to(self.base): p.read_bytes() for p in self.base.rglob('*') if p.is_file()}
         self.assertEqual(before, after)
         self.assertFalse((air / 'config.json').exists())
@@ -54,6 +63,24 @@ class ToolProfileIsolationTests(unittest.TestCase):
         self.assertEqual((air / 'assets/shared.stl').read_bytes(), b'common geometry')
         self.assertEqual((air / 'assets/new.stl').read_bytes(), b'air geometry')
         self.assertEqual((air / 'robot.xml').read_text(), '<mujoco model="air"/>')
+
+    def test_default_uses_air_overlay_not_the_base_mjcf(self):
+        self.assertEqual(profiles.get_profile().id, 'apg35f_air')
+        model = profiles.materialize_model(cache_root=self.cache)
+        self.assertEqual(model, profiles.materialize_model('apg35f_air', self.cache))
+        self.assertEqual((model / 'robot.xml').read_text(), '<mujoco model="air"/>')
+        self.assertNotEqual(profiles.materialize_model('apw503_water', self.cache), model)
+
+    def test_water_mass_never_falls_back_to_legacy_cad(self):
+        profile = self.root / 'tool_profiles/apw503_water/profile.json'
+        doc = json.loads(profile.read_text())
+        for field in ('d6_source_mass_kg', 'mass_kg'):
+            profile.write_text(json.dumps({k: v for k, v in doc.items() if k != field}))
+            with self.assertRaisesRegex(ValueError, 'Invalid water tool mass'):
+                profiles.materialize_model('apw503_water', self.cache)
+        profile.write_text(json.dumps(dict(doc, d6_source_mass_kg=1.96)))
+        with self.assertRaisesRegex(ValueError, 'Unexpected APW503 D6 source mass'):
+            profiles.materialize_model('apw503_water', self.cache)
 
     def test_profile_and_common_geometry_changes_get_new_models(self):
         first = profiles.materialize_model('apg35f_air', self.cache)

@@ -68,6 +68,7 @@ class Settings:
     approach_lift_m: float = 0.0
     lowering_min_s: float = 0.0
     preparation_planner: str = "direct-first"
+    torque_trips_nm: tuple | None = None
 
     def __post_init__(self):
         for name in (
@@ -337,7 +338,8 @@ class WeldGeometry:
                 ).tolist()
         for row in candidates.values():
             row["warning"] = row["distance_mm"] < clearance_mm
-            row["blocked"] = row["warning"] and self.enforce_spatial_clearance
+            row["blocked"] = (row["warning"] and self.enforce_spatial_clearance
+                              and "preview_floor" not in row["geom_names"])
         return list(candidates.values())
 
     def check(self, raw, *, clearance_mm=None):
@@ -463,7 +465,7 @@ class WeldGeometry:
             self.contact_report = self.inspect_contacts(clearance * 1000)
         warnings = []
         # Hardware model space is advisory throughout motion, including tracker
-        # corrections. Simulation still enforces it after the observed knot.
+        # corrections. Simulation enforces non-floor pairs after the observed knot.
         # Explicit mechanical stops below remain independent of this policy.
         observed_knot = (measured_start is not None
                          and np.max(abs(raw - measured_start.raw)) <= 1e-9)
@@ -476,10 +478,12 @@ class WeldGeometry:
                     else f"{contact['distance_mm']:.3f} mm ({contact['basis']})"
                 )
                 message = f"Arm/environment clearance: {contact['geom_names']}, {detail}"
-                if self.enforce_spatial_clearance and not (observation or observed_knot):
+                if contact["blocked"] and not (observation or observed_knot):
                     raise ValueError(message)
                 if not self.enforce_spatial_clearance:
                     message += " (advisory; does not block hardware motion)"
+                elif not contact["blocked"]:
+                    message += " (advisory preview floor)"
                 warnings.append(message)
         # The endpoint pair is checked with signed contact depth immediately
         # after this call. Do not also compute its expensive unsigned distance.
@@ -493,7 +497,9 @@ class WeldGeometry:
                 if not (observation or observed_knot):
                     raise ValueError(message)
                 warnings.append(message)
-        return warnings if observation or measured_start is not None or not self.enforce_spatial_clearance else None
+        if warnings or observation or measured_start is not None or not self.enforce_spatial_clearance:
+            return warnings
+        return None
 
     def solve(
         self, target, *, free_yaw=False, preference=None, weights=None, fixed_yaw=0.0
@@ -773,7 +779,8 @@ def validate_search_solution(document, geometry, settings, constraints):
 
 def solve_weave(geometry, settings, root):
     constraints = motor_constraints(
-        root, settings.max_speed_deg_s, profile=settings.limit_profile
+        root, settings.max_speed_deg_s, profile=settings.limit_profile,
+        torque_trips_nm=settings.torque_trips_nm,
     )
     deployment = np.array([r["deployment_deg_s"] for r in constraints["joints"]])
     physical = np.array([r["physical_design_deg_s"] for r in constraints["joints"]])
@@ -875,7 +882,8 @@ def solve_weave(geometry, settings, root):
         total_time_scale=settings.time_scale * factor,
         automatic_retime=settings.auto_retime,
         guarantee="best of evaluated candidates; not a global optimum",
-        physical_design_scope="provisional reduced inertia and derated rated specs; excludes host debug caps; native guard feasibility is reported separately, not executable authorization",
+        physical_design_scope="Provisional reduced inertia and trip-limited planning torque. "
+                              "Above-rated duty is unqualified. Native guard feasibility is reported separately.",
         switch_policy="output gating only; inactive counterpart assumed to follow nominal trajectory",
     )
 
@@ -1108,6 +1116,7 @@ def build_plan(request):
         mapping=mapping.document,
         scene_fingerprint=fingerprint,
         spatial_clearance_policy="advisory" if hardware_start else "enforced",
+        preview_floor_policy="advisory",
         current_raw_deg=recovered.tolist(),
         initial_raw_deg=initial.tolist(),
         home=home.document(),

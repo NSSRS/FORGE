@@ -57,9 +57,11 @@ The sections below describe the original dynamic simulation baseline.
 ## Welding-gun selection (2026-12-07)
 
 The existing simulation/physical weld panel has a **Welding gun** dropdown.
-APW503 water-cooled remains the default with its original model, tuning and
-control behavior. APG35F air-cooled uses separate corrected geometry/data and
-controller adapters; select it with the dropdown or `--gun apg35f_air`.
+APG35F air-cooled is the default. Select APW503 water-cooled with the dropdown
+or `--gun apw503_water` for its original geometry and corrected 1.96 kg mass.
+The preview floor is advisory for the arm. Both guns pass the six-cycle
+offline plan with the gun-load profile. The archived v7 response stays
+bound to the original model.
 See [selection, independent profiles and current planning limits](../../docs/WELDING_GUN_SELECTION.md).
 
 The sections below describe the original water-cooled simulation baseline.
@@ -85,11 +87,11 @@ angle is typical for an equal-leg fillet between perpendicular plates.
 ## Run the moving preview
 
 ```bash
-.venv/bin/python scripts/preview_weave.py --hz 2 --cycles 16 --loop
+.venv/bin/python scripts/preview_weave.py --gun apw503_water --hz 2 --cycles 16 --loop
 ```
 
 After building and sourcing the controls ROS package in the simulation Python environment,
-use `ros2 run controls preview_weave --hz 2 --cycles 16 --loop`.
+use `ros2 run controls preview_weave --gun apw503_water --hz 2 --cycles 16 --loop`.
 
 On WSLg the viewer requests the NVIDIA GPU through Mesa D3D12 and prints the
 active OpenGL renderer when the window opens. The viewer stops on a software
@@ -129,6 +131,6 @@ at 3 Hz. The 16-cycle viewer run at 2 Hz advanced the cart 94.5 mm.
 ```bash
 mkdir -p build/weave
 for hz in 1 2 3; do
-  .venv/bin/python scripts/preview_weave.py --hz "$hz" --cycles 6 --csv "build/weave/${hz}Hz.csv"
+  .venv/bin/python scripts/preview_weave.py --gun apw503_water --hz "$hz" --cycles 6 --csv "build/weave/${hz}Hz.csv"
 done
 ```

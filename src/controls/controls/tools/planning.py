@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 
 from controls.hardware.weld_control import WeldController
-from .context import current_tool_id, profile_identity
+from .context import current_tool_id, profile_identity, uses_tool_profile
 
 
 def selected_tool_identity():
@@ -13,14 +13,13 @@ def selected_tool_identity():
     from simulation.paths import MODEL_DIR
 
     identity = dict(profile_identity())
-    if identity["id"] == "apg35f_air":
-        try:
-            cache = json.loads((MODEL_DIR / "tool_profile_cache.json").read_text())
-        except (OSError, ValueError) as exc:
-            raise ValueError("APG35F requires a validated tool-model cache; reopen the session") from exc
-        if (cache.get("tool_id") != identity["id"]
-                or cache.get("profile_fingerprint") != identity["profile_fingerprint"]):
-            raise ValueError("APG35F source settings changed; reopen the session before planning")
+    try:
+        cache = json.loads((MODEL_DIR / "tool_profile_cache.json").read_text())
+    except (OSError, ValueError) as exc:
+        raise ValueError("Select a gun with --gun to load its validated tool model") from exc
+    if (cache.get("tool_id") != identity["id"]
+            or cache.get("profile_fingerprint") != identity["profile_fingerprint"]):
+        raise ValueError("Welding gun source settings changed. Reopen the session before planning.")
     identity["scene_fingerprint"] = scene_fingerprint(MODEL_DIR / "robot.xml")
     return identity
 
@@ -29,13 +28,15 @@ def build_plan(request):
     """Picklable worker entry; spawn inherits the selected process environment."""
     from controls.controller.weld_plan import build_plan as legacy_build_plan
 
-    if current_tool_id() == "apw503_water":
+    tool_id = current_tool_id()
+    if not uses_tool_profile(tool_id):
         return legacy_build_plan(request)
-    if request.get("weld_response_profile") is not None:
-        raise ValueError("APG35F has no measured response profile; APW503 compensation cannot be reused")
-    from .air_cooled import AirCooledTool
+    if tool_id == "apg35f_air":
+        if request.get("weld_response_profile") is not None:
+            raise ValueError("APG35F has no measured response profile; APW503 compensation cannot be reused")
+        from .air_cooled import AirCooledTool
 
-    AirCooledTool.load()
+        AirCooledTool.load()
     identity = selected_tool_identity()
     supplied = request.get("welding_gun")
     if supplied is not None and supplied != identity:
@@ -44,7 +45,7 @@ def build_plan(request):
     if selected_tool_identity() != identity:
         raise ValueError("Welding gun data changed while planning; calculate again")
     if plan.get("scene_fingerprint") != identity["scene_fingerprint"]:
-        raise ValueError("APG35F planner returned a different model identity")
+        raise ValueError("Planner returned a different model identity")
     # Preserve legacy request hashing: the panel compares it with its original
     # request. Tool identity is additional plan evidence, not a request rewrite.
     plan["welding_gun"] = identity

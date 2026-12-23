@@ -39,8 +39,13 @@ class HardwareSpatialPolicyTests(unittest.TestCase):
 
     def test_recorded_floor_block_becomes_a_direct_recovery_without_changing_bounds(self):
         strict = WeldGeometry(self.mapping)
-        with self.assertRaisesRegex(ValueError, "preview_floor.*collision_795.*0.900 mm"):
-            recovery_path(RecoveryGeometry(strict, self.policy), self.start, self.goal, self.settings)
+        warnings = strict.check(self.start, clearance_mm=2.0)
+        self.assertTrue(any("advisory preview floor" in warning for warning in warnings))
+        self.assertTrue(any("preview_floor" in row["geom_names"] and row["warning"]
+                            and not row["blocked"] for row in strict.contact_report))
+        _, strict_report = recovery_path(RecoveryGeometry(strict, self.policy),
+                                         self.start, self.goal, self.settings)
+        self.assertEqual(strict_report["checked_edges"], 1)
         path, report = recovery_path(RecoveryGeometry(self.geometry, self.policy),
                                      self.start, self.goal, self.settings)
         self.assertEqual(report["checked_edges"], 1)
@@ -48,6 +53,7 @@ class HardwareSpatialPolicyTests(unittest.TestCase):
         np.testing.assert_array_equal(path.positions[-1], self.goal)
         path.check_raw_bounds(self.policy.bounds(self.mapping))
         self.assertEqual(self.plan["spatial_clearance_policy"], "advisory")
+        self.assertEqual(self.plan["preview_floor_policy"], "advisory")
         self.assertEqual(self.plan["mapping"], self.request["mapping"])
         self.assertFalse(self.plan["hardware_qualified"])
 

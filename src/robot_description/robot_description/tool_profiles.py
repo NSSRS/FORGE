@@ -1,8 +1,7 @@
 """Independent welding-tool data and complete, content-addressed MJCF views.
 
-The water-cooled model stays in its original package directory. Air-cooled
-files are stored outside that directory so they cannot change its historical
-scene fingerprint. Selection does not mutate either source model or globals.
+The original APW503 scene remains available for historical replay. Both active
+profiles use private model copies without modifying source MJCF or globals.
 """
 from dataclasses import dataclass
 import hashlib
@@ -13,9 +12,11 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
-DEFAULT_TOOL = "apw503_water"
-TOOL_IDS = (DEFAULT_TOOL, "apg35f_air")
+BASE_TOOL = "apw503_water"  # The original, unmodified MJCF in mujoco/.
+DEFAULT_TOOL = "apg35f_air"
+TOOL_IDS = (BASE_TOOL, DEFAULT_TOOL)
 _MODEL_SUFFIXES = {".xml", ".json", ".obj", ".stl", ".msh"}
 
 
@@ -163,8 +164,34 @@ def _model_inputs(tool_id):
     return base, folder, document, inputs
 
 
+def _water_inertials(document, inputs):
+    """Scale the complete D6 assembly at its CAD center, once per MJCF variant."""
+    if document["id"] != BASE_TOOL:
+        return {}
+    source, target = document.get("d6_source_mass_kg"), document.get("mass_kg")
+    if any(
+            isinstance(v, bool) or not isinstance(v, (int, float))
+            or not math.isfinite(v) or v <= 0 for v in (source, target)):
+        raise ValueError("Invalid water tool mass adjustment")
+    adjusted = {}
+    for name in ("cad_robot.xml", "robot.xml", "arm_preview.xml", "scene_curved.xml", "scene_bumpy.xml"):
+        root = ET.fromstring(inputs[name].read_bytes())
+        inertials = root.findall(".//body[@name='l6_arm_linkage_d6']/inertial")
+        if len(inertials) != 1 or float(inertials[0].get("mass", "nan")) != source:
+            raise ValueError(f"Unexpected APW503 D6 source mass in {name}")
+        inertia = inertials[0]
+        tensor = [float(v) for v in inertia.get("fullinertia", "").split()]
+        if len(tensor) != 6 or not all(map(math.isfinite, tensor)):
+            raise ValueError(f"Invalid APW503 inertia in {name}")
+        inertia.set("mass", str(target))
+        inertia.set("fullinertia", " ".join(str(v * target / source) for v in tensor))
+        adjusted[name] = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    return adjusted
+
+
 def _identity(folder, document, inputs):
-    hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest()
+    adjusted = _water_inertials(document, inputs)
+    hashes = {name: hashlib.sha256(adjusted[name] if name in adjusted else path.read_bytes()).hexdigest()
               for name, path in sorted(inputs.items())}
     # Include profile settings as well as every selected geometry/model byte.
     references = {name: hashlib.sha256(path.read_bytes()).hexdigest()
@@ -173,7 +200,7 @@ def _identity(folder, document, inputs):
                "profile_files": references, "files": hashes}
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
                                       ensure_ascii=False).encode("utf-8")).hexdigest()
-    return digest, hashes
+    return digest, hashes, adjusted
 
 
 def profile_fingerprint(tool_id=DEFAULT_TOOL):
@@ -196,8 +223,13 @@ def profile_file_state(tool_id=DEFAULT_TOOL):
     rows = []
     for path in sorted(paths):
         stat = path.stat()
+        # A mass or standby edit can keep its size and land in one filesystem
+        # clock tick. Read small settings directly, without hashing large meshes
+        # on the controller thread.
+        content = (hashlib.sha256(path.read_bytes()).digest()
+                   if path.suffix == ".json" or stat.st_size <= 4096 else None)
         rows.append((str(path), stat.st_size, stat.st_mtime_ns,
-                     stat.st_ctime_ns, stat.st_ino))
+                     stat.st_ctime_ns, stat.st_ino, content))
     return tuple(rows)
 
 
@@ -215,15 +247,12 @@ def _check_materialized(folder, hashes):
 def materialize_model(tool_id=DEFAULT_TOOL, cache_root=None):
     """Resolve a gun without changing the legacy model or environment.
 
-    Water-cooled selection returns the original package model directly. The
-    air-cooled model is a complete private copy, shared only by identical input
-    content. Source changes create a new cache directory; modified cached model
+    Both gun profiles produce complete copies shared by identical inputs.
+    Source changes create a new cache directory. Modified cached model
     files are rejected instead of silently reused or overwriting an active view.
     """
-    base, folder, document, inputs = _model_inputs(tool_id)
-    if tool_id == DEFAULT_TOOL:
-        return base
-    identity, hashes = _identity(folder, document, inputs)
+    _, folder, document, inputs = _model_inputs(tool_id)
+    identity, hashes, adjusted = _identity(folder, document, inputs)
     # Existing planning consumers hash every top-level XML in the model folder.
     # This marker binds demo/profile data to that identity without changing any
     # legacy model or adding tool metadata to physical geometry.
@@ -246,7 +275,10 @@ def materialize_model(tool_id=DEFAULT_TOOL, cache_root=None):
         for name, source in inputs.items():
             target = scratch / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
+            if name in adjusted:
+                target.write_bytes(adjusted[name])
+            else:
+                shutil.copy2(source, target)
         (scratch / marker_name).write_bytes(marker)
         # Detect an input changing during the copy before exposing a partial view.
         _check_materialized(scratch, hashes)

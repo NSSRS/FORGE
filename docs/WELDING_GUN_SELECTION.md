@@ -1,16 +1,17 @@
 # Welding-gun selection
 
-The existing weld panel has a **Welding gun** dropdown in both simulated and
-physical-control sessions. The default remains **APW503 - water cooled**.
-Select **APG35F - air cooled** for the corrected D6 bracket, STEP cap and new gun.
+The weld panel defaults to **APG35F - air cooled** in simulation and physical
+control. The arm mirror and weld command-line tools use the same selection.
+Choose **APW503 - water cooled** in the dropdown or pass `--gun apw503_water`
+for the corrected 1.96 kg water model. Recalculate any old water plans.
 The selection shows the assembly mass, its source and tool center point (TCP).
 
 ```bash
-# Existing water-cooled behavior and tuning remain the default.
+# Air-cooled default, simulated motors only.
 .venv/bin/python scripts/control_weld.py --simulate --arm
 
-# Start directly with the air-cooled profile; this opens no physical motors.
-.venv/bin/python scripts/control_weld.py --simulate --arm --gun apg35f_air
+# Original water-cooled tool, simulated motors only.
+.venv/bin/python scripts/control_weld.py --simulate --arm --gun apw503_water
 ```
 
 The same dropdown is present when the panel is launched with the existing
@@ -42,8 +43,9 @@ the old water-cooled report locations remain unchanged.
 | Bracket | Original `arm_d6_1` | Corrected `arm_d6_2` and STEP cap |
 | TCP in D6, mm | `(0, -0.542140, -188.342140)` | `(-0.050000, -0.530411, -223.164004)` |
 | Wire direction in D6 | `(0, -1, -1) / sqrt(2)` | `(0, -1, -1) / sqrt(2)` |
-| Tool mass | Original MJCF retained | **1.75 kg**, operator physical measurement, 2026-12-07 |
-| Measured response compensation | Existing explicit v7 profile retained | None; water-cooled compensation is rejected |
+| Recorded physical load | Approximately **1.96 kg** for the v7 end effector | **1.75 kg** measured assembly, 2026-12-07 |
+| D6 mass in the active model | **1.96 kg** | **1.75 kg** |
+| Measured response compensation | Archived v7 applies only to the old scene and timing | None |
 | Initial PID lag estimates | Original measured defaults retained | Six zero estimates, explicitly unmeasured |
 
 The operator's measured **1.75 kg** is the total mass assigned to the selected
@@ -59,16 +61,21 @@ The bracket's native 42 mm flat flange face seats at D6 Z=0; the
 27 mm face with enlarged bolt openings faces outward at D6 Z=-15 mm. Bracket,
 cap, gun, TCP and inertia use the same corrected rigid transform.
 
-The original `src/robot_description/mujoco/` remains byte-identical to the
-water-cooled baseline. New data is outside that directory under
-`src/robot_description/tool_profiles/apg35f_air/`. A complete air model is built
-in `build/simulation/tool-models/` in a source checkout. Installed use defaults
+The water profile assigns the operator-reported **1.96 kg** to the entire D6
+assembly in all five model variants. It scales the CAD inertia tensor by
+`1.96 / 0.197009` about the original CAD center of mass. The center and tensor
+are estimates. The original 0.197009 kg MJCF in `src/robot_description/mujoco/`
+is preserved for archival analysis. The new model has a different identity and
+rejects the old v7 response. For offline analysis of an original v7 journal,
+set `FORGE_MODEL_DIR="$PWD/src/robot_description/mujoco"` for the analysis
+command only and omit `--gun`.
+
+Each selected model is built in `build/simulation/tool-models/` in a source checkout. Installed use defaults
 to the XDG cache. Cache names include hashes of the selected model and profile;
 modified cache files are rejected and changed source data creates a new cache.
 
-The existing planner and motor state machine are reused. Water-cooled planning,
-measured calibration, response JSON and TCP constants retain their original
-behavior. The shared panel and planner contain small selection/routing additions.
+Both tools use the existing planner and motor state machine. The water TCP,
+measured calibration and archived response JSON are unchanged.
 Air-specific geometry and plan
 validation live in `controls/tools/air_cooled.py` and `controls/tools/planning.py`.
 `controls/tools/tracking.py` supplies a separate air tracking class: it starts
@@ -86,20 +93,49 @@ and must match the selected mapping. The archived physical v7 mapping was also
 checked offline with this air pose; it gives A5 raw +23.514058 degrees for model
 78 degrees. Physical startup still uses fresh measured feedback.
 
-## Current mass verification
+## Preview floor and measured-mass verification
 
-With the measured 1.75 kg mass, the existing air floor-scene initialization
-rejects a wire/floor contact during its one-second simulated settling phase:
-`Arm contact between preview_floor and collision_d6_gun_wire`. Offline planning
-therefore stops before calculating an effective weld rate. The lighter CAD
-model passes that same startup check. This is a simulation result, not a
-physical collision observation. See the
-[measured-mass review](measurements/air-cooled-tool-mass-review-2026-12-07.json).
+The weld scene uses `preview_floor` for wheel support, the seam and the 2 mm
+tip target. The plane applies no force to the arm or tool. The kinematic preview
+still reports floor clearance as advisory for both guns. These warnings do not
+reject a path or force a detour. Simulation still enforces other arm collisions.
+Mechanical stops, D3 closure, joint and cable bounds and motor limits still apply.
+The synthetic plane does not establish real workpiece clearance.
+
+The 1.75 kg APG35F now passes the settling step that stopped the
+[Dec 7 run](measurements/air-cooled-tool-mass-review-2026-12-07.json).
+To reproduce the current offline planning check, run
+
+```bash
+.venv/bin/python scripts/control_weld.py --plan-only --arm --profile weld --cycles 6
+.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --arm --profile weld --cycles 6
+```
+
+Both the default simulation mapping and the Dec 18 mounted mapping pass the
+six-cycle offline plan with the gun-load rig. The 20 mm stroke and 6 mm feed
+per cycle are preserved. Results are rounded and all torques are model estimates.
+
+| Gun | A2 max static | A5 max static | Effective rate | Feed |
+| --- | ---: | ---: | ---: | ---: |
+| APG35F air | 8.14 N·m | 2.62 N·m | 1.372 Hz | 8.23 mm/s |
+| APW503 water | 8.44 N·m | 2.16 N·m | 0.942 Hz | 5.65 mm/s |
+
+Both plans pass the static checks. Acceleration limits reduce the requested
+2 Hz rate. With the standard rig selected explicitly, the same six-cycle
+simulation reaches 0.509 Hz for air and 0.396 Hz for water.
+
+Each joint gets the lower of 125% of rated torque and 80% of its reactive
+trip, capped by the gun-load profile. The resulting A1–A6 budgets are
+16, 15, 15, 4.375, 4.375 and 4.375 N·m. Offline planning assumes the gun-load
+rig. Hardware still defaults to the standard rig. Pass the intended
+`--arm-profile` to match them. The standard rig gives 16, 9.6, 9.6, 2.8, 2.8
+and 2.8 N·m. Speed limits, reactive trips and the half-reserve acceleration
+rule are unchanged. The planner permits above-rated loads without evaluating
+their duration or thermal duty. Neither plan qualifies the hardware.
 
 The previous 1.694460 Hz result and fake-shaft replay below belong to the
 superseded 0.571891 kg model. They do not validate the measured-mass model.
-The mass update does not change gains, collision checks, torque budgets,
-calibration, standby geometry or hardware qualification.
+Gains, calibration and standby geometry are unchanged.
 
 ## Approved air-cooled demonstration geometry
 
@@ -131,8 +167,8 @@ The [Dec 7 offline review](measurements/air-cooled-tool-review-2026-12-07.json)
 records the previous 0.571891 kg model identity, matched comparison and
 verification scope; its numerical results are retained as historical evidence.
 
-The archived physical v7 plan used 1.729910 Hz. Re-running the unchanged water
-planner reproduces 1.729907 Hz. Both use the same 20 mm stroke, dwell waveform,
+The archived physical v7 plan used 1.729910 Hz. The historical water
+planner reproduced 1.729907 Hz. Both used the same 20 mm stroke, dwell waveform,
 planner, native mode-2 controller and 2% retiming margin. The previous v7 response
 compensation improves measured tracking; it is not the source of that nominal
 frequency and cannot be transferred to a different gun without new measurements.
@@ -162,8 +198,7 @@ default air path. Historical solution fingerprints were not rewritten.
 
 The old water-cooled seam and standby are unchanged. The separate air defaults
 address the kinematic bound and clearance issues caused by applying those
-water-cooled defaults to the longer tool; simulated settling with the updated
-mass is the current blocker described above.
+water-cooled defaults to the longer tool. The new rates above are offline estimates.
 
 The saved wall poses also need adjustment for this longer gun: flat-wall wire
 overlap is 10.485 mm; curved/bumpy overlap reaches 12.632 mm. Static inspection

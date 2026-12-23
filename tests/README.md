@@ -39,10 +39,14 @@ water tracking reports retain exact legacy defaults. See
 
 The operator-measured 1.75 kg mass now replaces that estimate. Mass-property
 checks compile all five air MJCF variants and verify the total, center of mass,
-estimated tensor and part allocations. The existing spawned-air-worker test
-and `--plan-only` currently encounter a wire/floor contact in simulated startup;
-the earlier successful full-path/fake-shaft results do not cover this mass.
-See the [mass review](../docs/measurements/air-cooled-tool-mass-review-2026-12-07.json).
+estimated tensor and part allocations. The spawned air worker now settles on
+the wheels without arm support from the preview floor. Run
+`test_weld_planner_performance`, `test_weld_spatial_policy` and
+`test_weld_measured_start` to check the pair masks, advisory floor clearance
+and enforced non-floor collisions. `test_weld_constraints` checks the 125%
+torque request and trip caps. `test_tool_geometry` checks the 1.96 kg water
+assembly, scaled inertia and rejection of the archived response. See the
+[offline check](../docs/WELDING_GUN_SELECTION.md#preview-floor-and-measured-mass-verification).
 
 
 ## Software E-stop and reconnect

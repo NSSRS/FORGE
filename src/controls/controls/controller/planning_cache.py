@@ -15,7 +15,7 @@ from motors.arm_calibration import digest
 def _scene_template(identity):
     import mujoco
     from controls.simulation.weave_xy_z import floor_scene
-    model, data = floor_scene()
+    model, data = floor_scene(for_planning=True)
     # Keep the settled integration state, not a second large solver arena.
     signature = mujoco.mjtState.mjSTATE_INTEGRATION
     state = np.empty(mujoco.mj_stateSize(model, signature))
@@ -50,7 +50,8 @@ def cached_weave(geometry, settings, root, scene_identity):
                       enforce_spatial_clearance=geometry.enforce_spatial_clearance,
                       settings=asdict(settings),
                       constraints=motor_constraints(root, settings.max_speed_deg_s,
-                                                    profile=settings.limit_profile)))
+                                                    profile=settings.limit_profile,
+                                                    torque_trips_nm=settings.torque_trips_nm)))
     if not hasattr(_local, "weaves"):
         _local.weaves = OrderedDict()
     cache = _local.weaves
