@@ -89,6 +89,7 @@ class WeldPanelTests(unittest.TestCase):
             mapping_confirmed=False,
             journal_path=self.journal_path,
         )
+        self.args = args
         self.mapping = CalibrationMap(
             json.loads(
                 (
@@ -655,6 +656,33 @@ class WeldPanelTests(unittest.TestCase):
             self.wait(lambda: not self.window.worker.isRunning())
         self.assertTrue(c.arm.closed)
 
+    def test_arm_only_session_explains_why_chassis_feed_is_unavailable(self):
+        self.window.close()
+        self.wait(lambda: not self.window.worker.isRunning())
+        self.args.chassis = False
+        self.args.journal_path = None
+        initial = list(self.mapping.simulation_pose().values())
+        self.window = weld_app.make_window(self.args, self.mapping, initial, Settings(cycles=1), ROOT)
+        self.window.show()
+        self.wait(lambda: self.window.worker.controller is not None)
+        c = self.window.worker.controller
+        self.assertIsNone(c.chassis)
+        self.assertFalse(self.window.chassis.isEnabled())
+        self.assertIn("Arm-only session", self.window.availability_label.text())
+        self.assertIn("--chassis", self.window.chassis.toolTip())
+        self.window.arm.click()
+        self.wait(lambda: c.arm_on)
+        QtTest.QTest.qWait(100)
+        self.assertFalse(self.window.chassis.isEnabled())
+        self.assertFalse(c.arm.enabled or c.chassis_on)
+
+    def test_main_program_name_and_legacy_module_share_one_application(self):
+        from controls.hardware import main_app
+        self.assertIs(weld_app, main_app)
+        self.assertIn("FORGE Main Program", self.window.windowTitle())
+        self.assertTrue(self.window.chassis.isEnabled())
+        self.assertFalse(self.window.availability_label.isVisible())
+
     def test_switches_are_independent_and_start_off(self):
         c = self.window.worker.controller
         self.assertTrue(c.allow_optimized_preparation)
@@ -671,6 +699,7 @@ class WeldPanelTests(unittest.TestCase):
         self.wait(lambda: not c.arm_on)
         self.assertFalse(c.arm_holding)
         self.assertTrue(c.chassis_on)
+        self.assertEqual(c.chassis.cached_feedback()['commanded_feed_m_s'], 0)
 
     def test_cancel_discards_late_planning_result(self):
         c = self.window.worker.controller

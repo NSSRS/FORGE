@@ -1,8 +1,10 @@
-# Coordinated controls
+# Main Program and coordinated controls
+
+Start with [Main Program](../../docs/MAIN_PROGRAM.md) for combined arm/chassis launch and output selection.
 
 The `controls` ROS 2 package contains the offline planner, motor execution and
-original dynamic weave simulation. The `control_weld` console entry point and
-`scripts/control_weld.py` use the same application; `scripts/control_weld.sh`
+original dynamic weave simulation. The `main_program` console entry point and
+`scripts/main_program.py` use the same application; `scripts/main_program.sh`
 sources ROS in the launching shell, including after sudo. There is one transport owner,
 not a second ROS command path.
 
@@ -19,7 +21,7 @@ selection is explicit; no mode energizes a welder. Planner/panel degree units ar
 named explicitly; the motor API boundary uses raw output-shaft radians/rad/s.
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --profile weld --cycles 1
+.venv/bin/python scripts/main_program.py --simulate --profile weld --cycles 1
 ```
 
 The current flow is measured pose -> verified hold -> optional checked A3
@@ -60,7 +62,7 @@ The sections below describe the original dynamic simulation baseline.
 
 ## Welding-gun selection (2026-12-07)
 
-The existing simulation/physical weld panel has a **Welding gun** dropdown.
+The existing simulation/physical main program has a **Welding gun** dropdown.
 APG35F air-cooled is the default. Select APW503 water-cooled with the dropdown
 or `--gun apw503_water` for its original geometry and corrected 1.96 kg mass.
 The preview floor is advisory for the arm. Both guns pass the six-cycle

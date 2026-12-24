@@ -23,7 +23,7 @@ hardware weld-panel command:
 
 ```bash
 cd /home/forge2/forge2_ws
-bash scripts/control_weld.sh \
+bash scripts/main_program.sh \
   --gun apw503_water --execute --supported --arm --profile weld --a2-rest-recovery \
   --arm-profile src/robot_description/config/arm_rig_weld_125_percent.json \
   --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
@@ -74,7 +74,7 @@ Never mix a previous map, plan or response profile with this mounting.
 To check the mounted APW503 standby and weld path offline, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --arm --profile weld \
+.venv/bin/python scripts/main_program.py --gun apw503_water --plan-only --arm --profile weld \
   --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
   --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json \
   --arm-profile src/robot_description/config/arm_rig_weld_125_percent.json \
@@ -256,7 +256,9 @@ collision checks. `--simulate` gives offline raw-angle controls; `--report PATH`
 shows a saved six-axis feedback report without opening a controller. Both are
 explicitly labeled offline. Code and interface text remain English.
 
-## Weld panel with embedded model preview
+<a id="weld-panel-with-embedded-model-preview"></a>
+
+## Main Program with embedded model preview
 
 The **Welding gun** dropdown defaults to APG35F air-cooled. Select APW503
 water-cooled for the 1.96 kg model. The previous v7 response is archived.
@@ -268,7 +270,7 @@ To open the air-gun panel without hardware, run the command below. The 1.75 kg
 model passes settling and the six-cycle gun-load plan reaches 1.372 Hz offline.
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld
+.venv/bin/python scripts/main_program.py --simulate --arm --profile weld
 ```
 
 Keep the operator's reviewed `--mapping` when using a different calibration.
@@ -317,7 +319,7 @@ not qualify stiffness, smoothness or five-second recovery.
 Use the matching reviewed mapping and standby files. From the repository root:
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld \
+.venv/bin/python scripts/main_program.py --simulate --arm --profile weld \
   --cycles 1 --prep-seconds 5 \
   --mapping PATH_TO_REVIEWED_MAPPING --initial-pose PATH_TO_MATCHING_STANDBY
 ```
@@ -391,7 +393,7 @@ not physical qualification or a guarantee for arbitrary joint lag.
 The subsequent Nov 17 disabled/readback check passed and the operator reports
 normal manual A5 operation. Do not repeat that check solely because of the older
 shutdown report. With the fixture carrying torque loss, close the manual owner
-before launching the weld panel with the matching candidate mapping/standby,
+before launching the main program with the matching candidate mapping/standby,
 `--optimize-preparation --max-speed-deg-s 100 --approach-lift-mm 30` and the verified
 A1 encoder branch. Calculate from fresh feedback, review the raised route, then
 explicitly start recovery. Leave welding stopped at ready for the hold acceptance
@@ -562,7 +564,7 @@ modeled D6 as 0.197009 kg. Do not use this command for a new session.
 
 ```bash
 cd /home/forge2/forge2_ws
-.venv/bin/python scripts/control_weld.py --gun apw503_water \
+.venv/bin/python scripts/main_program.py --gun apw503_water \
   --execute --supported --arm --profile weld \
   --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
   --mapping build/arm_tests/hold-01-20261119/mapping.json \
@@ -828,7 +830,7 @@ The following remains the deployment procedure for a board/rig needing setup:
    Calculate selects A1's nearest equivalent target from fresh feedback.
 
    ```bash
-   .venv/bin/python scripts/control_weld.py --gun apw503_water \
+   .venv/bin/python scripts/main_program.py --gun apw503_water \
      --execute --supported --arm --profile weld \
      --arm-profile src/robot_description/config/arm_rig_gun_a2_a6_load.json \
      --mapping build/arm_tests/hold-01-20261119/mapping.json \

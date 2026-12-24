@@ -1,4 +1,4 @@
-"""Explicit-address Modbus reads for welder commissioning."""
+"""Explicit-address Modbus reads and acknowledged writes for commissioning."""
 
 import math
 
@@ -22,6 +22,10 @@ class WelderDeviceError(WelderError):
     def __init__(self, unit, function, code):
         self.unit, self.function, self.code = unit, function, code
         super().__init__(f"Unit {unit} rejected function 0x{function:02x} with exception 0x{code:02x}")
+
+
+class WelderWriteUncertain(WelderError):
+    """A write lacked a valid acknowledgement; the device may have applied it."""
 
 
 def _require_int(value, name, minimum, maximum):
@@ -86,6 +90,51 @@ class WelderClient:
 
     def close(self):
         self._transport.close()
+
+    def write_register(self, address, value):
+        """FC06: write one word and validate the echoed address and value."""
+        self._write(address, (value,), single=True)
+
+    def write_registers(self, address, values):
+        """FC16: write 1..123 contiguous words and validate address/count."""
+        self._write(address, values, single=False)
+
+    def _write(self, address, values, *, single):
+        _require_int(address, "Address", 0, 65535)
+        if not isinstance(values, (tuple, list)):
+            raise ValueError("Values must be a list or tuple of unsigned 16-bit integers")
+        _require_int(len(values), "Count", 1, 1 if single else 123)
+        if address + len(values) > 65536:
+            raise ValueError("Address range extends beyond the Modbus table")
+        for value in values:
+            _require_int(value, "Register value", 0, 65535)
+        from pymodbus.exceptions import ModbusException
+        from pymodbus.pdu import ExceptionResponse
+
+        function = 6 if single else 16
+        try:
+            if single:
+                response = self._transport.write_register(address, values[0], device_id=self._unit)
+            else:
+                response = self._transport.write_registers(address, list(values), device_id=self._unit)
+            if (isinstance(response, ExceptionResponse) and response.dev_id == self._unit
+                    and response.function_code == (function | 0x80)):
+                raise WelderDeviceError(self._unit, function, response.exception_code)
+            if (response.isError() or response.dev_id != self._unit
+                    or response.function_code != function or response.address != address):
+                raise WelderError("Unexpected write acknowledgement function, unit or address")
+            if single and response.registers != list(values):
+                raise WelderError("Write acknowledgement value mismatch")
+            if not single and response.count != len(values):
+                raise WelderError("Write acknowledgement count mismatch")
+        except WelderDeviceError:
+            raise
+        except (ModbusException, OSError, WelderError, AttributeError, TypeError, ValueError) as exc:
+            self.close()
+            raise WelderWriteUncertain(
+                f"Write to {self._endpoint}, unit {self._unit}, lacked a valid acknowledgement: "
+                f"{exc}. Device state is unknown; the write was not retried."
+            ) from exc
 
     def read(self, table, address, *, count=1):
         """Read raw bools or unsigned 16-bit words at a zero-based PDU address."""

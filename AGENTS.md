@@ -8,6 +8,32 @@ Preserve original vendor filenames and quoted identifiers.
 
 ## Start here
 
+The operator calls the combined arm/chassis application the **Main Program**
+(Dec 24). Use `scripts/main_program.sh` / `.py`, ROS executable `main_program`,
+and `controls/hardware/main_app.py`. Old `control_weld` launchers and the
+`weld_app` import remain compatibility aliases. See `docs/MAIN_PROGRAM.md`.
+
+Experimental **MAIN 2.0** is `scripts/main_2.sh` / `.py`, ROS `main_2`, and
+`docs/MAIN_2.md`. It reuses the same motion owners with a simulated welding
+sequencer; `--execute` is rejected and launchers isolate ROS domain 96.
+E02 requires explicit arming at checked Ready; E01 additionally requires Start.
+Pause/focus loss/fault/E-stop clear both and require fresh arming. Physical
+welder and E-stop feedback remain unconfigured. The operator's power cut also
+removes NUC power, so software cannot send a final stop after that cut.
+The simulation hook is not a verified physical gun stop. No live transport or
+incoming status addresses may be inferred from the simulator.
+MAIN 2.0 logs now use per-user `XDG_STATE_HOME` / `~/.local/state/forge/main2/`,
+separate from sudo-owned Main 1.0 logs. Startup journal failures keep the owner
+thread alive before creating motion owners. R retries at a fresh user-state
+path; Choose log folder selects another location. Recovery stays disarmed,
+preserves the first fault/evidence, rejects stale commands and honors newer
+E-stops. Do not use sudo/chown/chmod as the MAIN 2.0 log-permission workaround.
+See `docs/MAIN_2.md` and `tests/test_main2_storage.py`.
+
+An arm-only launch intentionally has no chassis owner; use `--arm --chassis`
+and hardware `--mapping-confirmed` for selectable chassis feed. Both output
+boxes start off. Do not restart a live owner while it carries a load.
+
 Read `README.md`, then `docs/ARM_SESSION_HANDOFF.md` for current arm status and
 the next session. Use `docs/ARM_LAYER_TODOS.md` and the owning package's `TODO.md`
 for open work; remove completed tasks instead of appending incident histories.
@@ -18,13 +44,16 @@ Current mounted rig (Dec 18): use `arm_calibration_chassis_20261218.json` and
 its matching `arm_standby_chassis_20261218.json`. Welding now defaults to
 `arm_rig_weld_125_percent.json` (Dec 23 operator request), with 125% rated torque
 available on all six axes and trips 31.25/18.75/18.75/5.46875/5.46875/5.46875 Nm.
-A1 requires new MC02 capability 0x08000000; the recorded deployed cd93f9b3 build
-does not support it. Do not flash or operate hardware automatically.
+A1 requires MC02 capability 0x08000000. The operator deployed build 1629f1d3 /
+0x0FFFFF8F on Dec 24; agent USB readback confirmed all six slots unconfigured
+and disabled, no fault and zero CAN TX. Physical air-tool motion remains untested.
+See docs/measurements/arm-weld-torque-deployment-2026-12-24.json.
+Do not flash or operate hardware automatically.
 Historical standard/gun-load profiles keep their original trips. See
 `docs/DAMIAO_TORQUE_LIMITS.md`. A4's fixed center is now -184.26216599444936 degrees; historical maps
 remain offline data. Supported A2 resting-stop recovery requires the explicit
 `--a2-rest-recovery` flag and its independent bounded inward-only guard.
-Use `scripts/control_weld.sh` inside sudo for combined chassis hardware so ROS
+Use `scripts/main_program.sh` inside sudo for combined chassis hardware so ROS
 is sourced after elevation. The default four-motor profile uses slots 0/1/3/4,
 forward signs +,+,-,- for IDs 1-4 following the operator's direction correction,
 and unchanged 5 RPM / 2 A limits. See `docs/WELD_MOTION.md` and the dated
@@ -45,9 +74,74 @@ the complete Jazzy safety checks must pass on the deployment host before motion.
 Rollback tag `wall-drive-before-20261223` preserves the welding-arm changes;
 `wall-drive-candidate-20261223` preserves the earlier amp-based preparation.
 
-Welder communication is separate from arm motion. The read-only RTU/TCP
-probe and wiring choices are in `src/welding_machine/README.md`. Use the
-machine manual for its pinout, link settings, unit ID and register map.
+Welder communication is separate from arm motion. The Dec 24 supplied Megmeet
+E01–E64 outgoing map and FC06/FC16 tester are in `src/welding_machine/`.
+Use `scripts/write_welder.py` (preview unless --execute) and the retained
+`scripts/read_welder.py`. Read `src/welding_machine/COMMANDS.md` and `RESEARCH.md`:
+the operator now identifies Artsen EVO, subsequently specifying EVO500HP (R),
+and supplied A01-A64 feedback. Read-only
+TCP at 192.168.9.9:502 identified Anybus CompactCom 40 revision 1.16.01; unit 255
+worked for FC03/04/43. The status reader has --decode-feedback; panel Err31
+matched the fault byte. See src/welding_machine/STATUS.md. Exact variant,
+command mapping/bit order, recipe/scaling and physical stop remain unqualified;
+A28 is set and reserved in the supplied Modbus map, while the later full
+Nova/Evo V1.0 manual defines DeviceNet A28 as feeder normal. This distinction
+must remain explicit; do not silently use it as a Modbus readiness interlock. The operator's E02-only probe at
+15:02 on Dec 24 acknowledged control 0x0002 then 0x0000 and verified E02 clear,
+but Err31 persisted throughout (ready_not_confirmed). No E01 write occurred.
+The operator then explicitly authorized agent E02 output at 15:44: control
+0x0002 was sent with E01 off; at 2.027 s A06 cleared while fault-code changed
+31 to 28. The probe stopped and confirmed control 0x0000; a later read
+confirmed all command words zero. No E01 was sent. The report's
+clear_unverified label comes from post-clear feedback validation, not a failed
+clear acknowledgement/echo. See STATUS.md before interpreting this state.
+The full Nova/Evo V1.0 manual now directly confirms Err31=robot host not ready,
+Err28=external communication abnormal, and Ready reset initiates crater/end-weld
+processing (printed pp.65-66 / PDF pp.75-76). The engineer requires continuous
+E02 during the normal session. The standalone E01-disabled console is now maintained at
+scripts/welder_ready_console.py and welding_machine.ready_console (v9).
+It has 68 offline tests, including portable per-user logging. The original
+Dec 24 Codex output script remains a snapshot. Default logs use user state
+under forge/welder; --report selects an explicit new report.
+The operator's v5 --fault-active-level 0 session physically moved wire: both
+wheel rotation and forward wire were confirmed. The supplied A06 effective
+level is blank; its old hard-coded active-high interpretation was unqualified.
+Keep raw A06 separate from the selected commissioning polarity. Manufacturer
+polarity and the N06-to-A06 relationship remain unconfirmed. Services require
+code zero, inactive configured fault input, prior E02 ACK/echo, A07 and inactive
+output; v3's acceptance of raw code 28 is superseded. Do not use this auxiliary
+policy for actual arc permission. Shared feedback and MAIN remain unchanged.
+The operator's 16:53:36 v7 run first wrote E02 and still read code 31, then
+clear 1 successfully changed feedback to code zero; E12 release echo matched.
+The E12 ACK interval was 1.0275 s and the first zero-code sample arrived about
+0.205 s after assertion. This validates that request, not a minimum pulse time.
+The operator now explicitly requests automatic Err31 clearing. v8 defaults
+--auto-clear-err31 on: one nominal 1 s E12 pulse per initial/runtime Err31
+episode after 0.5 s Ready-only, release echo and feedback verification. Cancel
+gas/wire first; never resume it automatically. A persistent episode is not
+retried; eligibility rearms only after 2 continuous healthy seconds with E12
+released. Other faults are not automatically cleared. Stop cancels this
+episode's reset. --no-auto-clear-err31 disables automation; --no-startup-reset
+is its compatibility alias and must be removed from the new auto command.
+Keep --startup-mode dc for first-request FC16 0x0002 without preflight reads.
+Manual clear [seconds] remains available. The operator's 17:03:25 v8 log
+confirmed source=automatic, result=cleared, code zero and E12 release echo.
+The operator owns physical tests. N08=Cre and N11=ON are now operator-confirmed:
+register 2 controls current and register 3 separate voltage. Actual raw-word
+scaling remains unconfirmed. v9 adds raw2/raw3, panel sample recording and
+restore of initial R2/R3; E01 remains unavailable. CLI --n08 cre --n11 on
+labels records only, without changing those settings. Setpoints persist
+after exit; restore must be explicitly requested before exit. Use panel
+setpoint readings, not zero idle feedback, for conversion measurements.
+First-request ordering's preventive effect on Err31 remains unproven; a 200 ms
+v6 pulse failed, whereas the v7 1 s manual request succeeded. P46/P05 checks
+remain deferred. MAIN's explicit re-arm policy is unchanged.
+See src/welding_machine/STATUS.md for current evidence and prior investigations.
+The manual scopes its A/E table to DeviceNet and does not resolve this module's
+Modbus scaling, cyclic-write size or A06=0/code-28 interpretation.
+Do not infer these from brand or
+borrow the Artsen EtherNet/IP/gateway examples. Keep setpoints raw and leave the Main
+Program gun_stop hook unconfigured until physical communication/stop is verified.
 
 Calibration evidence (2026-11-13): all six motors are connected. The Nov 12 eight
 reference readings remain in the dated reference JSON; the Nov 13 stationary
@@ -57,6 +151,13 @@ round solely because manually returned angles differ slightly. CAL-01 still
 needs broader encoder-branch coverage, independent model alignment and physical
 qualification. The candidate map preserves the Nov 13 corrected A3 endpoint
 labels (CW 72.77°, CCW 151.39°); arbitrary return-test poses are not anchors.
+
+Keyboard remote control for both subsystems is
+`bash scripts/remote_control.sh --supported` (normal user, one sudo prompt);
+`--simulate --domain 95` is offline.
+It opens the existing W/S/A/D terminal and manual arm window, with the original
+manual gun-load profile and shared E-stop. See `docs/REMOTE_CONTROL.md`.
+Close the Main Program with the arm supported before a hardware remote session.
 
 Manual control is `bash scripts/control_arm.sh`, with no position capture UI.
 Reference recording is separate (`scripts/record_arm_positions.py` / its shell
@@ -95,7 +196,7 @@ The operator confirmed the earlier A1 undervoltage issue was fixed.
 
 ## Welding-gun selection (2026-12-07)
 
-The arm mirror and weld panel default to APG35F air-cooled. Use
+The arm mirror and main program default to APG35F air-cooled. Use
 `--gun apw503_water` for the corrected 1.96 kg water-cooled model.
 Read `docs/WELDING_GUN_SELECTION.md` before tool changes.
 Keep the original water MJCF, calibration and v7 response intact for historical analysis.
@@ -163,7 +264,7 @@ Use `docs/ARM_SESSION_HANDOFF.md` for current evidence and `docs/WELD_MOTION.md`
 for architecture. Shared planning belongs in `src/controls/controls/controller/`;
 `hardware/` and `simulation/` are siblings. Torque and both temperatures,
 trends/peaks and cached ages are visible in the
-weld/manual panels. State/progress/fault/pause causes are distinct; diagnostics
+main/manual panels. State/progress/fault/pause causes are distinct; diagnostics
 are expandable. The fixed-reference holding software is corrected. HOLD-01 is
 resolved by operator confirmation; do not carry the historical A5 hold fault
 forward as an open blocker. See `docs/ARM_SESSION_HANDOFF.md#hold-01-resolution`.
@@ -282,8 +383,17 @@ spacing for acceleration checks on irregular ticks; existing ceilings remain.
 Preparation retains its previous pursuit/braking. ILC is later future work under
 ILC-01, after command timing and the loaded tracking baseline are qualified.
 
-Preparation defaults to 5 deg/s and <=30 deg/s². The current explicit loaded
-trial uses 30 deg/s, a 10 s goal, `--optimize-preparation`, 30 mm approach lift
+Main 1.0 with `--profile weld` now defaults to 30 deg/s preparation and a 10 s
+goal by the Dec 24 operator request for faster recovery. `scripts/main_1.sh`
+is the combined quick launcher. The operator explicitly requested hardware and
+sudo defaults: no-argument startup supplies `--execute --supported
+--mapping-confirmed` and elevates with DISPLAY/XAUTHORITY/ROS_DOMAIN_ID preserved.
+`--simulate`, audit/plan-only/help and environment checks bypass auto-elevation
+and hardware defaults. Do not execute this launcher without offline flags during
+agent checks; test its hardware path with fake sudo/Python only. Debug and MAIN 2.0 retain 5 deg/s and
+a 5 s goal; explicit CLI values win. Keep <=30 deg/s², all original guards,
+and the existing route/standby unless optimized staging is explicitly requested.
+The previously documented explicit loaded trial uses 30 deg/s, a 10 s goal, `--optimize-preparation`, 30 mm approach lift
 and `--lowering-seconds 2.3`. Final-lowering stretching preserves earlier timing
 and path geometry. The CLI accepts explicit settings up to 100 deg/s, bounded by
 68.7549 deg/s motor command caps; measured-speed trips remain 1.5 rad/s. Planning

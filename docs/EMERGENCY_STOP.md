@@ -1,5 +1,11 @@
 # Software E-stop and explicit motor reconnect
 
+The experimental [MAIN 2.0](MAIN_2.md) simulator also clears E01/E02 and all
+service flags on X, with disarmed explicit recovery. This is a simulated gun
+hook only; the physical hook described below remains unconfigured. The
+operator's robot power cut includes the NUC: software cannot send a final
+Modbus clear after that cut, and its effect on the welder supply is unknown.
+
 **X** or **E-STOP** latches motion off in the keyboard, Pocket dashboard and weld
 panel. It requests Damiao arm disable and ENCOS output shutdown through their
 existing owners, cancels welding motion, and requests red indication. The gun
@@ -9,13 +15,13 @@ ENCOS torque removal and lamp output are not established by these requests.
 **R** or **Reconnect / Reset** requests explicit recovery. Success leaves arm
 motion disarmed and the chassis owner query-only; it does not restore old
 commands or resume welding. Release motion keys and center both sticks first.
-Use the normal selection/arming procedure afterward. The weld panel also requires
+Use the normal selection/arming procedure afterward. The main program also requires
 new output selections, a new plan and explicit starts.
 
 | Input | E-stop | Reconnect |
 | --- | --- | --- |
 | Keyboard / Pocket dashboard | X or E-STOP button | R or Reconnect button |
-| Weld panel | X or E-STOP button | R or Reconnect / Reset button |
+| Main Program | X or E-STOP button | R or Reconnect / Reset button |
 | RadioMaster Pocket switches | SA proposed; unconfigured and inactive | SD proposed; unconfigured and inactive |
 
 Space retains each application's ordinary stop or Pause / Hold behavior. In arm
@@ -93,8 +99,10 @@ owner or the separate light bridge when that serial port is free.
 
 ## Hardware boundaries
 
-The welding-gun stop hook is intentionally unconfigured: the gun interface and
-stop protocol have not been supplied. The application can cancel its weld
+The welding-gun stop hook is intentionally unconfigured. The Dec 24 outgoing
+Megmeet map has a standalone [Modbus tester](../src/welding_machine/COMMANDS.md),
+but the installed interface, scaling, feedback and physical stop behavior are
+not yet verified. The application can cancel its weld
 trajectory, but cannot claim to turn off the physical arc/gas/wire feeder until
 that hook has a verified implementation. An unconfigured gun hook must remain
 visible as such; no guessed register, pin or process name is used.

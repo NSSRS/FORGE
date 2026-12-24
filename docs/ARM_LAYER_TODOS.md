@@ -67,12 +67,16 @@ map. See [mounted references](ARM_RIG_TEST.md#mounted-arm-references--2026-12-18
 
 Owner: [`src/welding_machine/`](../src/welding_machine/TODO.md).
 
-- [ ] Confirm the machine/register map and physical arc/trigger stop interface;
-  verify a documented status read, then implement the required status/command
-  API and the prepared `gun_stop=None` hook. Keep it unconfigured until the
-  operator supplies those details. Offline stop/failure coverage precedes
-  separate physical arc-off/interlock commissioning; details stay in the
-  owning package.
+The [MAIN 2.0 simulator](MAIN_2.md) implements the operator-approved E02
+readiness/re-arm policy, E01 sequencing and stop interlocks using the existing
+motion controller. Live integration remains part of the checks below.
+
+- [ ] Confirm the installed Megmeet interface, addresses, scaling and incoming
+  status map, then verify physical arc/trigger stop before connecting the
+  `gun_stop=None` hook. The supplied outgoing E01–E64 map and standalone
+  read/write tester are implemented with local TCP/RTU failure coverage.
+  Physical arc-off/interlock commissioning remains separate; details stay in
+  the owning package.
 
 ### SIGNAL-01 — arm signal-light wiring and testing
 

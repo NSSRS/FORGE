@@ -1,4 +1,4 @@
-# Weld planning and execution
+# Main Program: weld planning and execution
 
 `controls/controller/` owns calibration, closed-chain kinematics, constraints,
 retiming and search. `controls/hardware/` owns execution and the single transport
@@ -6,6 +6,8 @@ adapters; `controls/simulation/` is its sibling. Rendering lives in the separate
 `simulation` package. See the [source map](SOURCE_LAYOUT.md),
 [hardware API guide](../src/controls/controls/hardware/README.md), and
 [current handoff](ARM_SESSION_HANDOFF.md).
+
+Start the combined application using [Main Program](MAIN_PROGRAM.md).
 
 ## Select the welding gun
 
@@ -34,11 +36,11 @@ inspect the newly calculated route rather than assuming old preparation timing.
 To plan or simulate with the corrected water mass, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --profile weld --cycles 1
-.venv/bin/python scripts/control_weld.py --gun apw503_water --simulate --profile weld --cycles 1
+.venv/bin/python scripts/main_program.py --gun apw503_water --plan-only --profile weld --cycles 1
+.venv/bin/python scripts/main_program.py --gun apw503_water --simulate --profile weld --cycles 1
 ```
 
-The ROS 2 package also exposes `ros2 run controls control_weld` after building and
+The ROS 2 package also exposes `ros2 run controls main_program` after building and
 sourcing the workspace. This entry point runs the same controller; it does not
 establish a ROS lifecycle or a second transport owner. Production ROS lifecycle
 qualification remains under ROS-02.
@@ -89,7 +91,7 @@ See the [branch selection procedure](ARM_RIG_TEST.md#weld-panel-with-embedded-mo
 
 ### Driving the installed chassis during welding
 
-The weld panel now defaults to `src/bringup/config/chassis_four_motor_bench.yaml`:
+The main program now defaults to `src/bringup/config/chassis_four_motor_bench.yaml`:
 ENCOS IDs 1/2 on CAN1, IDs 3/4 on CAN2, slots **0/1/3/4**, interface `enp86s0`.
 After the operator observed backward travel on Dec 18, the installed profile's
 forward signs are **+1, +1, −1, −1** for motor IDs 1–4. It retains 1:1 external gearing,
@@ -97,20 +99,22 @@ with the existing **5 RPM / 2 A** ceilings. Hardware feed rejects profiles with
 implicit slots; the older `chassis.yaml` routing does not match this installation.
 The Dec 17 special motor-1 speed-trip trial remains a separate test profile.
 
-With the robot supported, close the previous weld panel and any standalone
+With the robot supported, close the previous main program and any standalone
 chassis driver/viewer before opening this combined owner. From the installed
-workspace, the mounted APW503 command is:
+workspace, the mounted air-tool command is:
 
 ```bash
 cd /home/forge2/forge2_ws
-sudo --preserve-env=DISPLAY,XAUTHORITY,ROS_DOMAIN_ID bash scripts/control_weld.sh \
-  --gun apw503_water --execute --supported --arm --chassis --profile weld \
-  --mapping-confirmed --a2-rest-recovery \
+sudo --preserve-env=DISPLAY,XAUTHORITY,ROS_DOMAIN_ID bash scripts/main_program.sh \
+  --gun apg35f_air --execute --supported --arm --chassis --profile weld \
+  --mapping-confirmed \
   --chassis-profile src/bringup/config/chassis_four_motor_bench.yaml \
   --arm-profile src/robot_description/config/arm_rig_weld_125_percent.json \
-  --mapping src/robot_description/config/arm_calibration_chassis_20261218.json \
-  --initial-pose src/robot_description/config/arm_standby_chassis_20261218.json
+  --mapping src/robot_description/config/arm_calibration_chassis_20261218.json
 ```
+
+Add `--a2-rest-recovery` only if the supported arm is still resting at the
+recorded A2 clockwise stop; see [the resting-stop procedure](ARM_RIG_TEST.md#supported-a2-resting-stop-recovery).
 
 The welding profile requires the updated MC02 A1 torque capability
 `0x08000000`; see [limits and firmware compatibility](DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
@@ -120,7 +124,7 @@ wrapper sources ROS **after elevation**, using the workspace virtualenv;
 desktop credentials and the selected ROS domain are retained. Sourcing ROS
 before `sudo -E` is insufficient: sudo can remove `PYTHONPATH` and
 `LD_LIBRARY_PATH`, producing `No module named 'rclpy'` before motor owners open.
-`bash scripts/control_weld.sh --check-environment` checks only the ROS imports;
+`bash scripts/main_program.sh --check-environment` checks only the ROS imports;
 it opens no GUI, ROS participant or motor connection. It can also be run with
 the same sudo prefix to check the elevated environment.
 
@@ -216,7 +220,7 @@ pose as hardware home. See [operator procedure](ARM_RIG_TEST.md#weld-panel-with-
 
 | Preparation policy | Value / behavior |
 | --- | --- |
-| Speed | 5 deg/s default; explicit request <=100 deg/s, bounded by the existing motor guards (currently 68.7549 deg/s) |
+| Speed | Main 1.0 weld profile: 30 deg/s default; debug and MAIN 2.0: 5 deg/s. Explicit request <=100 deg/s, bounded by the existing motor guards (currently 68.7549 deg/s) |
 | Acceleration | <=30 deg/s² and the sampled model envelope |
 | Tracking | Pause above 3 deg reference error |
 | Arrival | <=0.25 deg and speed <0.03 rad/s for 0.2 s |
@@ -224,7 +228,7 @@ pose as hardware home. See [operator procedure](ARM_RIG_TEST.md#weld-panel-with-
 | Motion control gap | >100 ms pauses without catching up |
 | Paced-motion progress | Each lagging axis must advance >=0.1 deg in 10 s |
 | Endpoint settling | Separate 10 s timer after reference reaches the endpoint |
-| Total time target | `--prep-seconds 5`; includes initial hold and waypoint/approach settling |
+| Total time target | Main 1.0 weld profile: 10 s; otherwise 5 s. Override with `--prep-seconds`; includes hold/waypoint/approach settling, never overrides guards |
 
 The panel defaults to `--tracker pid`. Preparation runs the planned clock at
 100% while tracking permits; increasing shaft error slows the common clock
@@ -429,7 +433,7 @@ during calculation. Reports separate `planning_timing_s` from preparation time.
 See the [seeded benchmark and reproduction commands](PLANNER_BENCHMARK.md).
 
 ```bash
-.venv/bin/python scripts/control_weld.py --gun apw503_water --simulate --arm --profile weld \
+.venv/bin/python scripts/main_program.py --gun apw503_water --simulate --arm --profile weld \
   --mapping PATH_TO_REVIEWED_MAPPING --initial-pose PATH_TO_MATCHING_STANDBY \
   --start-report PATH_TO_SAVED_START --max-speed-deg-s 10 \
   --prep-seconds 5 --optimize-preparation --cycles 1
@@ -546,7 +550,7 @@ Evidence is in [the Nov 17 review](measurements/arm-preparation-review-2026-11-1
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python scripts/optimize_weld.py --gun apw503_water \
   --output-dir build/weld/my-search --seeds 11 23 47 \
   --generations 12 --population 12 --workers 6
-.venv/bin/python scripts/control_weld.py --gun apw503_water --simulate --profile weld --cycles 1 \
+.venv/bin/python scripts/main_program.py --gun apw503_water --simulate --profile weld --cycles 1 \
   --solution build/weld/my-search/solution.json
 ```
 
@@ -567,7 +571,7 @@ Saved artifacts predating A4/A5 mapping changes must be regenerated.
 ### Render the actual optimized plan
 
 ```bash
-.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --profile weld --cycles 12 \
+.venv/bin/python scripts/main_program.py --gun apw503_water --plan-only --profile weld --cycles 12 \
   --solution build/weld/my-search/solution.json --output build/weld/animation-plan.json
 .venv/bin/python scripts/render_weld.py --gun apw503_water --plan build/weld/animation-plan.json \
   --output-dir build/weld/animation --approach-speedup 1
@@ -673,7 +677,7 @@ freshness, clearance, tracking and control-gap behavior remains unchanged.
 
 ## Emergency stop and reconnect
 
-In the weld panel, **X** or **E-STOP** latches a stop independently of the arm
+In the main program, **X** or **E-STOP** latches a stop independently of the arm
 and chassis selection checkboxes. It cancels the current welding motion,
 pending planning results and queued motion actions, requests all six owned
 Damiao joints to disable, requests the ENCOS owner's emergency output shutdown,
@@ -786,7 +790,7 @@ Follow [ARM_RIG_TEST.md](ARM_RIG_TEST.md#weld-panel-with-embedded-model-preview)
 with the matching reviewed mapping/standby and supported fixture. Explicit
 `--execute --arm --supported` selects the real arm; chassis also requires explicit
 `--chassis --mapping-confirmed` and a complete four-wheel profile. Close competing
-owners before starting a session. Use `scripts/control_weld.sh` so ROS is sourced
+owners before starting a session. Use `scripts/main_program.sh` so ROS is sourced
 inside the launching shell, after sudo when needed, and use the same ROS domain
 as the safety/light participants; hardware startup requires that link. See the
 [mounted combined command](#driving-the-installed-chassis-during-welding).

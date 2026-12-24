@@ -7,7 +7,7 @@ ceilings, per-test trip thresholds and motor-side current protection.
 
 The operator reported that 125% of rated torque was sustainable in their tests
 and requested that effective planning limit on all six welding motors. Both
-offline planning and the hardware weld panel now default to
+offline planning and the hardware main program now default to
 `arm_rig_weld_125_percent.json`. The trip thresholds are the requested budgets
 divided by 0.8, so the existing 20% planning headroom no longer reduces any
 axis below 125% of rated torque:
@@ -22,8 +22,10 @@ The A1 extension is restricted to slot 0, CAN1, command ID 1 and feedback ID 17
 in both the host and MC02. It requires new firmware capability **0x08000000**
 (full capability mask **0x0FFFFF8F**). The previously deployed `cd93f9b3`
 firmware cannot accept A1 trips above 20 Nm; host preflight rejects it before
-motor requests. Build and deploy the updated MC02 firmware before using this
-profile on hardware. No firmware was flashed for this source change.
+motor requests. The operator deployed build `1629f1d3` on Dec 24; USB cached
+readback verified the new mask with all slots disabled/unconfigured and no CAN
+TX. See [deployment evidence](measurements/arm-weld-torque-deployment-2026-12-24.json).
+Physical arm motion with this profile remains unverified.
 
 The existing loaded-rig TMAX values already exceed the new trips; no range
 setup, current/gain writes or change to temperature, speed, tracking, freshness

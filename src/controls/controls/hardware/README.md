@@ -2,14 +2,14 @@
 
 This layer owns real-motor execution and its fake-motor test mode. Offline
 planning is in sibling `../controller/`; the original dynamic simulation is in
-`../simulation/`. It is usable through the CLI and the ROS 2 `control_weld` entry
+`../simulation/`. It is usable through the CLI and the ROS 2 `main_program` entry
 point; production lifecycle integration remains separate work.
 
 | Module | Responsibility |
 | --- | --- |
 | `weld_control.py` | State machine, PID/legacy-paced execution, arrival, fixed endpoint hold, drift observation, pause/fault handling |
 | `weld_ports.py` | Damiao `ArmOwner` / `TrajectoryArmPort`, ENCOS `ChassisOwner`, and `SimulatedArm` |
-| `weld_app.py` | Qt panel, planning process and sole execution/transport thread |
+| `main_app.py` | Qt panel, planning process and sole execution/transport thread |
 | `weld_recording.py` | Bounded asynchronous JSONL writer; copies owner-maintained cached evidence |
 | `hold_analysis.py` | Offline per-attempt/stage timing, speed, torque, temperatures, fixed-target error and evidence-quality summaries |
 | `weld_plan.py` | Compatibility exports from `controller/weld_plan.py` |
@@ -87,7 +87,7 @@ slots 0/1/3/4 and corrected forward signs +,+,−,−. It retains 5 RPM / 2 A li
 The chassis stays inactive through recovery/approach and starts on explicit
 Start welding at the accepted plan's feed rate. Cached whole-bridge snapshots
 populate the panel, first-fault evidence and journal without CAN polling or
-motion-lease renewal. Launch with `scripts/control_weld.sh` after sudo as needed;
+motion-lease renewal. Launch with `scripts/main_program.sh` after sudo as needed;
 the wrapper restores ROS paths before the safety link or any motor owner starts.
 
 ## Execution and hold semantics
@@ -146,7 +146,7 @@ and record per-axis error; they issue no extra commands or register reads.
 
 ## Running and verification
 
-Use `scripts/control_weld.py --plan-only` for offline planning, `--simulate` for
+Use `scripts/main_program.py --plan-only` for offline planning, `--simulate` for
 fake motors, and explicit `--execute` for reviewed hardware sessions. Selection
 and planning do not enable motors. Preview playback is separate from execution.
 `--optimize-preparation` compares checked staging poses and explicitly permits

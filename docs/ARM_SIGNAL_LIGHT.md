@@ -231,7 +231,7 @@ Pocket publishes its arm state and sends the light frames through its existing
 ESP32 serial owner. Use the normal hardware flags for a physical run. A
 simulation launch displays simulated arm state when the light is enabled.
 
-When using the ROS MIT `arm_driver`, standalone keyboard or weld panel, start
+When using the ROS MIT `arm_driver`, standalone keyboard or main program, start
 the USB light bridge in the same sourced ROS environment and `ROS_DOMAIN_ID`.
 Use this bridge only when the ESP32 USB port is free, such as with the standalone
 light sketch. Do not start it beside Pocket's existing serial owner.

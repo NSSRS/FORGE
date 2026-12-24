@@ -460,7 +460,7 @@ the rounded bench target (2.150 RPM). Use `rounds_rpm` to identify them.
 #### Inspect a saved individual trial offline
 
 The sequence plan includes a `profile_comparison` section. As of Dec 18,
-the weld panel and sequence both use `chassis_four_motor_bench.yaml`, with
+the main program and sequence both use `chassis_four_motor_bench.yaml`, with
 slots 0, 1, 3, 4 and the existing 5 RPM / 2 A ceilings. Older reports compared
 the legacy `chassis.yaml` default against this profile and correctly recorded
 different routes/ceilings; retain those historical results. The weld owner
@@ -495,15 +495,17 @@ bash scripts/run_motor_test.sh --four-motors
 
 Driver, keyboard and read-only MuJoCo viewer receive the same four-motor
 profile. Wait for `Ready` with `motor IDs=(1, 2, 3, 4)`. The confirmed mapping
-uses these command signs.
+uses these command signs after the Dec 18 mounted direction correction.
+For both chassis and manual arm windows, use [keyboard remote control](REMOTE_CONTROL.md).
 
 | Key | Requested movement | ID 1/2/3/4 protocol signs |
 | --- | --- | --- |
-| W | forward | - / - / + / + |
-| S | reverse | + / + / - / - |
-| A | left pivot | + / + / + / + |
-| D | right pivot | - / - / - / - |
-| Space or X | request zero speed | 0 / 0 / 0 / 0 |
+| W | forward | + / + / - / - |
+| S | reverse | - / - / + / + |
+| A | left pivot | - / - / - / - |
+| D | right pivot | + / + / + / + |
+| Space | request zero speed | 0 / 0 / 0 / 0 |
+| X | shared latched E-stop | outputs shut down |
 
 Hold the key: a second matching event starts motion, and key repeat refreshes
 the 0.15 s keyboard lease. W/S requests 0.02 m/s (about 4.77 wheel RPM);

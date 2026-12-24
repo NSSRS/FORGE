@@ -35,8 +35,9 @@ The operator's Nov 24 four-motor motion/stop test passed. Use
 `src/bringup/config/chassis_four_motor_bench.yaml`: IDs 1/2 on CAN1 (slots 0/1),
 IDs 3/4 on CAN2 (slots 3/4), with no omission. See the
 [physical record](measurements/encos-four-motor-physical-review-2026-11-24.json).
-The configured forward signs remain `[-1,-1,+1,+1]`; explicit physical wheel
-locations/signs/gearing are not yet recorded.
+The operator confirmed wheel locations and 1:1 gearing on Nov 25, then reversed
+the mounted forward signs to `[+1,+1,-1,-1]` on Dec 18 after backward feed.
+Use [keyboard remote control](REMOTE_CONTROL.md) for chassis plus arm joints.
 
 | Setting | Four-motor bench | Retained three-motor default |
 | --- | ---: | ---: |

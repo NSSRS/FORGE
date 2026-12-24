@@ -1,5 +1,16 @@
 # Controls, sensors, and robot-model tests
 
+## MAIN 2.0 experiment
+
+`PYTHONPATH=tests .venv/bin/python -m unittest test_main2 test_main2_panel test_main2_storage -v`
+checks the simulated welder lifecycle, E02/E01/arc handshake, raw/JOB map,
+bounded service commands, heartbeat/focus stops, stale/uncertain replies,
+E-stop/reset and the real Qt owner path with fake arm/chassis outputs.
+`test_main2_storage` covers per-user log selection, startup permission/read-only/
+full-disk failures, R and folder-based recovery, newer E-stops, queued-command
+cancellation, close during retry, evidence preservation and final report paths.
+No physical transport is opened. See [MAIN 2.0](../docs/MAIN_2.md).
+
 ## Wall-drive preparation
 
 `test_wall_drive` checks the default 12 Nm and selectable 12-20 Nm budgets,
@@ -134,6 +145,38 @@ The native suites use the fake bridge built by `scripts/build.sh`. All motor
 feedback here comes from fake or simulated adapters. These tests do not verify
 ENCOS torque-off, the unconfigured physical gun stop, lamp wiring or loaded stop
 times. See [implementation boundaries](../docs/EMERGENCY_STOP.md).
+
+## Keyboard remote workspace
+
+`test_motor_test_session` covers the combined five-pane launcher, arm support
+authorization, owner-conflict refusal before sudo, GUI layout serialization,
+profile/domain propagation and terminal-session cleanup. `test_ros_keyboard`
+sends real terminal key events through the production ROS keyboard process
+to four simulated wheels; it checks direction, lease expiry, shared E-stop,
+disarmed reconnect and fresh-key resumption. No physical motors are opened.
+
+```bash
+source scripts/ros2_env.sh
+ROS_DOMAIN_ID=96 QT_QPA_PLATFORM=offscreen PYTHONPATH="tests:$PYTHONPATH" \
+  .venv/bin/python -m unittest test_motor_test_session test_ros_keyboard \
+  test_ros_chassis test_arm_ros_safety -v
+```
+
+Use a ROS domain with no physical drivers. See
+[keyboard remote control](../docs/REMOTE_CONTROL.md) for the desktop launcher.
+
+## Welding machine Modbus commands
+
+```bash
+PYTHONPATH=tests .venv/bin/python -m unittest test_welding_machine test_welder_commands test_welder_feedback test_welder_ready_probe -v
+```
+
+The supplied E01–E64 map is checked separately from its transport. Loopback TCP
+and pseudo-terminal RTU tests verify actual FC06/FC16 bytes and acknowledgements,
+CRC errors, invalid requests, no write retries, command echo, preview isolation,
+report protection and clear attempts after action completion, interruption and
+failure. These tests do not establish the installed Megmeet interface or
+physical arc-off. See [the command guide](../src/welding_machine/COMMANDS.md).
 
 ## General checks
 
@@ -643,7 +686,7 @@ Run all weld tests without hardware:
 ```bash
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 QT_QPA_PLATFORM=offscreen MUJOCO_GL=egl \
   .venv/bin/python -m unittest discover -s tests -p 'test_weld_*.py' -v
-.venv/bin/python scripts/control_weld.py --audit
+.venv/bin/python scripts/main_program.py --audit
 ```
 
 For additional shared-model coverage, run this **after** the weld suite; terrain
@@ -724,3 +767,20 @@ PYTHONPATH=tests .venv/bin/python -m unittest test_welding_machine -v
 ```
 
 See the [welder bring-up procedure](../src/welding_machine/README.md).
+
+`test_welder_ready_probe` verifies E02-only wire frames on localhost, all four mode-preserving sequences, inactive-feedback guards, uncertain enable/clear outcomes, Ctrl+C cleanup and preview/report refusal without I/O. It never connects to a physical welder.
+
+
+`test_welder_ready_console` covers continuous Ready, initial/runtime Err31
+episodes, bounded reset and service requests, configured A06 polarity,
+uncertain ACKs, raw setpoint echo checks, restoration and panel sample records.
+The replay fixture `fixtures/welder-feedback-20261224-162212.jsonl` contains
+only the original monotonic timestamps and raw words from the operator's
+16:22:12 session, preserving every feedback sample without local paths or
+unrelated terminal content. These tests use fake I/O, never a physical welder.
+
+```bash
+PYTHONPATH=tests .venv/bin/python -m unittest test_welding_machine \
+  test_welder_commands test_welder_feedback test_welder_ready_probe \
+  test_welder_ready_console -v
+```

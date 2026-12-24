@@ -1,9 +1,30 @@
 # Welding machine Modbus bring-up
 
-FORGE has a standalone, read-only status probe for Modbus RTU and Modbus TCP.
-Use the welder's model-specific manual to select the connection and the first
-status address. Commission this connection independently of the arm and chassis.
-The arm weld panel continues to run motion-only tests.
+The operator-supplied Artsen EVO A01-A64 feedback table is now available in
+`feedback.py` and the reader's `--decode-feedback` option. See [feedback and
+physical read evidence](STATUS.md) for the confirmed TCP endpoint and Err31
+observation. This does not enable live welding in MAIN.
+
+The experimental [MAIN 2.0 interface](../../docs/MAIN_2.md) uses `cell.py` for
+its simulation-only welding lifecycle. Live commissioning still uses the
+explicit-address commands below; no physical status map is assumed.
+
+FORGE has standalone Modbus RTU/TCP reads and acknowledged FC06/FC16 writes.
+The December 24 operator-supplied Megmeet E01–E64 send map is implemented in
+[the command API and tester](COMMANDS.md). The exact machine/interface settings
+and raw scaling remain unconfirmed; see [manufacturer research](RESEARCH.md).
+Commission this connection independently of the arm and chassis. The Main
+Program remains motion-only and its physical gun-stop hook is unconfigured.
+
+## Continuous Ready, service and setpoint console
+
+Use `scripts/welder_ready_console.py` for the current standalone commissioning
+workflow in [COMMANDS.md](COMMANDS.md#standalone-continuous-ready-setpoint-commissioning-v9).
+It maintains E02, handles the requested Err31 reset, and provides bounded
+gas/wire commands plus raw2/raw3/sample/restore. E01 is unavailable. N08=Cre
+and N11=ON are operator-confirmed; raw-to-panel scaling remains unmeasured.
+Preview remains the default. Execution requires an operator terminal and
+explicit `--execute`; the console is separate from MAIN's simulated welder.
 
 ## What the supplied archive establishes
 
@@ -87,14 +108,15 @@ named status field.
 The Python API exposes the same raw reads through `WelderClient.rtu(...)` and
 `WelderClient.tcp(...)`. Use the client in a context manager and serialize calls.
 The supported tables are `coils` (01), `discrete-inputs` (02),
-`holding-registers` (03) and `input-registers` (04). Arc enable, configuration
-writes and arm-welder interlocks require a verified machine map and separate
-commissioning.
+`holding-registers` (03) and `input-registers` (04). The separate [command tester](COMMANDS.md) previews or explicitly writes the
+supplied send map. Its command-register readback is not physical arc/status
+feedback. Arm-welder interlocks still require the installed interface map and
+physical stop commissioning.
 
 ## Offline verification and references
 
 ```bash
-PYTHONPATH=tests .venv/bin/python -m unittest test_welding_machine -v
+PYTHONPATH=tests .venv/bin/python -m unittest test_welding_machine test_welder_commands -v
 ```
 
 Tests use a loopback TCP device and a Linux pseudo-terminal for RTU.
@@ -106,3 +128,5 @@ and disconnects. Record the first physical result separately in the
 - [Modbus serial physical-layer and cabling guide](https://www.modbus.org/file/secure/modbusoverserial.pdf)
 - [Modbus TCP default port and API](https://libmodbus.org/reference/modbus_new_tcp/)
 - [Microsoft USB attachment instructions for WSL](https://learn.microsoft.com/en-us/windows/wsl/connect-usb)
+
+For the operator-requested E02-only handshake, see [STATUS.md](STATUS.md#operator-run-e02-only-handshake) and `scripts/check_welder_ready.py`. It preserves mode, keeps E01 off and attempts bounded E02 clear; default invocation is preview-only. Physical commissioning remains pending.

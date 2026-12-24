@@ -5,6 +5,7 @@ import json
 import sys
 
 from .client import READ_TABLES, WelderClient, WelderError
+from .feedback import decode_feedback_words
 
 
 def _number(value):
@@ -31,8 +32,14 @@ def main(argv=None):
         mode.add_argument("--count", type=int, default=1)
         mode.add_argument("--timeout", type=float, default=1.0, help="Connection and response timeout in seconds")
 
+        mode.add_argument("--decode-feedback", action="store_true",
+                          help="Decode the supplied A01-A64 map; requires four register words")
+
     args = parser.parse_args(argv)
     try:
+        if args.decode_feedback and (args.count != 4 or args.table not in
+                                     ("holding-registers", "input-registers")):
+            raise ValueError("--decode-feedback requires --count 4 and a register table")
         if args.transport == "rtu":
             client = WelderClient.rtu(
                 args.port, unit=args.unit, baudrate=args.baudrate, parity=args.parity,
@@ -47,8 +54,9 @@ def main(argv=None):
     except (ValueError, WelderError) as exc:
         print(f"Welder read failed: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(dict(
-        transport=args.transport, unit=args.unit, table=args.table, address=args.address,
-        count=args.count, values=values,
-    )))
+    result = dict(transport=args.transport, unit=args.unit, table=args.table,
+                  address=args.address, count=args.count, values=values)
+    if args.decode_feedback:
+        result["decoded_feedback"] = decode_feedback_words(values)
+    print(json.dumps(result, indent=2 if args.decode_feedback else None))
     return 0

@@ -112,7 +112,7 @@ def _run_selected(module_name, argv):
         print(f"Gun selection: --gun {{{','.join(TOOL_IDS)}}}; default: {DEFAULT_TOOL}")
     else:
         configure(tool_id, explicit=explicit)
-    if module_name == "controls.hardware.weld_app":
+    if module_name in ("controls.hardware.main_app", "controls.hardware.weld_app"):
         if tool_id == "apg35f_air" and not help_requested and not _has_option(remaining, "--initial-pose"):
             from .standby import initial_pose_for_mapping
             mapping_parser = argparse.ArgumentParser(add_help=False)
@@ -124,8 +124,12 @@ def _run_selected(module_name, argv):
                 mapping_options.mapping = profile_initial_pose(tool_id).parents[2] / "config" / CHASSIS_MAPPING
             remaining = [*remaining, "--initial-pose",
                          str(initial_pose_for_mapping(mapping_options.mapping))]
-        if tool_id == "apg35f_air" and not help_requested and not _has_option(remaining, "--output"):
-            remaining = [*remaining, "--output", str(air_output_path())]
+        if not help_requested and not _has_option(remaining, "--output"):
+            if _has_option(remaining, "--main-2"):
+                from .session_paths import main2_output_path
+                remaining = [*remaining, "--output", str(main2_output_path(tool_id=tool_id))]
+            elif tool_id == "apg35f_air":
+                remaining = [*remaining, "--output", str(air_output_path())]
         module = importlib.import_module(module_name)
         return module.main(remaining)
     module = importlib.import_module(module_name)
@@ -140,7 +144,7 @@ def _run_selected(module_name, argv):
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     try:
-        result = _run_selected("controls.hardware.weld_app", arguments)
+        result = _run_selected("controls.hardware.main_app", arguments)
         # Headless audit/plan-only runs must retain the legacy no-Qt path.
         selection = sys.modules.get("controls.tools.selection")
         next_tool = selection.consume_pending_tool() if selection is not None else None
@@ -156,6 +160,12 @@ def main(argv=None):
     except (ValueError, RuntimeError, OSError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
+
+
+def main2(argv=None):
+    """Experimental interface uses a separate ROS domain and simulated owners."""
+    os.environ["ROS_DOMAIN_ID"] = "96"
+    return main(["--main-2", "--simulate", *list(sys.argv[1:] if argv is None else argv)])
 
 
 def weave_main(argv=None):

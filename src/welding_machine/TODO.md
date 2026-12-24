@@ -1,16 +1,37 @@
 # Welding machine open work
 
-- **WELDER-01:** obtain the exact machine model, firmware, connector pinout,
-  transport settings, unit ID and register-map revision. Use the
-  [bring-up procedure](README.md) to verify a documented status point against
-  the machine panel and record the observed raw and scaled values.
-- Under **WELDER-01**, connect the prepared `WeldController.gun_stop` hook to
-  the verified arc/trigger stop interface. Keep `gun_stop=None` until the
-  operator supplies the make/model and relay/trigger/Modbus details; do not
-  infer pins, register addresses or process names. Define bounded, idempotent
-  stop/failure handling through the existing gun owner.
-- Add named status fields and commands once their units, word order, permitted
-  values and readback are documented. Test command and stop failures against a
-  simulated endpoint before separate physical arc-off, interlock and
-  communication-loss commissioning. Motion cancellation is already implemented
-  by [the software E-stop](../../docs/EMERGENCY_STOP.md).
+The simulated MAIN 2.0 lifecycle and interface are implemented; see
+[the workflow](../../docs/MAIN_2.md). Remaining work below concerns the actual
+machine, its feedback adapter and independent stop behavior.
+
+- **WELDER-01:** qualify the installed EVO500HP(R) firmware/interface, wiring
+  and full command mapping. TCP identity, unit-255 reads, E02 ACK/echo and the
+  31-to-28 feedback transition are recorded in [STATUS.md](STATUS.md). The
+  operator confirmed wire-wheel rotation and forward movement in the v5
+  continuous-Ready session; do not repeat that as an unresolved test. Qualify
+  remaining outputs and repeatability/loss-of-communication behavior. v7's
+  manual clear 1 succeeded with operator confirmation and code-zero feedback.
+  v8's first automatic clear succeeded in the 17:03:25 operator log. Qualify
+  repeatability and confirm reset timing before broader integration.
+  First-request Ready did not clear an existing 31 by itself; its preventive
+  effect remains unproven. Panel P46/P05 checks remain deferred.
+  Verify command PDU base, E01 bit order and write behavior with the installed
+  interface documentation. See [research](RESEARCH.md) and [command test](COMMANDS.md).
+- Measure registers 2/3 scaling against the machine panel using v9 raw2/raw3
+  and sample commands. N08=Cre and N11=ON are operator-confirmed. Collect
+  several stable panel setpoint pairs and check linear fit residuals and
+  clamping before adding physical-unit commands. The
+  supplied incoming A01-A64 map is decoded read-only. Reconcile A28: the
+  supplied Modbus table reserves it, whereas the full manual's DeviceNet table
+  calls it feeder normal. Qualify the installed meaning before using it as an
+  interlock; qualify A06 effective level/N06 relationship and raw fault-code
+  validity. The console normal-high choice is observational, not a vendor
+  confirmation or MAIN interlock qualification.
+  Keep raw words until the conversion is established. Do not borrow settings
+  from an unrelated Megmeet PLC, EtherNet/IP module or gateway.
+- Record the operator's read, all-flags-off write and subsequent command tests,
+  including acknowledgement versus physical observation. Establish reset/hold
+  timing and stop/communication-loss behavior before arc/interlock integration.
+- Connect the existing `WeldController.gun_stop` hook through the verified gun
+  owner only after those checks. Keep `gun_stop=None` in the Main Program until
+  then. Do not treat a write acknowledgement or command echo as physical arc-off.

@@ -107,7 +107,13 @@ def state_summary(value):
     state = value["state"]
     title, action = STAGES.get(state, (state, ""))
     severity = "normal"
-    if value.get("pending"):
+    if value.get("storage_recovery"):
+        title = ("E-stop · session storage unavailable" if state == "estopped" else
+                 "Recovering session storage" if state == "resetting" else "Session storage unavailable")
+        action = ("Wait for a writable session log; outputs stay off." if state == "resetting" else
+                  "Press R to retry in your user log folder, or choose another folder.")
+        severity = "fault" if state != "resetting" else "warning"
+    elif value.get("pending"):
         title, action = "Checking path", "Calculation in progress; motion starts only on request."
         severity = "planning"
     elif state in ("fault", "estopped"):

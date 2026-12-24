@@ -39,7 +39,7 @@ and the shared startup reference; v7 is the water-cooled baseline.
 `controller/motion_feedback.py` estimates mechanical Hz/travel from cached samples.
 These controller modules do not own transport or write drive parameters.
 Sibling `hardware/` owns
-`weld_ports.py`, `weld_control.py` and `weld_app.py`; sibling `simulation/` keeps
+`weld_ports.py`, `weld_control.py` and `main_app.py`; sibling `simulation/` keeps
 the original dynamic weave controller. The hardware `weld_plan.py` is a small
 compatibility export; the shared planning algorithms live in `controller/`,
 with selected-tool adapters in `tools/`.
@@ -77,9 +77,9 @@ provides offline per-attempt/stage timing, torque, temperature and hold summarie
 compares planned, dispatched and measured positions during a recorded pass.
 `scripts/analyze_weld_accuracy.py` launches it offline.
 
-`scripts/control_weld.py`, `fit_arm_model.py` and `optimize_weld.py` are thin
-entry points. `scripts/control_weld.sh` sources ROS after elevation, then runs
-the same Python weld entry point; `--check-environment` is import-only.
+`scripts/main_program.py`, `fit_arm_model.py` and `optimize_weld.py` are thin
+entry points. `scripts/main_program.sh` sources ROS after elevation, then runs
+the same Python Main Program entry point; `--check-environment` is import-only.
 `scripts/render_weld.py` delegates to
 `src/simulation/simulation/weld_animation.py` for checked saved-plan playback.
 Motion policy is in `src/controls/config/`; candidate alignment/standby and
@@ -227,6 +227,12 @@ Source launchers work from any current directory. Colcon installs the shared mod
 under share/robot_description/mujoco. Set FORGE_MODEL_DIR to an explicit writable
 model copy when generating terrain from an installed package. CAD export/integration
 requires a source checkout; generated backups go under build/simulation/backups/.
+
+`scripts/remote_control.sh` selects the existing combined keyboard workspace
+in `bringup/run_motor_test.py`: four-wheel driver/keyboard/relay/viewer plus
+`teleop/arm_keyboard.py`. It shares the authenticated terminal-session owner
+and safety domain; it does not introduce another motor transport. See
+[REMOTE_CONTROL.md](REMOTE_CONTROL.md).
 
 ## Arm controls and rig test file map
 

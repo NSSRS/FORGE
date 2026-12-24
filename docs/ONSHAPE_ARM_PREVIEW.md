@@ -91,7 +91,7 @@ This dimension does not calibrate motor zeros or certify physical joint limits.
 ## Welding-gun profiles (2026-12-07)
 
 Native CAD viewers retain the original APW503 base model. The arm mirror
-and weld panel default to APG35F in simulation and physical-control modes.
+and main program default to APG35F in simulation and physical-control modes.
 Use `--gun apw503_water` for APW503. Air-cooled geometry, corrected D6 mounting, TCP
 and inertia are stored separately and selected in a fresh session. Its total
 mass is the operator-measured 1.75 kg; the tensor and center of mass remain

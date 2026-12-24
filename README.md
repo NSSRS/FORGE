@@ -4,7 +4,23 @@ Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 
-## Current status — December 23
+## Current status — December 24
+
+- **MAIN 2.0 experimental:** [launch and workflow](docs/MAIN_2.md). The new
+  welding tab adds explicit E02 arming, E01/arc-confirmed simulated sequencing,
+  bounded service commands and latched stop/recovery. It is simulation-only;
+  physical welder/stop inputs remain unconfigured. Start with
+  `bash scripts/main_2.sh` (no sudo, isolated ROS domain 96).
+
+- **Main 1.0 quick start:** `bash scripts/main_1.sh` now launches the combined
+  hardware session with automatic sudo and the operator-selected support/mapping
+  defaults. Use `--simulate` for offline operation. See [quick start](docs/MAIN_PROGRAM.md#main-10-quick-start).
+  Its weld-profile recovery/approach request is 30 deg/s, bounded by existing guards.
+
+- **Main Program:** the combined arm/chassis application is now named
+  **FORGE Main Program**. Use [the launcher and output-selection guide](docs/MAIN_PROGRAM.md).
+  Hardware sessions need `--arm --chassis --mapping-confirmed` for chassis feed;
+  an explicit arm-only session keeps that control unavailable.
 
 - **December 23 welding torque update:** both planning and hardware default to
   `arm_rig_weld_125_percent.json`, allowing 125% rated torque on A1–A6.
@@ -12,7 +28,7 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   [the effective limits and compatibility](docs/DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 
 - **Mounted arm and chassis welding:** use the [combined launch and sequence](docs/WELD_MOTION.md#driving-the-installed-chassis-during-welding).
-  `scripts/control_weld.sh` loads ROS after sudo and uses the workspace Python.
+  `scripts/main_program.sh` loads ROS after sudo and uses the workspace Python.
   Hardware uses the Dec 18 mapping/standby and fixed A4 cable center at
   −184.262166° raw. The explicit supported A2 rest retreat and faster runtime
   geometry checks retain the 80 ms feedback cutoff and mechanical guards.
@@ -27,7 +43,7 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   ENCOS torque-off and lamp wiring remain unverified. See the
   [controls and limits](docs/EMERGENCY_STOP.md) and
   [remaining integration work](docs/ARM_LAYER_TODOS.md#safety-01--software-e-stop-integration).
-- **Welding-gun selection:** the arm mirror and weld panel default to the
+- **Welding-gun selection:** the arm mirror and main program default to the
   **1.75 kg APG35F air-cooled** assembly. The preview floor is advisory for
   the arm. Select `--gun apw503_water` for the **1.96 kg APW503**. Both
   six-cycle plans pass offline with the gun-load profile. See
@@ -86,6 +102,13 @@ See [current evidence and historical bench notes](docs/DAMIAO_ARM.md),
 The old fixed CAN2/ID1 4340P script does not match the current programmed IDs.
 Production ROS, calibrated joint limits and loaded-arm operation remain unvalidated.
 
+## Keyboard remote control
+
+Use `bash scripts/remote_control.sh --simulate --domain 95` to open the chassis
+W/S/A/D pane and manual arm joint window offline. For supported hardware, close
+the Main Program and use `bash scripts/remote_control.sh --supported` as the
+normal desktop user. See [launch and key controls](docs/REMOTE_CONTROL.md).
+
 ## Manual arm joint control
 
 Use `bash scripts/control_arm.sh` for the supported six-axis manual panel,
@@ -109,11 +132,11 @@ owning modules, profiles, entry points and report/log locations.
 
 ## Robot model and preview
 
-To inspect the default APG35F in the weld panel with fake motors and outputs
+To inspect the default APG35F in the main program with fake motors and outputs
 initially off, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld
+.venv/bin/python scripts/main_program.py --simulate --arm --profile weld
 ```
 
 Gun-specific source assets live in `src/robot_description/tool_profiles/`;
@@ -226,6 +249,10 @@ directory contains `package.xml`, setuptools metadata, and resources.
 Build output, installed packages, and logs are generated locally and untracked.
 
 ## Welding machine Modbus
+
+The [command tester](src/welding_machine/COMMANDS.md) implements the supplied
+Megmeet E01–E64 send map with preview-first raw writes. See
+[manufacturer research](src/welding_machine/RESEARCH.md) for interface identification.
 
 The standalone read-only probe supports direct Modbus RTU and Modbus TCP.
 The [connection and bring-up guide](src/welding_machine/README.md) covers

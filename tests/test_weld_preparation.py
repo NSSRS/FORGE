@@ -406,12 +406,14 @@ class PreparationTests(unittest.TestCase):
             [3.0, 10.0, 10.0, 10.0, 10.0, 10.0],
         )
 
-    def test_cli_withdraws_automatic_speed_increase_and_preserves_explicit_speed(self):
+    def test_main1_weld_preparation_defaults_preserve_debug_main2_and_explicit_speed(self):
         with tempfile.TemporaryDirectory() as directory:
             for i, (profile, extra, expected) in enumerate(
                 (
-                    ("weld", [], 5.0),
+                    ("weld", [], 30.0),
                     ("debug", [], 5.0),
+                    ("weld", ["--main-2"], 5.0),
+                    ("weld", ["--max-speed-deg-s", "5"], 5.0),
                     ("weld", ["--max-speed-deg-s", "7.5"], 7.5),
                     ("weld", ["--max-speed-deg-s", "100"], 100.0),
                     ("debug", ["--max-speed-deg-s", "100"], 100.0),
@@ -449,6 +451,10 @@ class PreparationTests(unittest.TestCase):
                     self.assertEqual(
                         build.call_args.args[0]["settings"]["max_speed_deg_s"], expected
                     )
+                    settings = build.call_args.args[0]["settings"]
+                    self.assertEqual(settings["preparation_target_s"],
+                                     10.0 if profile == "weld" and "--main-2" not in extra else 5.0)
+                    self.assertFalse(settings["optimize_preparation"])
                     owner.assert_not_called()
 
 

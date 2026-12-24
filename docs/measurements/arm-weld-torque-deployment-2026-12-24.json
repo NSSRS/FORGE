@@ -1,0 +1,224 @@
+{
+  "schema": "forge.mc02_deployment_review",
+  "version": 1,
+  "date": "2026-12-24",
+  "source_commit": "b358784baeebc16ec1108bb92cbef39ebeea65df",
+  "operator_confirmed": {
+    "arm_supported": true,
+    "motor_psu_off": true
+  },
+  "deployment": {
+    "operator_flashed": true,
+    "programmer": "OpenOCD 0.12.0 / ST-LINK V2J46S7",
+    "build_id": "1629f1d3",
+    "capabilities": "0x0FFFFF8F",
+    "elf_sha256": "75fb228f828e251ebe7267701465d69c9f2b3bde2fc52d590d871731c63db76f",
+    "bin_sha256": "303cf79e0b9c0a46fc0fb03b09a5997993c3a60c50d4697c5bddd345ff87b68a",
+    "backup_bytes": 1048576,
+    "backup_sha256": "c1b23901500830884f1feb050b55a924ccfa320176e638789769a94270a8814f"
+  },
+  "agent_readback": {
+    "base_info": {
+      "api_version": 1,
+      "capabilities": 268435343,
+      "control_period_ms": 2,
+      "command_lease_ms": 150,
+      "feedback_timeout_ms": 100,
+      "enable_timeout_ms": 250,
+      "can_bitrate": 1000000,
+      "configured_mask": 0,
+      "id_session_locked": 0,
+      "build_id": 371847635,
+      "a2_range_setup_flags": 0,
+      "range_setup_joint": 0,
+      "range_written_mask": 0,
+      "range_save_attempted_mask": 0,
+      "range_saved_mask": 0
+    },
+    "snapshot": {
+      "generation": 2,
+      "at_ms": 20513,
+      "fault": false,
+      "fault_reason": 0,
+      "fault_slot": 0,
+      "motors": [
+        {
+          "slot": 0,
+          "configured": false,
+          "enabled": false,
+          "feedback_valid": false,
+          "stopping": false,
+          "enable_confirmed": false,
+          "age_ms": null,
+          "position": null,
+          "velocity": null,
+          "torque": null,
+          "status": 0,
+          "mos_c": 0,
+          "rotor_c": 0
+        },
+        {
+          "slot": 1,
+          "configured": false,
+          "enabled": false,
+          "feedback_valid": false,
+          "stopping": false,
+          "enable_confirmed": false,
+          "age_ms": null,
+          "position": null,
+          "velocity": null,
+          "torque": null,
+          "status": 0,
+          "mos_c": 0,
+          "rotor_c": 0
+        },
+        {
+          "slot": 2,
+          "configured": false,
+          "enabled": false,
+          "feedback_valid": false,
+          "stopping": false,
+          "enable_confirmed": false,
+          "age_ms": null,
+          "position": null,
+          "velocity": null,
+          "torque": null,
+          "status": 0,
+          "mos_c": 0,
+          "rotor_c": 0
+        },
+        {
+          "slot": 3,
+          "configured": false,
+          "enabled": false,
+          "feedback_valid": false,
+          "stopping": false,
+          "enable_confirmed": false,
+          "age_ms": null,
+          "position": null,
+          "velocity": null,
+          "torque": null,
+          "status": 0,
+          "mos_c": 0,
+          "rotor_c": 0
+        },
+        {
+          "slot": 4,
+          "configured": false,
+          "enabled": false,
+          "feedback_valid": false,
+          "stopping": false,
+          "enable_confirmed": false,
+          "age_ms": null,
+          "position": null,
+          "velocity": null,
+          "torque": null,
+          "status": 0,
+          "mos_c": 0,
+          "rotor_c": 0
+        },
+        {
+          "slot": 5,
+          "configured": false,
+          "enabled": false,
+          "feedback_valid": false,
+          "stopping": false,
+          "enable_confirmed": false,
+          "age_ms": null,
+          "position": null,
+          "velocity": null,
+          "torque": null,
+          "status": 0,
+          "mos_c": 0,
+          "rotor_c": 0
+        }
+      ],
+      "host_received_monotonic_s": 1065.657724402,
+      "acquisition_duration_ms": 1.579260999960752
+    },
+    "can_health": [
+      {
+        "at_ms": 20514,
+        "tx_frames": 0,
+        "tx_failed": 0,
+        "rx_frames": 0,
+        "feedback_frames": 0,
+        "max_feedback_gap_ms": 0,
+        "max_tick_gap_ms": 0,
+        "late_ticks": 0,
+        "bus_off_events": 0,
+        "status_flags": 1792,
+        "tx_error_count": 0,
+        "rx_error_count": 0
+      },
+      {
+        "at_ms": 20515,
+        "tx_frames": 0,
+        "tx_failed": 0,
+        "rx_frames": 0,
+        "feedback_frames": 0,
+        "max_feedback_gap_ms": 0,
+        "max_tick_gap_ms": 0,
+        "late_ticks": 0,
+        "bus_off_events": 0,
+        "status_flags": 1792,
+        "tx_error_count": 0,
+        "rx_error_count": 0
+      },
+      {
+        "at_ms": 20515,
+        "tx_frames": 0,
+        "tx_failed": 0,
+        "rx_frames": 0,
+        "feedback_frames": 0,
+        "max_feedback_gap_ms": 0,
+        "max_tick_gap_ms": 0,
+        "late_ticks": 0,
+        "bus_off_events": 0,
+        "status_flags": 1792,
+        "tx_error_count": 0,
+        "rx_error_count": 0
+      }
+    ]
+  },
+  "validation": {
+    "native_firmware_ctest": 4,
+    "arm_tool_panel_tests": 247,
+    "ros_owner_safety_tests": 69,
+    "model_geometry_tests": 47,
+    "ros_packages_built": 10
+  },
+  "fake_replay": {
+    "plan_hz": 1.564446500552832,
+    "feed_mm_s": 9.386679003316992,
+    "hardware_operated": false,
+    "runs": [
+      {
+        "tick_intervals_s": [
+          0.02
+        ],
+        "ready_s": 7.1999999999999345,
+        "repeated_weld_s": 5.019999999999894,
+        "pause_state": "paused",
+        "fault": null,
+        "fake_motors_only": true
+      },
+      {
+        "tick_intervals_s": [
+          0.014,
+          0.026,
+          0.018,
+          0.022
+        ],
+        "ready_s": 7.159999999999983,
+        "repeated_weld_s": 5.000000000000004,
+        "pause_state": "paused",
+        "fault": null,
+        "fake_motors_only": true
+      }
+    ]
+  },
+  "scope": "Operator flash and USB cached readback only. No motor configuration, enable, gain/current/range write, or physical motion test.",
+  "physical_arm_motion_verified": false,
+  "hardware_qualified": false
+}

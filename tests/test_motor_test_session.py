@@ -1,20 +1,87 @@
 """Single-auth terminal session tests; only synthetic child programs are run."""
 import source_paths  # source-checkout package imports
+import contextlib
+import io
 import os
 from pathlib import Path
+import re
+import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from run_motor_test import command, layout
+from bringup.run_motor_test import conflict_pattern, main
 
 
 class LauncherTests(unittest.TestCase):
+    def test_combined_layout_writes_a_terminator_configuration(self):
+        from configobj import ConfigObj
+        with tempfile.TemporaryDirectory() as folder:
+            config = ConfigObj()
+            config['layouts'] = {'forge': layout(True, 95, four_motors=True, arm=True)}
+            config.filename = str(Path(folder)/'terminator.conf')
+            config.write()
+            parsed = ConfigObj(config.filename)
+            self.assertIn('arm', parsed['layouts']['forge'])
+            self.assertEqual(parsed['layouts']['forge']['arm']['parent'], 'right_lower')
+
+    @unittest.skipUnless(shutil.which('pgrep'), 'requires pgrep')
+    def test_owner_pattern_is_accepted_by_real_pgrep(self):
+        result = subprocess.run(['pgrep', '-f', conflict_pattern(False, True)],
+                                capture_output=True, text=True)
+        self.assertIn(result.returncode, (0, 1), result.stderr)
+
+    def test_owner_conflict_or_detection_failure_never_reaches_sudo(self):
+        for status in (0, 2):
+            with self.subTest(status=status), patch('sys.argv', ['remote', '--arm', '--supported']), \
+                 patch('os.geteuid', return_value=1000), patch('shutil.which', return_value='/bin/terminator'), \
+                 patch.object(Path, 'exists', return_value=True), patch.object(Path, 'is_file', return_value=True), \
+                 patch('bringup.run_motor_test.subprocess.run', return_value=subprocess.CompletedProcess([], status)) as run, \
+                 contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                main()
+            self.assertEqual(error.exception.code, 2)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][0], 'pgrep')
+
+    def test_combined_arm_modes_use_matching_profile_and_domain(self):
+        for simulate in (True, False):
+            script = command('arm', simulate, 95, authenticated=True)[-1]
+            self.assertIn('export ROS_DOMAIN_ID=95', script)
+            self.assertIn('arm_rig_gun_a2_a6_load.json', script)
+            self.assertIn('--supported --manual-travel --hold-all --speed-deg-s 10', script)
+            self.assertIn('--simulate' if simulate else '--execute', script)
+            self.assertEqual('--smooth-jog' in script, not simulate)
+            panes = layout(simulate, 95, None if simulate else Path('/tmp/session'),
+                           four_motors=True, arm=True)
+            self.assertIn('--arm', panes['arm']['command'])
+            self.assertEqual(panes['arm']['parent'], 'right_lower')
+            self.assertEqual('--session' in panes['arm']['command'], not simulate)
+
+    def test_hardware_refuses_main_program_and_arm_owners(self):
+        for name in ('main_program.py', 'main_program', 'control_weld.py', 'control_weld',
+                     'jog_dm_arm.py', 'arm_keyboard', 'pocket_teleop', 'arm_recording'):
+            cmd = f'/usr/bin/python3 /repo/scripts/{name} --execute'
+            self.assertIsNotNone(re.search(conflict_pattern(False, True), cmd), name)
+        self.assertIsNone(re.search(conflict_pattern(True, True),
+                                   '/repo/.venv/bin/python /repo/scripts/main_program.py --execute'))
+        self.assertIsNone(re.search(conflict_pattern(False, True),
+                                   '/usr/bin/python3 /repo/scripts/run_motor_test.py --arm'))
+        for name in ('motor_driver', 'keyboard_teleop', 'motor_state_relay', 'mujoco_motor_viewer.py'):
+            self.assertIsNotNone(re.search(conflict_pattern(True, True), f'/usr/bin/python3 /bin/{name}'))
+
+    def test_combined_hardware_requires_explicit_support_before_launch(self):
+        result = subprocess.run([sys.executable, str(ROOT/'scripts/run_motor_test.py'),
+                                 '--four-motors', '--arm', '--dry-run'], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('requires --supported', result.stderr)
+
     def test_four_motor_profile_reaches_driver_keyboard_and_child_panes(self):
         import yaml
         name = 'chassis_four_motor_bench.yaml'

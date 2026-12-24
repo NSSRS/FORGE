@@ -71,7 +71,7 @@ class WeldController:
         allow_a2_rest_recovery=False,
     ):
         self.arm, self.chassis, self.clock = arm, chassis, clock
-        self.gun_stop = gun_stop  # Unconfigured until the gun interface is supplied.
+        self.gun_stop = gun_stop  # Physical output requires a commissioned adapter.
         self.pose_check = pose_check
         self.endpoint_check = endpoint_check
         self.recovery_check = recovery_check
@@ -662,7 +662,8 @@ class WeldController:
                 self.tracker.reset(desired)
             self.message = "Endpoint backoff settled; normal limits restored; following checked recovery."
 
-    def start_weld(self):
+    def validate_weld_start(self):
+        """Check the measured start without enabling the arc or starting motion."""
         if self.fault or self.state != "ready":
             raise ValueError("Reach the weld start before starting welding motion")
         if self.arm_on:
@@ -680,9 +681,12 @@ class WeldController:
             ):
                 raise ValueError("Arm left the weld start; wait for the hold to settle or calculate a new approach")
             self.check_pose(actual)
-            if self.tracker is not None:
-                self.tracker.reset(self.paths["weld"].positions[0])
-                self.tracking_projection_scale = 1.0
+
+    def start_weld(self):
+        self.validate_weld_start()
+        if self.arm_on and self.tracker is not None:
+            self.tracker.reset(self.paths["weld"].positions[0])
+            self.tracking_projection_scale = 1.0
         self.state = "welding"
         self.motion_frequency.reset()
         self.started = self.clock()
@@ -749,8 +753,8 @@ class WeldController:
     def emergency_stop(self):
         """Latch first, invalidate motion, and attempt every owned stop output.
 
-        This stops welding motion. Actual welder arc-off requires a documented
-        output interface; the repository currently only has a read-only probe.
+        This stops welding motion. Actual arc-off requires a commissioned
+        output interface; MAIN 2.0 currently supplies only a simulated hook.
         """
         self.estopped = True
         self.arm_on = self.chassis_on = self.arm_holding = False

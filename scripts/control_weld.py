@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the supported weld-motion panel; no hardware unless --execute is passed."""
+"""Compatibility launcher for scripts/main_program.py; hardware remains explicit."""
 from pathlib import Path
 import sys
 

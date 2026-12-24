@@ -1,11 +1,98 @@
 # Arm and chassis session handoff
 
-Updated 2026-12-23 on `nathan`. This file describes the current baseline;
+Updated 2026-12-24 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Current status and next session
+
+**Dec 24 MAIN 2.0 session-storage recovery.** The operator's screenshot showed
+EACCES creating an air-tool session below root-owned
+`build/weld/apg35f_air/sessions`. MAIN 2.0 now defaults both tools to per-user
+`~/.local/state/forge/main2/` (or absolute XDG_STATE_HOME). Startup storage faults
+keep the worker alive and enable R / Recover session and Choose log folder;
+successful recovery creates the simulated owners disarmed with no plan. Error
+history and the new report location are retained. A newer E-stop wins over a
+pending retry. Existing files/permissions and Main 1.0 logging remain intact.
+All 128 affected checks passed, including 12 new storage/path tests. A real
+normal-user GUI simulation reproduced EACCES, recovered using R, and saved its
+report at the recovered path without opening hardware. The operator's old
+window needs one normal-user relaunch to load the fix. See [recovery steps](MAIN_2.md#recovering-a-startup-log-permission-failure).
+
+**Dec 24 Main 1.0 quick start and faster recovery.** `scripts/main_1.sh` selects
+the combined welding profile. The operator subsequently requested hardware
+defaults and automatic sudo: `bash scripts/main_1.sh` now supplies execute,
+supported and mapping-confirmed flags, preserving DISPLAY/XAUTHORITY/ROS_DOMAIN_ID.
+Use `--simulate` for offline startup; help/audit/plan-only/environment checks
+also avoid elevation and auto hardware flags. All 14 launcher checks passed
+using fake sudo/Python; the agent did not launch hardware. Main 1.0's weld-profile preparation now defaults to
+30 deg/s (previously 5) and a 10-second advisory goal. All motor guards, the
+<=30 deg/s² acceleration ceiling, original standby/route and separate welding
+timing remain. Debug and MAIN 2.0 retain 5 deg/s. The 62 targeted launcher,
+preparation/constraint and MAIN 2.0 checks passed; no hardware was operated.
+See [quick start](MAIN_PROGRAM.md#main-10-quick-start).
+
+**Dec 24 MAIN 2.0 experiment.** `bash scripts/main_2.sh` opens a separate
+simulation-only interface in ROS domain 96. The existing planner/motion owners
+now optionally coordinate with a single simulated welder owner: explicit
+E02 arming at checked Ready, E01 start, synthetic arc confirmation before
+motion, clearing on pause/focus/lease/fault/stop, and disarmed recovery.
+Raw/JOB settings, bounded gas/wire/touch/reset controls and fault injection are
+in the new Welding tab. Physical welder/E-stop feedback remain unconfigured;
+`--execute` is rejected. The operator can cut all robot power including the
+NUC; whether this also removes welder energy is unknown. No hardware was
+operated for this work. All 165 combined offline tests passed, and the actual
+simulation window opened/closed without a fault. See [MAIN 2.0](MAIN_2.md).
+
+**Dec 24 Megmeet communication preparation.** The existing welding-machine
+package now has the supplied E01–E64 send map, JOB selection, explicit raw
+setpoints and acknowledged FC06/FC16 writes over RTU/TCP. The standalone
+`scripts/write_welder.py` previews by default; action tests request cleared
+flags on completion/interruption/failure. All 18 map/read/write/cleanup tests
+passed using loopback TCP and pseudo-terminals; no physical welder was opened.
+The exact model/module, address base, bit convention, scaling, status map and
+link settings remain unconfirmed. Main Program gun_stop remains unconfigured.
+See [command test](../src/welding_machine/COMMANDS.md) and
+[manufacturer findings](../src/welding_machine/RESEARCH.md).
+
+**Dec 24 keyboard remote control.** `bash scripts/remote_control.sh --supported`
+opens the four-wheel W/S/A/D terminal and existing manual arm joint window.
+It uses the original manual gun-load arm profile, 10 deg/s holding jog, the
+commissioned 5 RPM / 2 A wheel profile and a shared root/domain-44 safety link.
+The launcher now recognizes the Main Program and other manual owners as
+conflicts before sudo. Stop/support/close the previous hardware session first.
+The agent opened only the domain-95 simulation preview and left the hardware
+Main Program running. All 82 distinct focused checks passed: 60 arm/keyboard/
+differential checks, 11 ROS chassis/arm safety checks, and 11 launcher/terminal
+checks (including real PTY keys through ROS to four simulated wheels). GUI
+startup and four-wheel simulated feedback were checked separately. Physical
+combined keyboard operation remains operator verification. See
+[launch and key controls](REMOTE_CONTROL.md).
+
+**Dec 24 Main Program naming and chassis selection.** The arm test command
+started with `--arm` only, so the chassis owner was absent and its checkbox
+correctly unavailable. Use `scripts/main_program.sh` with `--arm --chassis`
+and `--mapping-confirmed` for the combined hardware session. The application
+title, current commands and ROS executable now use Main Program; old launchers
+and imports remain aliases. An unavailable output has a visible explanation.
+Both selections still start off; feed begins only on Start welding. The agent
+did not stop or restart the operator's live session. All 79 focused launcher,
+tool-runtime, Qt and chassis tests passed (including four native fake-bridge
+checks), and the controls package rebuilt with the new ROS executable.
+Physical combined behavior remains operator verification. See [launch instructions](MAIN_PROGRAM.md).
+
+**Dec 24 deployment.** The operator flashed MC02 build **1629f1d3** from clean
+GitHub `b358784`, with the arm supported and motor PSU off. USB cached readback
+verified **0x0FFFFF8F**, six unconfigured/disabled slots, no fault and zero CAN
+transmissions. The full 1 MiB pre-flash backup completed. Four native firmware
+checks, 247 arm/tool/panel tests, 69 ROS/owner/safety tests and 47 model tests
+passed; all ten Jazzy packages rebuilt. The mounted air plan reaches 1.56445 Hz
+and 9.38668 mm/s offline. Fake shafts reached Ready and repeated welding for
+five seconds, then paused and closed, at regular and irregular ticks.
+No physical arm movement or new load qualification is established. The next
+operator step is the supported air panel with outputs initially off and fresh
+measured feedback. See [deployment evidence](measurements/arm-weld-torque-deployment-2026-12-24.json).
 
 **Dec 23 welding torque.** The operator reported maintaining 125% of rated
 torque in their tests and requested it as the actual planning limit for every
@@ -13,8 +100,8 @@ welding axis, including A1. The new default `arm_rig_weld_125_percent.json`
 provides 25/15/15/4.375/4.375/4.375 Nm, with corresponding trips
 31.25/18.75/18.75/5.46875/5.46875/5.46875 Nm. Offline and hardware defaults now
 match. A1 needs the new MC02 capability 0x08000000; the previously deployed
-cd93f9b3 build is rejected before motor requests. Firmware deployment is still
-operator work. Existing TMAX values and other guards are retained; historical
+cd93f9b3 build is rejected before motor requests. The Dec 24 deployment above
+now supplies that capability. Existing TMAX values and other guards are retained; historical
 profiles and the Dec 7 results below keep their original settings. See
 [limits and compatibility](DAMIAO_TORQUE_LIMITS.md#welding-at-125-of-rated-torque-2026-12-23).
 
@@ -38,7 +125,7 @@ preview/planning still report full scene contacts. The 80 ms freshness cutoff an
 held-joint limits are unchanged. The agent's verification is offline only; see
 [the timing review](measurements/arm-a2-recovery-timing-review-2026-12-18.json).
 
-**Dec 18 chassis weld feed.** The full weld panel uses the confirmed four-motor
+**Dec 18 chassis weld feed.** The full main program uses the confirmed four-motor
 split-bus profile by default (IDs 1/2 CAN1, 3/4 CAN2; slots 0/1/3/4), retaining
 5 RPM / 2 A limits. Hardware profiles must specify slots explicitly. Both output
 checkboxes start off; selecting chassis feed keeps wheels inactive through arm
@@ -51,7 +138,7 @@ four-motor profile now uses forward signs **+1, +1, −1, −1** for IDs 1–4;
 slots, gearing, feed magnitude and limits are unchanged. Restart the panel to
 load these signs; the agent has not performed the physical direction check.
 The initial combined sudo launch failed before opening motor owners because
-`rclpy` was absent from the elevated Python path. Use `scripts/control_weld.sh`
+`rclpy` was absent from the elevated Python path. Use `scripts/main_program.sh`
 as shown in the procedure: it sources ROS after elevation. The import-only
 `--check-environment` option and sanitized-environment launcher tests cover this
 startup fix; no motor settings or safety-link requirement changed.
@@ -60,8 +147,8 @@ collects the mounted calibration, recovery, runtime timing, chassis feed,
 launcher and direction changes. It distinguishes operator observations from
 offline checks and retains the earlier evidence in its original scope.
 
-The weld panel and arm mirror default to the APG35F air-cooled tool. The weld
-panel uses its corrected geometry, TCP, inertia and calibration-aware standby.
+The main program and arm mirror default to the APG35F air-cooled tool. The Main
+Program uses its corrected geometry, TCP, inertia and calibration-aware standby.
 Use `--gun apw503_water` for the 1.96 kg water tool. Archived v7 compensation
 is tied to the previous model and timing.
 See [tool selection](WELDING_GUN_SELECTION.md)

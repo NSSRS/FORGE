@@ -1,6 +1,6 @@
 # Welding-gun selection
 
-The weld panel defaults to **APG35F - air cooled** in simulation and physical
+The main program defaults to **APG35F - air cooled** in simulation and physical
 control. The arm mirror and weld command-line tools use the same selection.
 Choose **APW503 - water cooled** in the dropdown or pass `--gun apw503_water`
 for the corrected 1.96 kg water model. Recalculate any old water plans.
@@ -8,10 +8,10 @@ The selection shows the assembly mass, its source and tool center point (TCP).
 
 ```bash
 # Air-cooled default, simulated motors only.
-.venv/bin/python scripts/control_weld.py --simulate --arm
+.venv/bin/python scripts/main_program.py --simulate --arm
 
 # Original water-cooled tool, simulated motors only.
-.venv/bin/python scripts/control_weld.py --simulate --arm --gun apw503_water
+.venv/bin/python scripts/main_program.py --simulate --arm --gun apw503_water
 ```
 
 The same dropdown is present when the panel is launched with the existing
@@ -107,8 +107,8 @@ The 1.75 kg APG35F now passes the settling step that stopped the
 To reproduce the current offline planning check, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --plan-only --arm --profile weld --cycles 6
-.venv/bin/python scripts/control_weld.py --gun apw503_water --plan-only --arm --profile weld --cycles 6
+.venv/bin/python scripts/main_program.py --plan-only --arm --profile weld --cycles 6
+.venv/bin/python scripts/main_program.py --gun apw503_water --plan-only --arm --profile weld --cycles 6
 ```
 
 Both the default simulation mapping and the Dec 18 mounted mapping pass the
@@ -215,7 +215,7 @@ analysis, optimization and saved-plan rendering entry points:
 .venv/bin/python scripts/analyze_weld_accuracy.py --gun apg35f_air --help
 .venv/bin/python scripts/optimize_weld.py --gun apg35f_air --help
 .venv/bin/python scripts/render_weld.py --gun apg35f_air --help
-.venv/bin/python scripts/control_weld.py --gun apg35f_air --audit --arm --profile weld
+.venv/bin/python scripts/main_program.py --gun apg35f_air --audit --arm --profile weld
 ```
 
 The last command is an offline audit of the selected model and standby.
