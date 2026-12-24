@@ -69,8 +69,11 @@ class Settings:
     lowering_min_s: float = 0.0
     preparation_planner: str = "direct-first"
     torque_trips_nm: tuple | None = None
+    wall_gravity_envelope: bool = False
 
     def __post_init__(self):
+        if type(self.wall_gravity_envelope) is not bool:
+            raise ValueError("Wall gravity envelope switch must be boolean")
         for name in (
             "hz",
             "time_scale",
@@ -778,6 +781,7 @@ def validate_search_solution(document, geometry, settings, constraints):
 
 
 def solve_weave(geometry, settings, root):
+    geometry.wall_gravity_envelope = settings.wall_gravity_envelope
     constraints = motor_constraints(
         root, settings.max_speed_deg_s, profile=settings.limit_profile,
         torque_trips_nm=settings.torque_trips_nm,
@@ -1047,6 +1051,7 @@ def build_plan(request):
     phase("input_and_fingerprints")
     geometry = WeldGeometry(mapping, scene_identity=fingerprint,
                             enforce_spatial_clearance=not hardware_start)
+    geometry.wall_gravity_envelope = settings.wall_gravity_envelope
     phase("model_initialization")
     from .endpoint_recovery import prepare_retreat, retreat_policy
     from .measured_start import MeasuredStart, RecoveryGeometry
@@ -1227,6 +1232,7 @@ def audit(request):
         except ValueError as exc:
             result["initial_issues"].append(str(exc))
     geometry = WeldGeometry(mapping)
+    geometry.wall_gravity_envelope = settings.wall_gravity_envelope
     try:
         geometry.check(request["initial_raw_deg"])
     except ValueError as exc:

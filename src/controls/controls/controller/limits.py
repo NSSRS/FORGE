@@ -215,7 +215,28 @@ def reduced_dynamics(geometry, raw_deg, *, pose_check=None):
         tangent = np.zeros(nv)
         mj.mj_differentiatePos(m, tangent, 2 * eps, *variants)
         basis[:, i] = tangent
-    return basis.T @ mass @ basis, basis.T @ bias
+    projected_bias = basis.T @ bias
+    if getattr(geometry, "wall_gravity_envelope", False):
+        # Static gravity torque is linear in gravity. The norm of the three
+        # orthogonal responses bounds each shaft for every wall orientation,
+        # including head-up, without guessing the CAD-to-chassis rotation.
+        gravity = m.opt.gravity.copy()
+        magnitude = float(np.linalg.norm(gravity))
+        try:
+            components = []
+            m.opt.gravity[:] = 0
+            mj.mj_forward(m, geometry.data)
+            zero_bias = basis.T @ geometry.data.qfrc_bias.copy()
+            for axis in range(3):
+                m.opt.gravity[:] = 0
+                m.opt.gravity[axis] = magnitude
+                mj.mj_forward(m, geometry.data)
+                components.append(basis.T @ geometry.data.qfrc_bias - zero_bias)
+            projected_bias = abs(zero_bias) + np.linalg.norm(np.array(components), axis=0)
+        finally:
+            m.opt.gravity[:] = gravity
+            mj.mj_forward(m, geometry.data)
+    return basis.T @ mass @ basis, projected_bias
 
 
 def dynamics_constraints(geometry, raw_samples, constraints, *, acceleration_policy_deg_s2=30.0, pose_check=None):
@@ -252,6 +273,8 @@ def dynamics_constraints(geometry, raw_samples, constraints, *, acceleration_pol
     return dict(
         raw_acceleration_deg_s2=acceleration.tolist(),
         max_static_torque_nm=max_bias.tolist(),
+        gravity_policy=("all_direction_static_envelope" if getattr(geometry, "wall_gravity_envelope", False)
+                        else "scene_gravity"),
         raw_model_acceleration_deg_s2=model_acceleration.tolist(),
         commissioning_acceleration_deg_s2=acceleration_policy_deg_s2,
         max_reduced_mass_row_sum=mass_envelope.sum(axis=1).tolist(),

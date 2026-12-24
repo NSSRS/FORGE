@@ -898,7 +898,7 @@ class WeldController:
             cleanup_errors=cleanup,
         )
 
-    def tick(self):
+    def tick(self, *, dispatch_chassis=True):
         if self.estopped or self.fault:
             return
         now = self.clock()
@@ -922,7 +922,7 @@ class WeldController:
                 self.chassis.check()
                 # Once commanded, the native ENCOS owner also leases zero targets.
                 # Refresh only zero while idle/paused; never a previous feed value.
-                if self.state != "welding":
+                if dispatch_chassis and self.state != "welding":
                     self.chassis.stop()
             if self.state not in self.ACTIVE:
                 if (
@@ -937,10 +937,10 @@ class WeldController:
                 if self.state == "welding" and (
                     self.continuous_weld or elapsed < self.plan["duration_s"]
                 ):
-                    if self.chassis_on:
+                    if dispatch_chassis and self.chassis_on:
                         self.chassis.velocity(self.plan["feed_m_s"])
                 else:
-                    if self.chassis is not None:
+                    if dispatch_chassis and self.chassis is not None:
                         self.chassis.stop()
                     self.state = "complete"
                     self.event("completed")
@@ -1160,12 +1160,13 @@ class WeldController:
             except Exception:
                 self.trace[-1]["dispatch_state"] = "incomplete"
                 raise
-            if self.state == "welding" and self.chassis_on and (
-                looping or elapsed < path.duration
-            ):
-                self.chassis.velocity(self.plan["feed_m_s"])
-            elif self.chassis is not None:
-                self.chassis.stop()
+            if dispatch_chassis:
+                if self.state == "welding" and self.chassis_on and (
+                    looping or elapsed < path.duration
+                ):
+                    self.chassis.velocity(self.plan["feed_m_s"])
+                elif self.chassis is not None:
+                    self.chassis.stop()
             if not looping and path_elapsed >= duration:
                 stationary = max(abs(actual.velocity_deg_s)) < math.degrees(0.03)
                 arrived = max(abs(error)) <= self.arrival_deg and stationary

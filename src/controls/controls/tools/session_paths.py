@@ -6,7 +6,7 @@ from pathlib import Path
 import uuid
 
 
-def main2_output_path(*, tool_id=None, directory=None):
+def _output_path(namespace, *, tool_id=None, directory=None):
     """Allocate a unique name outside the shared sudo-owned motion log tree.
 
     Actual directory creation/open belongs to the owner so storage errors can
@@ -21,8 +21,16 @@ def main2_output_path(*, tool_id=None, directory=None):
     if directory is None:
         configured = os.environ.get("XDG_STATE_HOME", "")
         state = Path(configured) if configured and Path(configured).is_absolute() else Path.home() / ".local/state"
-        base = state / "forge/main2"
+        base = state / "forge" / namespace
     else:
-        base = Path(directory).expanduser().resolve() / "main2"
+        base = Path(directory).expanduser().resolve() / namespace
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     return base / tool_id / "sessions" / (stamp + "-" + uuid.uuid4().hex[:8]) / "session.json"
+
+
+def main2_output_path(**kwargs):
+    return _output_path("main2", **kwargs)
+
+
+def main3_output_path(**kwargs):
+    return _output_path("main3", **kwargs)

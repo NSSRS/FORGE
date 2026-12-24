@@ -1,5 +1,7 @@
 # FORGE Main Program
 
+For wall crawl/arm commissioning and WASD override, see [MAIN 3.0](MAIN_3.md).
+
 For the experimental welding controller interface, see [MAIN 2.0](MAIN_2.md).
 It is a separate simulation-only entry point; this guide retains the existing
 physical motion launch and ownership procedures.

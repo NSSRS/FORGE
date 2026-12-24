@@ -18,6 +18,11 @@ Program remains motion-only and its physical gun-stop hook is unconfigured.
 
 ## Continuous Ready, service and setpoint console
 
+Version 10 adds measured current/voltage linearization and `amps`, `volts`,
+and `set A V` commands. See [calibration and use](LINEARIZATION.md) and the
+[private manual index](MANUALS.md). No machine coefficients are bundled.
+
+
 Use `scripts/welder_ready_console.py` for the current standalone commissioning
 workflow in [COMMANDS.md](COMMANDS.md#standalone-continuous-ready-setpoint-commissioning-v9).
 It maintains E02, handles the requested Err31 reset, and provides bounded

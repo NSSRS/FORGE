@@ -110,6 +110,12 @@ The tested environment uses PyModbus 3.16.3 within the existing `~=3.16.2` pin.
 
 ## Dec 24 setpoint measurement scope
 
+The four supplied sources are indexed in [MANUALS.md](MANUALS.md) and
+archived privately outside the public checkout. V10 now implements the
+measured affine fitting and inverse conversion in [LINEARIZATION.md](LINEARIZATION.md);
+the remaining installed-machine measurement scope below is unchanged.
+
+
 The operator confirms N08=Cre and N11=ON (manual printed pp.51-52), so the
 outgoing raw R2/R3 represent current/separate voltage commands. This identifies
 the quantities, not their numeric encoding. The supplier's report of a

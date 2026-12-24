@@ -1,5 +1,15 @@
 # Controls, sensors, and robot-model tests
 
+## MAIN 3.0 wall commissioning
+
+```bash
+QT_QPA_PLATFORM=offscreen PYTHONPATH=tests .venv/bin/python -m unittest \
+  test_main3_wall test_main3_panel.Main3PanelTests test_main3_gravity -v
+```
+
+These are simulated-motor/Qt/MuJoCo tests, not wall-holding qualification.
+See [MAIN 3.0](../docs/MAIN_3.md) for controls, records and manual findings.
+
 ## MAIN 2.0 experiment
 
 `PYTHONPATH=tests .venv/bin/python -m unittest test_main2 test_main2_panel test_main2_storage -v`
@@ -771,6 +781,12 @@ See the [welder bring-up procedure](../src/welding_machine/README.md).
 `test_welder_ready_probe` verifies E02-only wire frames on localhost, all four mode-preserving sequences, inactive-feedback guards, uncertain enable/clear outcomes, Ctrl+C cleanup and preview/report refusal without I/O. It never connects to a physical welder.
 
 
+`test_welder_linearization` covers synthetic affine fitting/inversion,
+panel provenance, residual/clamping/coupling rejection, measured bounds,
+context matching, offline profile CLI and calibrated fake-register writes.
+Run it alongside `test_welder_ready_console`; synthetic curves are not
+machine calibration.
+
 `test_welder_ready_console` covers continuous Ready, initial/runtime Err31
 episodes, bounded reset and service requests, configured A06 polarity,
 uncertain ACKs, raw setpoint echo checks, restoration and panel sample records.
@@ -782,5 +798,5 @@ unrelated terminal content. These tests use fake I/O, never a physical welder.
 ```bash
 PYTHONPATH=tests .venv/bin/python -m unittest test_welding_machine \
   test_welder_commands test_welder_feedback test_welder_ready_probe \
-  test_welder_ready_console -v
+  test_welder_ready_console test_welder_linearization -v
 ```

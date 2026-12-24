@@ -1,5 +1,10 @@
 # FORGE robot controls and simulation
 
+**MAIN 3.0 wall commissioning:** [workflow and limits](docs/MAIN_3.md).
+`bash scripts/main_3.sh --simulate` opens staged crawl/arm/combined testing,
+WASD chassis override, powered wheel hold and detailed torque evidence.
+Actual welding output remains separate.
+
 Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
@@ -249,6 +254,11 @@ directory contains `package.xml`, setuptools metadata, and resources.
 Build output, installed packages, and logs are generated locally and untracked.
 
 ## Welding machine Modbus
+
+The Ready console v10 supports [measured current/voltage linearization](src/welding_machine/LINEARIZATION.md)
+with offline fitting and explicit calibration profiles. E01 stays unavailable
+in that console. Original manuals are held in a separate local private archive;
+see the [reference index](src/welding_machine/MANUALS.md).
 
 The [command tester](src/welding_machine/COMMANDS.md) implements the supplied
 Megmeet E01–E64 send map with preview-first raw writes. See

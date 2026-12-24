@@ -118,14 +118,17 @@ def _run_selected(module_name, argv):
             mapping_parser = argparse.ArgumentParser(add_help=False)
             mapping_parser.add_argument("--mapping")
             mapping_options, _ = mapping_parser.parse_known_args(remaining)
-            if mapping_options.mapping is None and _has_option(remaining, "--execute") and _has_option(remaining, "--arm"):
+            if mapping_options.mapping is None and (_has_option(remaining, "--main-3") or (_has_option(remaining, "--execute") and _has_option(remaining, "--arm"))):
                 from motors.arm_calibration import CHASSIS_MAPPING
                 from robot_description.tool_profiles import profile_initial_pose
                 mapping_options.mapping = profile_initial_pose(tool_id).parents[2] / "config" / CHASSIS_MAPPING
             remaining = [*remaining, "--initial-pose",
                          str(initial_pose_for_mapping(mapping_options.mapping))]
         if not help_requested and not _has_option(remaining, "--output"):
-            if _has_option(remaining, "--main-2"):
+            if _has_option(remaining, "--main-3"):
+                from .session_paths import main3_output_path
+                remaining = [*remaining, "--output", str(main3_output_path(tool_id=tool_id))]
+            elif _has_option(remaining, "--main-2"):
                 from .session_paths import main2_output_path
                 remaining = [*remaining, "--output", str(main2_output_path(tool_id=tool_id))]
             elif tool_id == "apg35f_air":
@@ -166,6 +169,14 @@ def main2(argv=None):
     """Experimental interface uses a separate ROS domain and simulated owners."""
     os.environ["ROS_DOMAIN_ID"] = "96"
     return main(["--main-2", "--simulate", *list(sys.argv[1:] if argv is None else argv)])
+
+
+def main3(argv=None):
+    """Simulation by default; hardware remains explicit and never auto-elevated."""
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if "--execute" not in arguments:
+        os.environ["ROS_DOMAIN_ID"] = "97"
+    return main(["--main-3", *arguments])
 
 
 def weave_main(argv=None):

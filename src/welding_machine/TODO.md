@@ -17,10 +17,12 @@ machine, its feedback adapter and independent stop behavior.
   effect remains unproven. Panel P46/P05 checks remain deferred.
   Verify command PDU base, E01 bit order and write behavior with the installed
   interface documentation. See [research](RESEARCH.md) and [command test](COMMANDS.md).
-- Measure registers 2/3 scaling against the machine panel using v9 raw2/raw3
-  and sample commands. N08=Cre and N11=ON are operator-confirmed. Collect
-  several stable panel setpoint pairs and check linear fit residuals and
-  clamping before adding physical-unit commands. The
+- Measure registers 2/3 scaling with the retained raw2/raw3/sample commands.
+  N08=Cre and N11=ON are operator-confirmed. The v10 fitting/conversion
+  software is implemented; collect actual panel samples, create the
+  setup-specific profile and verify independent intermediate A/V targets
+  using [LINEARIZATION.md](LINEARIZATION.md). No machine coefficients
+  or physical output qualification are supplied by offline tests. The
   supplied incoming A01-A64 map is decoded read-only. Reconcile A28: the
   supplied Modbus table reserves it, whereas the full manual's DeviceNet table
   calls it feeder normal. Qualify the installed meaning before using it as an

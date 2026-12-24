@@ -7,6 +7,21 @@ current recipe remain unconfirmed. The operator confirms
 the torch is fixed and there is an independent way to disconnect welder power;
 these are operator reports, not a measured stop-time qualification.
 
+## Current v10: measured panel-setpoint conversion
+
+The standalone Ready console now accepts `amps A`, `volts V` and `set A V`
+with a matching measured profile. `scripts/calibrate_welder.py` fits
+independent affine curves from stable operator panel samples and previews
+the inverse mapping offline. Residual, monotonicity, cross-coupling,
+context, quantization and measured-range checks reject unsuitable data.
+A pair uses one FC16; Ready/Err31, echo/no-retry and shutdown semantics
+remain intact. E01 is unavailable. No physical samples or installed-machine
+coefficients were supplied for this change; physical panel agreement and
+actual welding output remain unverified. Main Program is unchanged.
+See [LINEARIZATION.md](LINEARIZATION.md) and [manual references](MANUALS.md).
+All four original sources are kept in a separate local private archive,
+without a GitHub remote, as requested by the operator.
+
 ## Read-only feedback command
 
 ```bash

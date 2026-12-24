@@ -15,6 +15,7 @@ import time
 
 from .client import WelderClient
 from .feedback import decode_feedback_words
+from .linearization import SetpointCalibration, raw_word
 
 MODE_MASK = 0x001C
 MODES = {'dc': 0, 'pulse': 1, 'job': 2, 'intermittent': 3}
@@ -30,11 +31,12 @@ MAX_MANUAL_RESET_SECONDS = 2.0
 RESET_VERIFY_SECONDS = 2.0
 AUTO_REARM_HEALTHY_SECONDS = 2.0
 RESET_PENDING = frozenset(('waiting_ready', 'pulse', 'verify_release'))
-VERSION = '2026-12-24-raw-setpoints-v9'
+VERSION = '2026-12-24-calibrated-setpoints-v10'
 COMMAND_HELP = ('gas [seconds] / g [seconds] (default 2s); '
                 'wire [seconds] / w [seconds] (default 0.5s); '
                 'clear [seconds] (Err31 E12 pulse, default 1s, max 2s); '
                 'raw2 WORD / raw3 WORD (0..65535, not A/V); '
+                'amps A / volts V / set A V (requires matching calibration); '
                 'sample LEFT RIGHT (stable panel readings); restore (initial R2/R3); '
                 'stop / s (keep Ready); status; quit / q / x (clear and exit)')
 
@@ -52,6 +54,13 @@ def parse_command(command):
         if not 0 <= value <= 65535:
             raise ValueError('Setpoint word must be 0..65535')
         return key, value
+    if key in ('amps', 'volts', 'set'):
+        if len(parts) != (3 if key == 'set' else 2):
+            raise ValueError('Use amps A, volts V, or set A V')
+        values = tuple(float(part) for part in parts[1:])
+        if not all(math.isfinite(value) and value > 0 for value in values):
+            raise ValueError('Current and voltage requests must be finite positive numbers')
+        return key, values if key == 'set' else values[0]
     if key == 'sample':
         if len(parts) != 3:
             raise ValueError('Use sample LEFT RIGHT after the panel readings stabilize')
@@ -81,13 +90,18 @@ def parse_command(command):
 class ReadySession:
     def __init__(self, client, emit, control=0, feedback=0, clock=time.monotonic,
                  *, fault_active_level=1, auto_clear_err31=True, startup_mode=None,
-                 n08='unknown', n11='unknown'):
+                 n08='unknown', n11='unknown', calibration=None, setup_id=None):
         if type(fault_active_level) is not int or fault_active_level not in (0, 1):
             raise ValueError('A06 fault-active level must be 0 or 1')
         if startup_mode is not None and startup_mode not in MODES:
             raise ValueError('Startup mode must be dc, pulse, job or intermittent')
         if n08 not in ('unknown', 'cre', 'spd') or n11 not in ('unknown', 'on', 'off'):
             raise ValueError('Invalid operator-reported N08/N11 setting')
+        if calibration is not None:
+            if not isinstance(calibration, SetpointCalibration):
+                raise ValueError('Invalid setpoint calibration')
+            calibration.require_context(setup_id, MODES.get(startup_mode), n08, n11)
+        self.calibration, self.setup_id = calibration, setup_id
         self.client, self.emit, self.clock = client, emit, clock
         self.startup_mode = startup_mode
         self.n08, self.n11 = n08, n11
@@ -371,7 +385,7 @@ class ReadySession:
                 self.until = now + duration
                 self.emit({'event': 'action_start', 'action': ACTIONS[command][2],
                            'nominal_seconds': duration})
-        elif command in ('raw2', 'raw3', 'restore', 'sample'):
+        elif command in ('raw2', 'raw3', 'restore', 'sample', 'amps', 'volts', 'set'):
             reason = None
             if not services_enabled or self.action is not None or self.expected != (self.base | READY):
                 reason = 'Setpoint work requires healthy Ready-only state, with gas/wire/reset off'
@@ -382,6 +396,20 @@ class ReadySession:
                            'reason': reason, 'action_sent': False})
             elif command == 'sample':
                 panel_readings = duration
+            elif command in ('amps', 'volts', 'set'):
+                try:
+                    if self.calibration is None:
+                        raise ValueError('Load a measured --calibration and matching --setup-id first')
+                    self.calibration.require_context(self.setup_id, self.base >> 2, self.n08, self.n11)
+                    converted, value = self.calibration.convert(command, duration)
+                    metadata = {'command': command, 'requested': duration,
+                                'setup_id': self.setup_id, 'calibration_sha256': self.calibration.fingerprint,
+                                'physical_scaling': 'measured_panel_affine',
+                                'physical_output_calibration': False}
+                    setpoint_request = (converted, value, metadata)
+                except ValueError as exc:
+                    self.emit({'event': 'command_rejected', 'command': requested,
+                               'reason': str(exc), 'action_sent': False})
             else:
                 setpoint_request = (command, duration)
         elif command and command not in ('status', 'clear'):
@@ -412,6 +440,7 @@ class ReadySession:
             self.emit({'event': 'panel_sample', 'sample_id': self.sample_count,
                        'monotonic': self.clock(), 'command_words': words,
                        'mode': self.base >> 2, 'n08': self.n08, 'n11': self.n11,
+                       'setup_id': self.setup_id,
                        'settings_source': 'operator_reported_not_device_read',
                        'panel_left': panel_readings[0], 'panel_right': panel_readings[1],
                        'left_unit': {'cre': 'A', 'spd': 'm/min'}.get(self.n08, 'unconfirmed'),
@@ -428,25 +457,33 @@ class ReadySession:
                 'setpoint_pending': self.setpoint_pending is not None,
                 'action': ACTIONS[self.action][2] if self.action else 'none', 'writes': self.write_count}
 
-    def write_setpoint(self, command, value):
+    def write_setpoint(self, command, value, conversion=None):
         """Write only the requested recipe words after refreshing Ready.
 
         The next normal cycle checks the full image and confirms readback.
-        A missing ACK is never retried, and no unit conversion is assumed.
+        A missing ACK is never retried. Conversion, if requested, is checked before I/O.
         """
-        if command not in ('raw2', 'raw3', 'restore'):
+        if command not in ('raw2', 'raw3', 'restore', 'pair'):
             raise ValueError('Unknown setpoint command')
         recipe = list(self.recipe_expected)
         if command == 'restore':
             offset, values = 2, list(self.initial[2:4])
             recipe[1:] = values
+        elif command == 'pair':
+            offset, values = 2, [raw_word(v) for v in value]
+            if len(values) != 2:
+                raise ValueError('A calibrated pair needs two raw words')
+            recipe[1:] = values
         else:
             offset = 2 if command == 'raw2' else 3
-            values = [value]
+            values = [raw_word(value)]
             recipe[offset - 1] = value
         request = {'command': command, 'address': self.control + offset,
                    'values': values, 'hex': [f'0x{v:04X}' for v in values],
                    'previous_recipe': list(self.recipe_expected), 'physical_scaling': 'unconfirmed'}
+        if conversion is not None:
+            request['conversion'] = conversion
+            request['physical_scaling'] = 'measured_panel_affine'
         self.emit({'event': 'setpoint_write_attempt', 'monotonic': self.clock(), **request})
         self.client.write_registers(self.control + offset, values)
         self.recipe_expected = recipe
@@ -521,18 +558,29 @@ def main(argv=None):
                         help='Automatically send one 1 s E12 pulse per Err31 episode (default on); '
                              'rearm only after 2 s healthy feedback. --no-auto-clear-err31 disables it. '
                              '--startup-reset/--no-startup-reset are compatibility aliases.')
+    parser.add_argument('--calibration', type=Path, help='Measured panel calibration JSON; no default coefficients')
+    parser.add_argument('--setup-id', help='Machine/interface/wire/gas/recipe identity; must match calibration')
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args(argv)
     if (not args.host.strip() or not 1 <= args.tcp_port <= 65535 or not 0 <= args.unit <= 255 or
             not 0 <= args.control_address <= 65532 or not 0 <= args.feedback_address <= 65532):
         parser.error('Invalid host, port, unit or four-register address range')
+    calibration = None
+    if args.calibration is not None:
+        try:
+            calibration = SetpointCalibration.load(args.calibration)
+            calibration.require_context(args.setup_id, MODES.get(args.startup_mode), args.n08, args.n11)
+        except (OSError, ValueError, TypeError) as exc:
+            parser.error(f'Calibration rejected before I/O: {exc}')
     if not args.execute:
         print(json.dumps({'result': 'preview', 'version': VERSION, 'network_access': False, 'E01': 0,
                           'a06_fault_active_level': args.fault_active_level,
                           'a06_polarity_vendor_validated': False,
                           'startup_mode': args.startup_mode,
                           'panel_settings': {'n08': args.n08, 'n11': args.n11},
+                          'setup_id': args.setup_id,
+                          'calibration': calibration.summary() if calibration else None,
                           'first_modbus_request': 'FC16 Ready' if args.startup_mode else 'FC03 read (legacy)',
                           'auto_clear_err31': args.auto_clear_err31,
                           'reset_sequence': ['E02', 'E02+E12', 'E02'] if args.auto_clear_err31 else None,
@@ -573,6 +621,8 @@ def main(argv=None):
               'auto_rearm_healthy_seconds': AUTO_REARM_HEALTHY_SECONDS,
               'startup_mode': args.startup_mode,
               'panel_settings': {'n08': args.n08, 'n11': args.n11},
+              'setup_id': args.setup_id,
+              'calibration': calibration.summary() if calibration else None,
               'first_modbus_request': 'FC16 Ready' if args.startup_mode else 'FC03 read (legacy)',
               'a06_polarity_source': 'console_configuration_not_vendor_validated'})
         print(f'Version: {VERSION}\nLog: {path}\nKeep other welder writers closed. E01 stays OFF.\n'
@@ -593,7 +643,7 @@ def main(argv=None):
         owner = ReadySession(client, emit, args.control_address, args.feedback_address,
                              fault_active_level=args.fault_active_level,
                              auto_clear_err31=args.auto_clear_err31, startup_mode=args.startup_mode,
-                             n08=args.n08, n11=args.n11)
+                             n08=args.n08, n11=args.n11, calibration=calibration, setup_id=args.setup_id)
         owner.open()
         next_tick = time.monotonic()
         prior_state = None

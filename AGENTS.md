@@ -8,6 +8,28 @@ Preserve original vendor filenames and quoted identifiers.
 
 ## Start here
 
+MAIN 3.0 wall commissioning: read `docs/MAIN_3.md`. The user confirmed an
+independent fall-arrest rope and head-up vertical wall orientation. WASD
+overrides only chassis feed; the arm keeps weaving. Key release does not
+resume automatic feed. R remains disarmed; the separate explicit reset/hold
+action captures new stationary wheel targets once and never resumes the arm.
+ENCOS V1.19EAP timeout braking has near-zero resistance at rest; electromagnetic
+brake hardware/feedback is unconfirmed. Never claim power-off locking or add
+blind reset loops. Current-derived wheel torque is estimated. MAIN 3.0 forces
+the all-direction static gravity envelope and keeps existing motor/cable guards.
+No physical wall test or actual arc integration was performed. Manual originals
+remain in the separate local private archive, without a Git remote.
+
+
+Welder panel linearization (Dec 24): read `src/welding_machine/LINEARIZATION.md`.
+The standalone Ready console v10 supports measured-profile `amps`, `volts`
+and `set A V`; `scripts/calibrate_welder.py` fits/previews offline. No real
+coefficients are bundled. Keep mode/setup/N08/N11, measured range, echo and
+E01-disabled guards. Private manual originals live in the separate local
+`forge_manuals` archive with no remote; never add them to this public tree.
+Main Program and actual arc integration remain unchanged.
+
+
 The operator calls the combined arm/chassis application the **Main Program**
 (Dec 24). Use `scripts/main_program.sh` / `.py`, ROS executable `main_program`,
 and `controls/hardware/main_app.py`. Old `control_weld` launchers and the

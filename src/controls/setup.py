@@ -14,5 +14,6 @@ setup(
     entry_points={"console_scripts": ["preview_weave = controls.tools.runtime:weave_main",
                                      "main_program = controls.tools.runtime:main",
                                      "main_2 = controls.tools.runtime:main2",
+            "main_3 = controls.tools.runtime:main3",
                                      "control_weld = controls.tools.runtime:main"]},
 )

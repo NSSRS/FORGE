@@ -167,6 +167,11 @@ interruption and failure. They use loopback TCP and pseudo-terminals only.
 
 ## Standalone continuous-Ready setpoint commissioning (v9)
 
+This raw commissioning workflow remains supported in v10. Version 10 also
+offers [measured A/V linearization](LINEARIZATION.md) using an explicit
+calibration profile. E01 remains unavailable in this console.
+
+
 This operator-run console remains separate from MAIN and exposes no E01
 command. It retains v8 automatic Err31 recovery. With the operator-confirmed
 N08=Cre / N11=ON, start after exiting any older console:
