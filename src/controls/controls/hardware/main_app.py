@@ -2104,12 +2104,13 @@ def main(argv=None):
             args.journal_path = output.with_suffix(".jsonl")
             print(f"Live journal: {args.journal_path}", flush=True)
             window = make_window(args, mapping, initial, settings, root)
-            window.show()
-            app.exec_()
-            window.worker.wait()
+            from controls.tools.qt_runtime import run_window
+            shutdown_signal = run_window(app, window)
             result = window.worker.report
+            result["shutdown_signal"] = shutdown_signal
             output = Path(args.output)  # Storage recovery may select a fresh report location.
-            exit_code = 2 if window.worker.failed else 0
+            exit_code = (128 + shutdown_signal if shutdown_signal is not None
+                         else 2 if window.worker.failed else 0)
         if tool_identity is not None:
             result["welding_gun"] = tool_identity
         result.setdefault("encoder_branch_selection", mapping.document.get("encoder_branch_selection"))

@@ -2,6 +2,25 @@
 
 ## MAIN 3.0 wall commissioning
 
+Install the recorded native UI versions before GUI checks:
+`.venv/bin/python -m pip install -r src/controls/gui-requirements.txt`.
+PyQt5 5.15.12 crashed in embedded Qt resource reads on the Dec 25 host; the
+verified binding is 5.15.11. The focused regression command is:
+
+```bash
+source scripts/ros2_env.sh
+QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="tests:$PYTHONPATH" \
+  .venv/bin/python -X faulthandler -m unittest \
+  test_main3_startup test_main3_panel.Main3PanelTests test_tool_runtime -v
+```
+
+These 26 checks passed. They include fresh-process Qt startup after model
+imports, SIGINT during simulated crawl, event-loop failure cleanup and runtime
+contracts. [Exact logs and field evidence](../docs/measurements/main3-crawl-2026-12-25-171302/)
+retain the separate xcb preview/normal-close, xcb Ctrl+C and offscreen-close
+full-entry simulations. No test opens real motor transports.
+
+
 ```bash
 QT_QPA_PLATFORM=offscreen PYTHONPATH=tests .venv/bin/python -m unittest \
   test_main3_wall test_main3_panel.Main3PanelTests test_main3_gravity -v

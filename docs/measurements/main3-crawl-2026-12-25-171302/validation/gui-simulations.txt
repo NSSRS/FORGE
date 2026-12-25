@@ -1,0 +1,4 @@
+xcb-ctrl-c exit 130 fault None closed True signal 2
+xcb-preview-close exit 0 fault None closed True signal None
+offscreen-close exit 0 fault None closed True signal None
+All complete GUI simulations passed.

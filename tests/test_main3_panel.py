@@ -1,6 +1,9 @@
 """Qt tests with existing fake safety/planning fixture and simulated motors."""
 import source_paths
 import json
+import os
+import signal
+from types import SimpleNamespace
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -97,6 +100,30 @@ class Main3PanelTests(unittest.TestCase):
         self.wait(lambda: self.c.chassis.mode == "position_hold")
         self.assertIsNone(self.c.fault)
         self.assertFalse(self.c.chassis_on)
+
+    def test_ctrl_c_joins_active_chassis_owner(self):
+        from controls.tools.qt_runtime import run_window
+        self.select_crawl()
+        QtTest.QTest.keyPress(self.window, QtCore.Qt.Key_W)
+        self.wait(lambda: self.c.chassis.last_feed > 0)
+        previous = signal.getsignal(signal.SIGINT)
+        QtCore.QTimer.singleShot(100, lambda: os.kill(os.getpid(), signal.SIGINT))
+        self.assertEqual(run_window(self.app, self.window), signal.SIGINT)
+        self.assertFalse(self.window.worker.isRunning())
+        self.assertEqual(self.c.chassis.last_feed, 0)
+        self.assertTrue(self.window.worker.report["chassis_session"]["closed"])
+        self.assertEqual(signal.getsignal(signal.SIGINT), previous)
+
+    def test_event_loop_exception_still_joins_owner(self):
+        from controls.tools.qt_runtime import run_window
+        def fail():
+            raise RuntimeError("Injected event-loop failure")
+        previous = signal.getsignal(signal.SIGINT)
+        with self.assertRaisesRegex(RuntimeError, "event-loop failure"):
+            run_window(SimpleNamespace(exec_=fail), self.window)
+        self.assertFalse(self.window.worker.isRunning())
+        self.assertTrue(self.window.worker.report["chassis_session"]["closed"])
+        self.assertEqual(signal.getsignal(signal.SIGINT), previous)
 
     def test_logging_loss_latches_fault_without_manual_motion(self):
         self.select_crawl()

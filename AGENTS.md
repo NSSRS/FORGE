@@ -8,6 +8,27 @@ Preserve original vendor filenames and quoted identifiers.
 
 ## Start here
 
+Dec 25 native crawl is now recorded, not merely planned. Read
+`docs/measurements/main3-crawl-2026-12-25-171302/README.md` and the adjacent
+structured JSON. The operator's 17:13 chassis-only run requested 3 mm/s and
+12 Nm, crawled 14.261 s, then Pause, then Ctrl+C. Mean wheel-rim speeds were
+2.9962/2.9987/3.0006/3.0019 mm/s. Actual chassis displacement was not measured.
+Current-derived torque means cover only mapped samples; W3/W4 coverage is
+94.8/56.8 percent. Do not label them measured shaft torque or full-window
+means. Raw logs, source snapshot, manifests and validation logs are published
+in the evidence folder. No physical Ctrl+C-from-moving test was performed.
+
+
+MAIN 3 startup correction (Dec 25): native PyQt5 5.15.12 crashed in Qt resource
+configuration reads before the motor owner. The plugin path and import ordering
+alone were insufficient. Use `src/controls/gui-requirements.txt`: PyQt5 5.15.11,
+Qt 5.15.19, SIP 12.20.2. Full xcb/offscreen simulation startup, embedded preview,
+normal close and Ctrl+C passed. `controls.tools.qt_runtime.run_window` inhibits
+and joins the existing owner on SIGINT/SIGTERM/SIGHUP or event-loop exit/error.
+See `docs/MAIN_3.md`. No hardware launch/stopping qualification was performed;
+shutdown ends powered hold. Root-created model caches were preserved unchanged.
+
+
 Dec 25 publication and continuation: read
 `src/welding_machine/HANDOFF_2026-12-25.md` first. It joins today's Ready/fault
 debugging, mode change, panel coefficients, first arc and V7 retry work.
@@ -15,12 +36,13 @@ The operator explicitly classifies V7 as EXPERIMENTAL. Preview/session plans
 record `software_status=experimental`, `production_ready=false`; the console
 banner also displays it. V6 is the preserved successful field baseline;
 neither baseline constitutes production or independent-stop qualification.
-The next operator activity is chassis-only crawl in MAIN 3.0, 12 Nm and
-3 mm/s; see `docs/MAIN_3.md`. Welding integration remains separate.
+The first operator chassis-only crawl is recorded above; further work is
+listed in its evidence README. Welding integration remains separate.
 The native Dec 25 deployment now has the local ROS Jazzy overlay, model/UI
 dependencies and built drivers. Native CTests passed 3/3 ENCOS and 4/4 Damiao;
-60 chassis/ROS/Qt/runtime tests passed with fake/simulated motors. The current
-pip Qt requires the explicit platform-plugin path in the documented command.
+60 chassis/ROS/Qt/runtime tests passed during preparation. Subsequent startup
+repair pinned PyQt5 5.15.11; 26 focused tests and three complete GUI simulations
+passed. The plugin path alone was insufficient for the original Qt crash.
 Read `docs/measurements/main3-crawl-preparation-2026-12-25.json`; this is not a
 physical wall/hold qualification and no hardware owner was operated.
 

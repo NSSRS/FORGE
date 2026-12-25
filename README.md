@@ -15,7 +15,9 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   DC/Cre/OFF panel mapping and two short V6 arc tests are recorded. Preserve
   the successful V6 baseline; V7 initial-ignition retries are explicitly
   **EXPERIMENTAL**, with offline tests only and no production qualification.
-  Today's next operator activity is [chassis-only MAIN 3.0 crawl](docs/MAIN_3.md).
+  The subsequent [first MAIN 3.0 crawl and raw logs](docs/measurements/main3-crawl-2026-12-25-171302/)
+  are published: average wheel speed matched 3 mm/s. Qt startup and Ctrl+C
+  cleanup were repaired; torque remains a partially covered current-derived estimate.
 
 - **MAIN 2.0 experimental:** [launch and workflow](docs/MAIN_2.md). The new
   welding tab adds explicit E02 arming, E01/arc-confirmed simulated sequencing,

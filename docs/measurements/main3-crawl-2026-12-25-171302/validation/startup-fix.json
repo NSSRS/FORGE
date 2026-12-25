@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-25",
+  "workspace": "/home/forge2/forge_ws",
+  "branch": "nathan",
+  "hardware_operated": false,
+  "fix": {
+    "PyQt5": "5.15.11",
+    "PyQt5-Qt5": "5.15.19",
+    "PyQt5-sip": "12.20.2"
+  },
+  "failed_version": "PyQt5 5.15.12",
+  "native_stack": "QResourceFileEngine::read -> QFileDevice::readData -> QSettings -> QLibraryInfoPrivate::findConfiguration -> QApplication",
+  "import_order_workaround": "insufficient and removed",
+  "validation": "xcb-ctrl-c exit 130 fault None closed True signal 2\nxcb-preview-close exit 0 fault None closed True signal None\noffscreen-close exit 0 fault None closed True signal None\nAll complete GUI simulations passed.\n",
+  "root_launch_verified": false,
+  "calibration_changed": false,
+  "gui_signal_cleanup": [
+    "SIGINT",
+    "SIGTERM",
+    "SIGHUP"
+  ],
+  "physical_stopping_verified": false,
+  "powered_hold_after_exit": false
+}

@@ -1,0 +1,29 @@
+{
+  "source_session": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae",
+  "files": [
+    {
+      "file": "raw/motors.csv",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/motors.csv",
+      "bytes": 2021048,
+      "sha256": "40275b323e99d49366362d3ea122e152840841605d55232ea1b246e9dce6d85f"
+    },
+    {
+      "file": "raw/session.json",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/session.json",
+      "bytes": 7332,
+      "sha256": "0af5b7e0b344bb4d7e3260a2bc7c63850b7879cfa215ccf01b5850a28fd8ccde"
+    },
+    {
+      "file": "raw/session.jsonl",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/session.jsonl",
+      "bytes": 5460635,
+      "sha256": "db22ce3ea136293075fe975ee9c6e802d1a436c84adbbf7db4ce6b901bf5f578"
+    },
+    {
+      "file": "raw/torque-summary.json",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/torque-summary.json",
+      "bytes": 5162,
+      "sha256": "6f3990e0f697afb915e2844548cfa3404706c056fcb5422466bdb85c0338481a"
+    }
+  ]
+}

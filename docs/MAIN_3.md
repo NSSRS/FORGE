@@ -26,7 +26,7 @@ view is not a physical wall-pose or adhesion simulation.
 The following is an operator-run commissioning command on the deployment host,
 after the existing Jazzy safety checks and restrained unloaded checks pass:
 
-For the Dec 25 **chassis-only crawl** (the operator's next activity), open only
+For the Dec 25 **chassis-only crawl**, open only
 the chassis owner with 12 Nm per wheel and 3 mm/s requested speed:
 
 ```bash
@@ -44,11 +44,10 @@ pauses, X latches the software E-stop. Keep the confirmed fall-arrest restraint
 in place. Powered hold is not a mechanical brake. This command opens no arm
 owner and MAIN 3.0 does not connect the welder. Finish the standalone welder
 session and keep other chassis owners/teleop closed before this transition.
-The explicit Qt plugin path is needed by the pip Qt installation observed on
-this Python 3.12 deployment host; without it, platform-plugin discovery points
-at a nonexistent workspace `plugins` directory. It does not change motion
-parameters. Apply the same environment setting when launching simulation or
-the combined session on this installation.
+The command keeps an explicit Qt plugin path. The original PyQt5 5.15.12
+installation also crashed inside Qt resource loading; this path alone did not
+fix it. Install the pinned GUI dependencies below (PyQt5 5.15.11). The startup
+fix does not change motion parameters.
 
 For a later combined arm/chassis session, the existing command remains:
 
@@ -234,3 +233,62 @@ as a failed run, not counted as verification. See the
 This prepares the operator's 12 Nm / 3 mm/s chassis-only command. It does not
 establish physical crawl/hold/stopping performance, brake engagement or wall
 adhesion. No live owner was started, restarted or used by the agent.
+
+
+## Startup crash and terminal shutdown correction (2026-12-25)
+
+The operator's native launch segfaulted before the motor-owner thread started.
+Full-entry simulations and the saved core locate the crash in Qt's
+`QResourceFileEngine::read`, reached while reading the embedded Qt configuration
+from `QApplication`. An explicit platform-plugin path and early Qt imports did
+not reliably fix it. Those are not the accepted fix.
+
+Replaced PyQt5 5.15.12 with 5.15.11, retaining Qt 5.15.19 and SIP 12.20.2.
+Install the recorded GUI dependencies with:
+
+```bash
+.venv/bin/python -m pip install -r src/controls/gui-requirements.txt
+```
+
+The same import/startup cases then passed. Complete simulated MAIN 3.0 runs
+passed with xcb + embedded preview + normal close, xcb + Ctrl+C, and offscreen
++ normal close. Each report has no controller fault and a closed chassis owner.
+The simulation harness used separate model/standby caches because the existing
+sudo-created model cache is root-only; no model hashes, calibration or cache
+contents were modified. Root/hardware launch itself was not executed by the agent.
+
+SIGINT (Ctrl+C), SIGTERM and SIGHUP now inhibit output and cancel pending work,
+then use the normal window/owner cleanup before joining the thread. Event-loop
+exit/errors also join cleanup. Session reports include `shutdown_signal`; Ctrl+C
+returns 130 after cleanup. Regression tests include SIGINT during simulated crawl
+and an injected event-loop error. This is software cleanup evidence, not measured
+physical stopping or a mechanical brake. Process termination ends powered hold;
+independent fall protection remains necessary.
+
+
+## First recorded native crawl (2026-12-25, 17:13 CST)
+
+Session `20261225T091302.870513Z-a51d49ae` is physical (`simulated=false`),
+chassis only, 12 Nm cap and 3 mm/s request. The operator ran Crawl for 14.261 s,
+then Pause and finally Ctrl+C. Excluding the first acceleration second gives
+659 samples per wheel: mean wheel-rim feedback W1/W2/W3/W4 =
+2.9962/2.9987/3.0006/3.0019 mm/s. Encoder position changes corroborate about
+3.000 mm/s. No independent chassis displacement/slip measurement is available;
+instantaneous feedback spans 2.11–4.19 mm/s and no stability tolerance was set.
+
+Current-derived torque means over valid mapped samples are
+4.13/3.49/1.69/1.20 Nm; peaks 5.35/4.65/2.76/2.50 Nm. Coverage is
+100/100/94.8/56.8 percent. Low-current W3/W4 samples are outside the existing
+curve and remain unknown, not zero; their valid-only means are not full-window
+means. The cap is not a torque measurement. Controller fault is null, dropped
+records and failed exchanges are zero, WKC matches. Final owner is closed with
+shutdown signal 2. Because Pause preceded Ctrl+C, this is not a physical
+Ctrl+C-from-moving stop test. Mechanical braking remains unverified.
+
+See `measurements/main3-crawl-2026-12-25-171302.json` for the analysis window,
+statistics and original-file/archive hashes. The [published evidence archive](measurements/main3-crawl-2026-12-25-171302/) preserves
+raw JSONL/JSON/CSV, the source snapshot, validation logs and reproduction steps. No motor commands were sent
+during this offline review.
+
+The focused startup/shutdown/runtime suite passed **26 tests**; exact output is
+in the published evidence folder. Future work and limits are listed in its README.

@@ -1,0 +1,6 @@
+# Native Ubuntu 24.04 / Python 3.12 verification, 2026-12-25.
+# PyQt5 5.15.12 crashed in QResourceFileEngine::read during QApplication startup.
+PyQt5==5.15.11
+PyQt5-Qt5==5.15.19
+PyQt5-sip==12.20.2
+PyYAML==6.0.5

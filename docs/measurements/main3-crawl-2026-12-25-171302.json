@@ -1,0 +1,232 @@
+{
+  "schema": "forge.main3_crawl_review",
+  "version": 1,
+  "session_id": "main3-crawl-20261225-171302",
+  "date_local": "2026-12-25",
+  "timezone": "Asia/Shanghai",
+  "session_start_local": "2026-12-25T17:13:02.870513+08:00",
+  "session_end_local": "2026-12-25T17:13:46.106955+08:00",
+  "simulated": false,
+  "target_speed_mm_s": 3.0,
+  "commanded_crawl_duration_s": 14.261333702999991,
+  "steady_window": {
+    "start_monotonic_s": 1285.439375244,
+    "end_monotonic_s": 1298.700708947,
+    "omitted_startup_s": 1.0,
+    "reason": "Exclude commanded acceleration ramp"
+  },
+  "speed_method": "Signed output-shaft RPM converted using logged 40 mm radius and directions; no slip correction",
+  "speed_acceptance": "Average wheel-rim speed matches 3 mm/s; no instantaneous stability tolerance was supplied",
+  "actual_chassis_translation_measured": false,
+  "torque_method": "Existing EC-A4310-P2-36 24 V stall-current curve, no extrapolation",
+  "torque_limit_nm": 12.0,
+  "encoded_current_limit_a": 6.6,
+  "physical_torque_measured": false,
+  "wheels": {
+    "W1": {
+      "wheel_rim_speed_mm_s": {
+        "count": 659,
+        "mean": 2.996216213013809,
+        "min": 2.1114454087059396,
+        "max": 4.096848729340608,
+        "std": 0.42498237304687136,
+        "time_weighted_mean": 2.996162307828399,
+        "target_mm_s": 3.0,
+        "mean_error_percent": -0.12612623287303615,
+        "encoder_displacement_mean_mm_s": 2.9998871968863945,
+        "actual_sample_span_s": 13.235605790999898
+      },
+      "current_a": {
+        "count": 659,
+        "mean": 2.9156297443488297,
+        "min": 2.299999952316284,
+        "max": 3.4600000381469727,
+        "std": 0.15193248282644164
+      },
+      "estimated_torque_nm": {
+        "count": 659,
+        "mean": 4.127608010401949,
+        "min": 3.0361701924750144,
+        "max": 5.35454554124312,
+        "std": 0.33388166486831644
+      },
+      "torque_valid_fraction": 1.0,
+      "torque_missing_current_a": {
+        "count": 0,
+        "mean": null,
+        "min": null,
+        "max": null,
+        "std": null
+      },
+      "torque_average_scope": "Valid mapped samples only; missing low-current samples are NOT zero",
+      "physical_torque_measured": false
+    },
+    "W2": {
+      "wheel_rim_speed_mm_s": {
+        "count": 659,
+        "mean": 2.998724360650188,
+        "min": 2.3078835828853306,
+        "max": 4.194483710301844,
+        "std": 0.40000745343311556,
+        "time_weighted_mean": 2.9978999765002,
+        "target_mm_s": 3.0,
+        "mean_error_percent": -0.04252131166039286,
+        "encoder_displacement_mean_mm_s": 3.0007532128068366,
+        "actual_sample_span_s": 13.235605790999898
+      },
+      "current_a": {
+        "count": 659,
+        "mean": 2.601350532135218,
+        "min": 2.0199999809265137,
+        "max": 3.1500000953674316,
+        "std": 0.2136229090541043
+      },
+      "estimated_torque_nm": {
+        "count": 659,
+        "mean": 3.4893541745996646,
+        "min": 2.9170212684793677,
+        "max": 4.650000216744163,
+        "std": 0.39252426995014295
+      },
+      "torque_valid_fraction": 1.0,
+      "torque_missing_current_a": {
+        "count": 0,
+        "mean": null,
+        "min": null,
+        "max": null,
+        "std": null
+      },
+      "torque_average_scope": "Valid mapped samples only; missing low-current samples are NOT zero",
+      "physical_torque_measured": false
+    },
+    "W3": {
+      "wheel_rim_speed_mm_s": {
+        "count": 659,
+        "mean": 3.000649576068099,
+        "min": 2.119787178254124,
+        "max": 4.142556563129639,
+        "std": 0.34879877204211657,
+        "time_weighted_mean": 3.001077276687173,
+        "target_mm_s": 3.0,
+        "mean_error_percent": 0.021652535603311485,
+        "encoder_displacement_mean_mm_s": 3.000728061322158,
+        "actual_sample_span_s": 13.235605790999898
+      },
+      "current_a": {
+        "count": 659,
+        "mean": 1.1370864953727027,
+        "min": 0.6399999856948853,
+        "max": 1.6399999856948853,
+        "std": 0.18095265513403647
+      },
+      "estimated_torque_nm": {
+        "count": 625,
+        "mean": 1.6942705912883127,
+        "min": 0.8283582765664629,
+        "max": 2.7553191428488875,
+        "std": 0.46446113973421066
+      },
+      "torque_valid_fraction": 0.9484066767830045,
+      "torque_missing_current_a": {
+        "count": 34,
+        "mean": 0.7876470544758964,
+        "min": 0.6399999856948853,
+        "max": 0.8399999737739563,
+        "std": 0.04311808318739885
+      },
+      "torque_average_scope": "Valid mapped samples only; missing low-current samples are NOT zero",
+      "physical_torque_measured": false
+    },
+    "W4": {
+      "wheel_rim_speed_mm_s": {
+        "count": 659,
+        "mean": 3.001882291809189,
+        "min": 2.2078565006987154,
+        "max": 4.172487164830766,
+        "std": 0.41439653984828856,
+        "time_weighted_mean": 3.0019589820868613,
+        "target_mm_s": 3.0,
+        "mean_error_percent": 0.06274306030629173,
+        "encoder_displacement_mean_mm_s": 3.0001532995942903,
+        "actual_sample_span_s": 13.235605790999898
+      },
+      "current_a": {
+        "count": 659,
+        "mean": 0.866312595392395,
+        "min": 0.41999998688697815,
+        "max": 1.440000057220459,
+        "std": 0.16558967061450508
+      },
+      "estimated_torque_nm": {
+        "count": 374,
+        "mean": 1.203763273481798,
+        "min": 0.8283582765664629,
+        "max": 2.5014926995804063,
+        "std": 0.29257560787072073
+      },
+      "torque_valid_fraction": 0.56752655538695,
+      "torque_missing_current_a": {
+        "count": 285,
+        "mean": 0.7139999993014754,
+        "min": 0.41999998688697815,
+        "max": 0.8399999737739563,
+        "std": 0.09250206030897712
+      },
+      "torque_average_scope": "Valid mapped samples only; missing low-current samples are NOT zero",
+      "physical_torque_measured": false
+    }
+  },
+  "quality": {
+    "samples": 2027,
+    "steady_samples_per_wheel": 659,
+    "fault": null,
+    "dropped_records": 0,
+    "failed_exchanges_max": 0,
+    "working_counter_matches": true,
+    "max_exchange_cycle_gap_s": 0.01014655800008768,
+    "can_freshness_verified": false
+  },
+  "shutdown": {
+    "signal": 2,
+    "owner_closed": true,
+    "commanded_feed_m_s": 0.0,
+    "mechanical_brake_verified": false
+  },
+  "notes": [
+    "W3 and W4 torque means cover only mapped current samples and can be biased upward.",
+    "The 12 Nm setting is a command budget, not observed torque.",
+    "The archive preserves original logs and the then-current source snapshot."
+  ],
+  "archive": {
+    "path": "/home/forge2/Documents/Codex/2026-12-25/new-chat/outputs/main3-crawl-20261225-171302.zip",
+    "sha256": "b66fd87c45e19dfec8568a2de7d27dd1e5c6e60292a2b87d28906be107c91949",
+    "repository_path": "docs/measurements/main3-crawl-2026-12-25-171302/session-evidence.zip"
+  },
+  "raw_files": [
+    {
+      "file": "raw/motors.csv",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/motors.csv",
+      "bytes": 2021048,
+      "sha256": "40275b323e99d49366362d3ea122e152840841605d55232ea1b246e9dce6d85f"
+    },
+    {
+      "file": "raw/session.json",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/session.json",
+      "bytes": 7332,
+      "sha256": "0af5b7e0b344bb4d7e3260a2bc7c63850b7879cfa215ccf01b5850a28fd8ccde"
+    },
+    {
+      "file": "raw/session.jsonl",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/session.jsonl",
+      "bytes": 5460635,
+      "sha256": "db22ce3ea136293075fe975ee9c6e802d1a436c84adbbf7db4ce6b901bf5f578"
+    },
+    {
+      "file": "raw/torque-summary.json",
+      "source": "/home/forge2/.local/state/forge/main3/apg35f_air/sessions/20261225T091302.870513Z-a51d49ae/torque-summary.json",
+      "bytes": 5162,
+      "sha256": "6f3990e0f697afb915e2844548cfa3404706c056fcb5422466bdb85c0338481a"
+    }
+  ],
+  "publication": "Original raw files and source snapshot published with checksums; local archive unchanged"
+}
