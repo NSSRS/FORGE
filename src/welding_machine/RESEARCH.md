@@ -1,5 +1,12 @@
 # Megmeet connection research — 2026-12-24
 
+**Dec 25 update:** the operator completed no-arc panel measurements in DC,
+Cre/OFF synergic mode. See the
+[debugging and coefficient handoff](COMMISSIONING_2026-12-25.md) for measured
+ranges, coefficients and evidence. Earlier claims of unmeasured scaling or
+deferred P46 below describe the prior investigation. The next task is arc
+testing preparation; actual arc output and stop behavior remain unqualified.
+
 The operator identified the power-source family as Megmeet Artsen EVO and
 supplied outgoing E01-E64 and incoming A01-A64 tables. Physical read-only
 identification established HMS Anybus CompactCom 40 Ethernet Modbus-TCP,
@@ -20,7 +27,8 @@ engineer's continuous-Ready requirement is recorded in STATUS.md.
 
 Evo requires a custom robot version (p.57/PDF p.67); P46 queries support, P05
 activates robot communication, and P02's standard Evo restriction must not be
-ignored. The operator chooses to defer these panel checks. The manual's A28
+ignored. These checks were initially deferred; the operator confirmed
+P02=DF and P46=DF on Dec 25, while P05 readout remains unrecorded. The manual's A28
 feeder-normal definition belongs to its explicitly DeviceNet-scoped table;
 the installed Modbus map, units and cyclic-write requirements remain separate.
 N06 is welder-ready output inversion, not outgoing E02 polarity. See STATUS.md

@@ -1,6 +1,25 @@
-# Current and voltage panel-setpoint linearization
+# Panel-setpoint linearization
 
-The standalone Ready console v10 accepts `amps A`, `volts V`, and `set A V`
+## Active Dec 25 result: current and synergic percent
+
+The current measured setup is DC, N08=Cre, N11=OFF, with signed percent on
+the right panel display. The planned measurements and independent checks are
+complete; arc testing is the next stage. See
+[the commissioning handoff](COMMISSIONING_2026-12-25.md) and
+[coefficient data](measurements/2026-12-25-panel-coefficients.json).
+
+Measured application conversion is R2=round(A*119.23655237495701), 30..500 A;
+R3=round((percent+30)*1092.25), -30..+30%, using positive half-up rounding.
+These empirical panel mappings are not an actual arc-output calibration.
+The current runtime loader below still supports **N11=ON A/V only**; the
+signed-percent report is not a compatible `--calibration` file. The separate
+`synergic.py` mapping is now used by the [arc test](ARC_TEST.md), with strict
+range/context checks and the measured constants. Do not reuse the earlier voltage
+fit as a percent fit or repeat the finished panel sequence without cause.
+
+## Existing separate-mode A/V implementation
+
+The standalone Ready console v10 and later accepts `amps A`, `volts V`, and `set A V`
 with an explicitly loaded measured calibration. It keeps E01 unavailable.
 This corrects the command-to-panel mapping; it does not tune arc stability or
 establish actual welding-output accuracy. No real coefficients ship with the

@@ -1,0 +1,398 @@
+{
+  "schema_version": 1,
+  "kind": "documented_panel_measurements_not_runtime_calibration",
+  "date": "2026-12-25",
+  "timezone": "Asia/Shanghai",
+  "status": "planned_no_arc_panel_sequence_complete",
+  "setup_id": "evo500hpr-dc-synergic-setup1",
+  "operator_confirmed_context": {
+    "mode": "dc",
+    "n08": "cre",
+    "n11": "off",
+    "P02": "DF",
+    "P46": "DF",
+    "left_unit": "A",
+    "right_unit": "signed_percent"
+  },
+  "console_label_discrepancy": {
+    "logged_n11": "on",
+    "physical_n11_operator_confirmed": "off",
+    "original_logs_rewritten": false,
+    "percentage_readings_recorded_as_volts": false
+  },
+  "current": {
+    "points": [
+      [
+        3584,
+        30.0
+      ],
+      [
+        11981,
+        100.0
+      ],
+      [
+        24576,
+        206.0
+      ],
+      [
+        49152,
+        412.0
+      ],
+      [
+        59500,
+        499.0
+      ],
+      [
+        59578,
+        500.0
+      ]
+    ],
+    "fit_method": "least squares through origin, equal weight per distinct raw setting",
+    "coefficient_a_per_raw": 0.008386689987943896,
+    "inverse_raw_per_a": 119.23655237495701,
+    "max_training_residual_a": 0.480932745555819,
+    "rms_training_residual_a": 0.26164288999530216,
+    "provisional_test_tolerance_a": 1.0,
+    "raw_sample_interval": [
+      3584,
+      59578
+    ],
+    "requested_current_interval_a": [
+      30.0,
+      500.0
+    ],
+    "validated_endpoint_raw_interval": [
+      3577,
+      59618
+    ],
+    "independent_checks": [
+      {
+        "command_words": [
+          2,
+          0,
+          35771,
+          32768
+        ],
+        "target_current_a": 300.0,
+        "observed_current_a": 300.0,
+        "observed_correction_percent": 0.0,
+        "absolute_target_error_a": 0.0,
+        "result": "matched_at_operator_reported_display_precision",
+        "used_for_fitting": false,
+        "register_echo_monotonic": 6815.684443159
+      },
+      {
+        "command_words": [
+          2,
+          0,
+          3577,
+          32768
+        ],
+        "target_current_a": 30.0,
+        "observed_current_a": 30.0,
+        "observed_correction_percent": 0.0,
+        "absolute_target_error_a": 0.0,
+        "result": "matched_at_operator_reported_display_precision",
+        "used_for_fitting": false,
+        "register_echo_monotonic": 6880.809274811
+      },
+      {
+        "command_words": [
+          2,
+          0,
+          59618,
+          32768
+        ],
+        "target_current_a": 500.0,
+        "observed_current_a": 500.0,
+        "observed_correction_percent": 0.0,
+        "absolute_target_error_a": 0.0,
+        "result": "matched_at_operator_reported_display_precision",
+        "used_for_fitting": false,
+        "register_echo_monotonic": 7005.818194904
+      },
+      {
+        "command_words": [
+          2,
+          0,
+          9539,
+          27306
+        ],
+        "target_current_a": 80.0,
+        "observed_current_a": 80.0,
+        "target_correction_percent": -5.0,
+        "observed_correction_percent": -5.0,
+        "absolute_target_error_a": 0.0,
+        "absolute_target_error_percentage_points": 0.0,
+        "result": "matched_at_operator_reported_display_precision",
+        "used_for_fitting": false,
+        "source_console_log": "/home/forge2/.local/state/forge/welder/welder-ready-session-20261225-123236-130874.jsonl",
+        "register_echo_monotonic": 7096.076623804
+      }
+    ]
+  },
+  "correction": {
+    "application_equation": "percent = R3 * 60 / 65535 - 30",
+    "application_inverse": "R3 = floor((percent + 30) * 1092.25 + 0.5)",
+    "percent_interval": [
+      -30,
+      30
+    ],
+    "raw_interval": [
+      0,
+      65535
+    ],
+    "zero_percent_raw": 32768,
+    "coefficient_percentage_points_per_raw": 0.0009155413138017853,
+    "inverse_raw_per_percentage_point": 1092.25,
+    "basis": "observed endpoints, with interior/return checks; not a claim of exact vendor implementation"
+  },
+  "observations": [
+    {
+      "id": 1,
+      "R2": 11981,
+      "R3": 32768,
+      "panel_current_a": 100.0,
+      "panel_correction_percent": 0.0,
+      "role": "center_point",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 4424.210952273,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 2,
+      "R2": 11981,
+      "R3": 49152,
+      "panel_current_a": 100.0,
+      "panel_correction_percent": 15.0,
+      "role": "positive_fit_point",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 4478.398483679,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 3,
+      "R2": 11981,
+      "R3": 16384,
+      "panel_current_a": 100.0,
+      "panel_correction_percent": -15.0,
+      "role": "negative_fit_point",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6003.807849212,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 4,
+      "R2": 11981,
+      "R3": 43691,
+      "panel_current_a": 100.0,
+      "panel_correction_percent": 10.0,
+      "role": "independent_positive_check",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6084.971142755,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 5,
+      "R2": 11981,
+      "R3": 32768,
+      "panel_current_a": 100.0,
+      "panel_correction_percent": 0.0,
+      "role": "return_to_zero_check",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6138.978883817,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 6,
+      "R2": 24576,
+      "R3": 32768,
+      "panel_current_a": 206.0,
+      "panel_correction_percent": 0.0,
+      "role": "different_current_zero_check",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6174.100195841,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 7,
+      "R2": 24576,
+      "R3": 21845,
+      "panel_current_a": 206.0,
+      "panel_correction_percent": -10.0,
+      "role": "independent_negative_check_at_second_current",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6251.126614915,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 8,
+      "R2": 24576,
+      "R3": 0,
+      "panel_current_a": 206.0,
+      "panel_correction_percent": -30.0,
+      "role": "lower_correction_endpoint_check",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6363.430349213,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 9,
+      "R2": 24576,
+      "R3": 65535,
+      "panel_current_a": 206.0,
+      "panel_correction_percent": 30.0,
+      "role": "upper_correction_endpoint_check",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6445.216372754,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 10,
+      "R2": 24576,
+      "R3": 32768,
+      "panel_current_a": 206.0,
+      "panel_correction_percent": 0.0,
+      "role": "zero_return_after_endpoint_checks",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6510.869670234,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 11,
+      "R2": 49152,
+      "R3": 32768,
+      "panel_current_a": 412.0,
+      "panel_correction_percent": 0.0,
+      "role": "current_sweep_high_at_zero_correction",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6545.475953113,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 12,
+      "R2": 3584,
+      "R3": 32768,
+      "panel_current_a": 30.0,
+      "panel_correction_percent": 0.0,
+      "role": "current_sweep_low_at_zero_correction",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6597.651227154,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 13,
+      "R2": 59500,
+      "R3": 32768,
+      "panel_current_a": 499.0,
+      "panel_correction_percent": 0.0,
+      "role": "current_sweep_near_upper_at_zero_correction",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6641.830455298,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 14,
+      "R2": 59578,
+      "R3": 32768,
+      "panel_current_a": 500.0,
+      "panel_correction_percent": 0.0,
+      "role": "current_sweep_upper_at_zero_correction",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6717.350536997,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 15,
+      "R2": 35771,
+      "R3": 32768,
+      "panel_current_a": 300.0,
+      "panel_correction_percent": 0.0,
+      "role": "independent_current_target_300",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6815.684443159,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 16,
+      "R2": 3577,
+      "R3": 32768,
+      "panel_current_a": 30.0,
+      "panel_correction_percent": 0.0,
+      "role": "independent_current_target_30",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 6880.809274811,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 17,
+      "R2": 59618,
+      "R3": 32768,
+      "panel_current_a": 500.0,
+      "panel_correction_percent": 0.0,
+      "role": "independent_current_target_500",
+      "source_log": "welder-ready-session-20261225-110540-691317.jsonl",
+      "echo_monotonic": 7005.818194904,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 18,
+      "R2": 9539,
+      "R3": 32768,
+      "panel_current_a": 80.0,
+      "panel_correction_percent": 0.0,
+      "role": "independent_current_target_80",
+      "source_log": "welder-ready-session-20261225-123236-130874.jsonl",
+      "echo_monotonic": 7081.980317589,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    },
+    {
+      "id": 19,
+      "R2": 9539,
+      "R3": 27306,
+      "panel_current_a": 80.0,
+      "panel_correction_percent": -5.0,
+      "role": "final_independent_combination",
+      "source_log": "welder-ready-session-20261225-123236-130874.jsonl",
+      "echo_monotonic": 7096.076623804,
+      "source": "operator_chat_reading_matched_to_register_echo"
+    }
+  ],
+  "final_independent_combination": {
+    "target_current_a": 80,
+    "target_correction_percent": -5,
+    "observed_current_a": 80,
+    "observed_correction_percent": -5,
+    "R2": 9539,
+    "R3": 27306,
+    "used_for_fitting": false
+  },
+  "local_evidence": {
+    "artifact_root": "/home/forge2/Documents/Codex/2026-12-25/new-chat/outputs",
+    "detailed_report": "evo500hpr-dc-synergic-coefficients.json",
+    "detailed_report_sha256": "06ea43792c6782d85619f95778f4127928ef0a4e5ac93d722b08a53dcc467050",
+    "observation_file": "evo500hpr-dc-synergic-observations.jsonl",
+    "observation_file_sha256": "ef8ac88fed9b83394bf9f89b918755c94db6ab585c5a6e39942238e3f2d88083",
+    "console_logs": [
+      "welder-ready-session-20261225-110540-691317.jsonl",
+      "welder-ready-session-20261225-123236-130874.jsonl"
+    ]
+  },
+  "next_stage": {
+    "name": "operator_run_arc_testing",
+    "status": "planned_not_executed",
+    "requested_by_operator": true,
+    "this_update": "documentation_only",
+    "current_ready_console_E01_available": false,
+    "signed_percent_runtime_integration_pending": true,
+    "physical_arc_output_calibration": false
+  },
+  "limitations": [
+    "Panel setpoint mapping only; actual arc output not calibrated.",
+    "Percent is signed correction in N11=OFF, not voltage in volts.",
+    "Current is a proportional approximation with maximum training residual 0.4809327456 A at operator-reported panel precision.",
+    "Every raw input and every current/percent combination was not exhaustively measured.",
+    "Temperature drift, long-term repeatability and other machine/recipe configurations remain unqualified.",
+    "R2 low-raw clamping below the stated current range was not characterized in synergic mode."
+  ]
+}

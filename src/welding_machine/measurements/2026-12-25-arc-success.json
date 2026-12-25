@@ -1,0 +1,792 @@
+{
+  "record_date": "2026-12-25",
+  "timezone": "Asia/Shanghai",
+  "primary_success_session": "/home/forge2/.local/state/forge/welder/welder-arc-session-20261225-155202-781707.jsonl",
+  "operator_report": {
+    "success_confirmed": true,
+    "reported_cause_of_prior_no_arc": "Wire was not contacting the workpiece; after establishing contact, arc ignition succeeded.",
+    "exact_prior_session_reference": "Relative wording not mapped to a unique filename; do not relabel the 15:51:34 arc-loss trial as a confirmed no-contact failure."
+  },
+  "recipe": {
+    "current_setpoint_a": 200,
+    "voltage_correction_percent": 0,
+    "raw_R2_R3": [
+      23847,
+      32768
+    ],
+    "material": "steel",
+    "plate_thickness_mm": 8,
+    "wire_diameter_mm": 1.2,
+    "wire_grade": null,
+    "shielding_gas": "CO2",
+    "P64_seconds_last_operator_read": 0.2,
+    "N08": "Cre",
+    "N10": "OFF",
+    "N11": "OFF",
+    "weld_control": "2-step",
+    "advance_wire_C01_cm_current_operator_read": 1.0,
+    "advance_wire_C03_same_page_confirmed": null
+  },
+  "software": {
+    "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+    "checkout": "/home/forge2/forge_ws",
+    "git_branch": "nathan",
+    "git_head": "df14022d736df0cf93bab78fcbebe9283be92272",
+    "worktree_changes_included_in_snapshot": true,
+    "runtime_code_matches_verified_V6": true,
+    "offline_tests_passed": 206,
+    "arc_tests_passed": 80,
+    "environment": {
+      "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+      "pymodbus": "3.16.3",
+      "pyserial": "3.5"
+    }
+  },
+  "evidence_scope": {
+    "arc_establishment": "operator report plus A01/A03 and nonzero raw current",
+    "normal_stop": "operator Stop followed by inactive feedback and acknowledged final clear",
+    "physical_output_current_voltage_calibrated": false,
+    "independent_stop_qualification": false,
+    "long_duration_weld_qualified": false,
+    "root_cause_evidence": "operator attribution, not an isolated instrumented comparison",
+    "hardware_operated_by_agent": false
+  },
+  "sessions": [
+    {
+      "source_log": "/home/forge2/.local/state/forge/welder/welder-arc-session-20261225-154754-409726.jsonl",
+      "sha256": "02a14dab2f65d33efa0bc6ffd0213952954531d275d3b1fd9e5d0a3238743306",
+      "bytes": 1234114,
+      "session_time": "2026-12-25T15:47:54.409726+08:00",
+      "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+      "plan": {
+        "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+        "result": "execution_plan",
+        "network_access": true,
+        "endpoint": "192.168.9.9:502",
+        "unit": 255,
+        "control_address": 0,
+        "feedback_address": 0,
+        "setpoints": {
+          "setup_id": "evo500hpr-dc-synergic-setup1",
+          "mode": "dc",
+          "n08": "cre",
+          "n11": "off",
+          "requested_current_a": 200.0,
+          "requested_trim_percent": 0.0,
+          "raw_r2_r3": [
+            23847,
+            32768
+          ],
+          "panel_mapping_only": true,
+          "physical_output_calibrated": false,
+          "source": "measurements/2026-12-25-panel-coefficients.json"
+        },
+        "start_seconds": 15.0,
+        "arc_timeout": 15.0,
+        "stop_timeout": 15.0,
+        "arm_timeout_seconds": null,
+        "arm_min_delay_seconds": 0.5,
+        "a06_fault_active_level": 0,
+        "a06_polarity_vendor_validated": false,
+        "recipe_note": "8mm steel; 1.2mm wire, grade unrecorded; CO2; P64 last read 0.2s; N10 OFF; 2-step; E01 window 15s",
+        "normal_control_words": [
+          2,
+          3,
+          2
+        ],
+        "exit_control_word": 0,
+        "active_write": {
+          "function": "FC16",
+          "address": 0,
+          "count": 4,
+          "words": [
+            3,
+            0,
+            23847,
+            32768
+          ],
+          "period_seconds": 0.1,
+          "includes_first_start": true
+        },
+        "auxiliary_control_words": {
+          "gas": 258,
+          "wire_forward": 514
+        },
+        "auxiliary_scope": "explicit_disarmed_E01_off_only; same commands as Ready console",
+        "fault_reset": {
+          "auto_clear_err31": true,
+          "auto_clear_err28": true,
+          "control_word": 2050,
+          "pulse_seconds": 1.0,
+          "max_auto_attempts_per_code_per_episode": 1,
+          "healthy_rearm_seconds": 2.0,
+          "err28_E12_hardware_verified": false,
+          "automatic_arc_resume": false
+        },
+        "first_request": "FC16 Ready only",
+        "commands": "gas [seconds] / wire [seconds] (E01 off only); clear [seconds] (Err28/31 only); arm / start / stop (or s) / status / confirm-off / quit (or q). One command per Enter; one start attempt per session.",
+        "P64_preflow": {
+          "written_by_program": false,
+          "device_readback": null,
+          "configuration": "set_and_check_on_welder_panel"
+        },
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "physical_timing_guaranteed": false
+      },
+      "start_ack_monotonic": 18870.227959058,
+      "stop_ack_monotonic": 18875.722076864,
+      "E01_ack_interval_seconds": 5.494117805999849,
+      "first_A01_and_A03_seconds_after_start_ack": null,
+      "first_nonzero_current_seconds_after_start_ack": null,
+      "stop_reason": "operator_stop",
+      "stop_ack_to_done_seconds": 0.30861343699871213,
+      "active_write_count": 54,
+      "unique_active_write_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "maximum_active_ack_gap_seconds": 0.10437423999974271,
+      "active_echo_count": 53,
+      "unique_active_echo_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "trial_result": {
+        "event": "trial_result",
+        "monotonic": 18876.030690301,
+        "state": "DONE",
+        "start_attempted": true,
+        "arc_feedback_observed": false,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": false,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 0,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": null
+      },
+      "shutdown": {
+        "event": "shutdown",
+        "clear_attempted": true,
+        "start_attempted": true,
+        "arc_feedback_observed": false,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": false,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 0,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": null,
+        "clear_acknowledged": true,
+        "clear_echo": [
+          0,
+          0,
+          23847,
+          32768
+        ],
+        "clear_readback": true,
+        "final_feedback": {
+          "signals": {
+            "arc_established": false,
+            "welding": false,
+            "power_source_fault": false,
+            "communication_ready": true,
+            "touch_success": true,
+            "setpoint_out_of_range": false
+          },
+          "fault_code": 0,
+          "voltage_v": 0.0,
+          "current_a": 0,
+          "reserved_bits": {
+            "register_0": 0,
+            "register_1": 2048
+          },
+          "has_undocumented_bits": true,
+          "raw_words": [
+            96,
+            2304,
+            0,
+            0
+          ],
+          "bit_numbering": "A01=bit0 of register 0; A17=bit0 of register 1",
+          "physical_arc_off_verified": false,
+          "a06_raw": 1,
+          "a06_fault_active_level": 0,
+          "a06_polarity_source": "operator_configuration_not_vendor_validated",
+          "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware"
+        }
+      },
+      "outcome": "no_arc_operator_stopped"
+    },
+    {
+      "source_log": "/home/forge2/.local/state/forge/welder/welder-arc-session-20261225-154953-697022.jsonl",
+      "sha256": "605b5cf62f7261df42646dc62032a6b2f4846084a5103b542277a48aaf4336da",
+      "bytes": 1044758,
+      "session_time": "2026-12-25T15:49:53.697022+08:00",
+      "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+      "plan": {
+        "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+        "result": "execution_plan",
+        "network_access": true,
+        "endpoint": "192.168.9.9:502",
+        "unit": 255,
+        "control_address": 0,
+        "feedback_address": 0,
+        "setpoints": {
+          "setup_id": "evo500hpr-dc-synergic-setup1",
+          "mode": "dc",
+          "n08": "cre",
+          "n11": "off",
+          "requested_current_a": 200.0,
+          "requested_trim_percent": 0.0,
+          "raw_r2_r3": [
+            23847,
+            32768
+          ],
+          "panel_mapping_only": true,
+          "physical_output_calibrated": false,
+          "source": "measurements/2026-12-25-panel-coefficients.json"
+        },
+        "start_seconds": 15.0,
+        "arc_timeout": 15.0,
+        "stop_timeout": 15.0,
+        "arm_timeout_seconds": null,
+        "arm_min_delay_seconds": 0.5,
+        "a06_fault_active_level": 0,
+        "a06_polarity_vendor_validated": false,
+        "recipe_note": "8mm steel; 1.2mm wire, grade unrecorded; CO2; P64 last read 0.2s; N10 OFF; 2-step; E01 window 15s",
+        "normal_control_words": [
+          2,
+          3,
+          2
+        ],
+        "exit_control_word": 0,
+        "active_write": {
+          "function": "FC16",
+          "address": 0,
+          "count": 4,
+          "words": [
+            3,
+            0,
+            23847,
+            32768
+          ],
+          "period_seconds": 0.1,
+          "includes_first_start": true
+        },
+        "auxiliary_control_words": {
+          "gas": 258,
+          "wire_forward": 514
+        },
+        "auxiliary_scope": "explicit_disarmed_E01_off_only; same commands as Ready console",
+        "fault_reset": {
+          "auto_clear_err31": true,
+          "auto_clear_err28": true,
+          "control_word": 2050,
+          "pulse_seconds": 1.0,
+          "max_auto_attempts_per_code_per_episode": 1,
+          "healthy_rearm_seconds": 2.0,
+          "err28_E12_hardware_verified": false,
+          "automatic_arc_resume": false
+        },
+        "first_request": "FC16 Ready only",
+        "commands": "gas [seconds] / wire [seconds] (E01 off only); clear [seconds] (Err28/31 only); arm / start / stop (or s) / status / confirm-off / quit (or q). One command per Enter; one start attempt per session.",
+        "P64_preflow": {
+          "written_by_program": false,
+          "device_readback": null,
+          "configuration": "set_and_check_on_welder_panel"
+        },
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "physical_timing_guaranteed": false
+      },
+      "start_ack_monotonic": 18925.793981576,
+      "stop_ack_monotonic": 18928.583346239,
+      "E01_ack_interval_seconds": 2.789364663000015,
+      "first_A01_and_A03_seconds_after_start_ack": 0.30942904599942267,
+      "first_nonzero_current_seconds_after_start_ack": 0.30942904599942267,
+      "stop_reason": "operator_stop",
+      "stop_ack_to_done_seconds": 1.9593033819983248,
+      "active_write_count": 28,
+      "unique_active_write_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "maximum_active_ack_gap_seconds": 0.1037354369982495,
+      "active_echo_count": 27,
+      "unique_active_echo_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "trial_result": {
+        "event": "trial_result",
+        "monotonic": 18930.542649621,
+        "state": "DONE",
+        "start_attempted": true,
+        "arc_feedback_observed": true,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": true,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 18087,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": null
+      },
+      "shutdown": {
+        "event": "shutdown",
+        "clear_attempted": true,
+        "start_attempted": true,
+        "arc_feedback_observed": true,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": true,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 18087,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": null,
+        "clear_acknowledged": true,
+        "clear_echo": [
+          0,
+          0,
+          23847,
+          32768
+        ],
+        "clear_readback": true,
+        "final_feedback": {
+          "signals": {
+            "arc_established": false,
+            "welding": false,
+            "power_source_fault": false,
+            "communication_ready": true,
+            "touch_success": true,
+            "setpoint_out_of_range": false
+          },
+          "fault_code": 0,
+          "voltage_v": 0.0,
+          "current_a": 0,
+          "reserved_bits": {
+            "register_0": 0,
+            "register_1": 2048
+          },
+          "has_undocumented_bits": true,
+          "raw_words": [
+            96,
+            2304,
+            0,
+            0
+          ],
+          "bit_numbering": "A01=bit0 of register 0; A17=bit0 of register 1",
+          "physical_arc_off_verified": false,
+          "a06_raw": 1,
+          "a06_fault_active_level": 0,
+          "a06_polarity_source": "operator_configuration_not_vendor_validated",
+          "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware"
+        }
+      },
+      "outcome": "arc_observed_operator_stop_completed"
+    },
+    {
+      "source_log": "/home/forge2/.local/state/forge/welder/welder-arc-session-20261225-155134-508564.jsonl",
+      "sha256": "73be746679894cfdc7f0bec5e8e7bc31de973bc205e2af4aaf5621b181c6d674",
+      "bytes": 295128,
+      "session_time": "2026-12-25T15:51:34.508564+08:00",
+      "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+      "plan": {
+        "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+        "result": "execution_plan",
+        "network_access": true,
+        "endpoint": "192.168.9.9:502",
+        "unit": 255,
+        "control_address": 0,
+        "feedback_address": 0,
+        "setpoints": {
+          "setup_id": "evo500hpr-dc-synergic-setup1",
+          "mode": "dc",
+          "n08": "cre",
+          "n11": "off",
+          "requested_current_a": 200.0,
+          "requested_trim_percent": 0.0,
+          "raw_r2_r3": [
+            23847,
+            32768
+          ],
+          "panel_mapping_only": true,
+          "physical_output_calibrated": false,
+          "source": "measurements/2026-12-25-panel-coefficients.json"
+        },
+        "start_seconds": 15.0,
+        "arc_timeout": 15.0,
+        "stop_timeout": 15.0,
+        "arm_timeout_seconds": null,
+        "arm_min_delay_seconds": 0.5,
+        "a06_fault_active_level": 0,
+        "a06_polarity_vendor_validated": false,
+        "recipe_note": "8mm steel; 1.2mm wire, grade unrecorded; CO2; P64 last read 0.2s; N10 OFF; 2-step; E01 window 15s",
+        "normal_control_words": [
+          2,
+          3,
+          2
+        ],
+        "exit_control_word": 0,
+        "active_write": {
+          "function": "FC16",
+          "address": 0,
+          "count": 4,
+          "words": [
+            3,
+            0,
+            23847,
+            32768
+          ],
+          "period_seconds": 0.1,
+          "includes_first_start": true
+        },
+        "auxiliary_control_words": {
+          "gas": 258,
+          "wire_forward": 514
+        },
+        "auxiliary_scope": "explicit_disarmed_E01_off_only; same commands as Ready console",
+        "fault_reset": {
+          "auto_clear_err31": true,
+          "auto_clear_err28": true,
+          "control_word": 2050,
+          "pulse_seconds": 1.0,
+          "max_auto_attempts_per_code_per_episode": 1,
+          "healthy_rearm_seconds": 2.0,
+          "err28_E12_hardware_verified": false,
+          "automatic_arc_resume": false
+        },
+        "first_request": "FC16 Ready only",
+        "commands": "gas [seconds] / wire [seconds] (E01 off only); clear [seconds] (Err28/31 only); arm / start / stop (or s) / status / confirm-off / quit (or q). One command per Enter; one start attempt per session.",
+        "P64_preflow": {
+          "written_by_program": false,
+          "device_readback": null,
+          "configuration": "set_and_check_on_welder_panel"
+        },
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "physical_timing_guaranteed": false
+      },
+      "start_ack_monotonic": 19031.560906347,
+      "stop_ack_monotonic": 19032.178565344,
+      "E01_ack_interval_seconds": 0.617658996998216,
+      "first_A01_and_A03_seconds_after_start_ack": 0.30693288600014057,
+      "first_nonzero_current_seconds_after_start_ack": 0.30693288600014057,
+      "stop_reason": "arc_feedback_lost",
+      "stop_ack_to_done_seconds": 1.8282445880031446,
+      "active_write_count": 6,
+      "unique_active_write_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "maximum_active_ack_gap_seconds": 0.10347437899690703,
+      "active_echo_count": 6,
+      "unique_active_echo_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "trial_result": {
+        "event": "trial_result",
+        "monotonic": 19034.006809932,
+        "state": "DONE",
+        "start_attempted": true,
+        "arc_feedback_observed": true,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": true,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 14286,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": "arc_feedback_lost"
+      },
+      "shutdown": {
+        "event": "shutdown",
+        "clear_attempted": true,
+        "start_attempted": true,
+        "arc_feedback_observed": true,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": true,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 14286,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": "arc_feedback_lost",
+        "clear_acknowledged": true,
+        "clear_echo": [
+          0,
+          0,
+          23847,
+          32768
+        ],
+        "clear_readback": true,
+        "final_feedback": {
+          "signals": {
+            "arc_established": false,
+            "welding": false,
+            "power_source_fault": false,
+            "communication_ready": true,
+            "touch_success": true,
+            "setpoint_out_of_range": false
+          },
+          "fault_code": 0,
+          "voltage_v": 0.0,
+          "current_a": 0,
+          "reserved_bits": {
+            "register_0": 0,
+            "register_1": 2048
+          },
+          "has_undocumented_bits": true,
+          "raw_words": [
+            96,
+            2304,
+            0,
+            0
+          ],
+          "bit_numbering": "A01=bit0 of register 0; A17=bit0 of register 1",
+          "physical_arc_off_verified": false,
+          "a06_raw": 1,
+          "a06_fault_active_level": 0,
+          "a06_polarity_source": "operator_configuration_not_vendor_validated",
+          "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware"
+        }
+      },
+      "outcome": "arc_observed_then_feedback_lost"
+    },
+    {
+      "source_log": "/home/forge2/.local/state/forge/welder/welder-arc-session-20261225-155202-781707.jsonl",
+      "sha256": "a98ec768aa39c9e2b41c76fcbf3c818a74c39b168a8d007fa7998dfddc9c7789",
+      "bytes": 203612,
+      "session_time": "2026-12-25T15:52:02.781707+08:00",
+      "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+      "plan": {
+        "version": "2026-12-25-arc-test-v6-cyclic-setpoints-15s",
+        "result": "execution_plan",
+        "network_access": true,
+        "endpoint": "192.168.9.9:502",
+        "unit": 255,
+        "control_address": 0,
+        "feedback_address": 0,
+        "setpoints": {
+          "setup_id": "evo500hpr-dc-synergic-setup1",
+          "mode": "dc",
+          "n08": "cre",
+          "n11": "off",
+          "requested_current_a": 200.0,
+          "requested_trim_percent": 0.0,
+          "raw_r2_r3": [
+            23847,
+            32768
+          ],
+          "panel_mapping_only": true,
+          "physical_output_calibrated": false,
+          "source": "measurements/2026-12-25-panel-coefficients.json"
+        },
+        "start_seconds": 15.0,
+        "arc_timeout": 15.0,
+        "stop_timeout": 15.0,
+        "arm_timeout_seconds": null,
+        "arm_min_delay_seconds": 0.5,
+        "a06_fault_active_level": 0,
+        "a06_polarity_vendor_validated": false,
+        "recipe_note": "8mm steel; 1.2mm wire, grade unrecorded; CO2; P64 last read 0.2s; N10 OFF; 2-step; E01 window 15s",
+        "normal_control_words": [
+          2,
+          3,
+          2
+        ],
+        "exit_control_word": 0,
+        "active_write": {
+          "function": "FC16",
+          "address": 0,
+          "count": 4,
+          "words": [
+            3,
+            0,
+            23847,
+            32768
+          ],
+          "period_seconds": 0.1,
+          "includes_first_start": true
+        },
+        "auxiliary_control_words": {
+          "gas": 258,
+          "wire_forward": 514
+        },
+        "auxiliary_scope": "explicit_disarmed_E01_off_only; same commands as Ready console",
+        "fault_reset": {
+          "auto_clear_err31": true,
+          "auto_clear_err28": true,
+          "control_word": 2050,
+          "pulse_seconds": 1.0,
+          "max_auto_attempts_per_code_per_episode": 1,
+          "healthy_rearm_seconds": 2.0,
+          "err28_E12_hardware_verified": false,
+          "automatic_arc_resume": false
+        },
+        "first_request": "FC16 Ready only",
+        "commands": "gas [seconds] / wire [seconds] (E01 off only); clear [seconds] (Err28/31 only); arm / start / stop (or s) / status / confirm-off / quit (or q). One command per Enter; one start attempt per session.",
+        "P64_preflow": {
+          "written_by_program": false,
+          "device_readback": null,
+          "configuration": "set_and_check_on_welder_panel"
+        },
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "physical_timing_guaranteed": false
+      },
+      "start_ack_monotonic": 19056.582092582,
+      "stop_ack_monotonic": 19058.67434901,
+      "E01_ack_interval_seconds": 2.0922564280008373,
+      "first_A01_and_A03_seconds_after_start_ack": 0.5128438739993726,
+      "first_nonzero_current_seconds_after_start_ack": 0.5128438739993726,
+      "stop_reason": "operator_stop",
+      "stop_ack_to_done_seconds": 1.8520019309980853,
+      "active_write_count": 21,
+      "unique_active_write_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "maximum_active_ack_gap_seconds": 0.10389413499797229,
+      "active_echo_count": 20,
+      "unique_active_echo_values": [
+        [
+          3,
+          0,
+          23847,
+          32768
+        ]
+      ],
+      "trial_result": {
+        "event": "trial_result",
+        "monotonic": 19060.526350941,
+        "state": "DONE",
+        "start_attempted": true,
+        "arc_feedback_observed": true,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": true,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 16973,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": null
+      },
+      "shutdown": {
+        "event": "shutdown",
+        "clear_attempted": true,
+        "start_attempted": true,
+        "arc_feedback_observed": true,
+        "nonzero_output_feedback_observed": true,
+        "nonzero_output_feedback_criterion": "either_raw_voltage_or_raw_current",
+        "welding_state_feedback_observed": true,
+        "nonzero_voltage_feedback_observed": true,
+        "nonzero_current_feedback_observed": true,
+        "peak_raw_voltage": 32899,
+        "peak_raw_current": 16973,
+        "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware",
+        "inactive_feedback_observed": true,
+        "operator_reported_arc_off": false,
+        "physical_arc_off_verified": false,
+        "failure": null,
+        "clear_acknowledged": true,
+        "clear_echo": [
+          0,
+          0,
+          23847,
+          32768
+        ],
+        "clear_readback": true,
+        "final_feedback": {
+          "signals": {
+            "arc_established": false,
+            "welding": false,
+            "power_source_fault": false,
+            "communication_ready": true,
+            "touch_success": true,
+            "setpoint_out_of_range": false
+          },
+          "fault_code": 0,
+          "voltage_v": 0.0,
+          "current_a": 0,
+          "reserved_bits": {
+            "register_0": 0,
+            "register_1": 2048
+          },
+          "has_undocumented_bits": true,
+          "raw_words": [
+            96,
+            2304,
+            0,
+            0
+          ],
+          "bit_numbering": "A01=bit0 of register 0; A17=bit0 of register 1",
+          "physical_arc_off_verified": false,
+          "a06_raw": 1,
+          "a06_fault_active_level": 0,
+          "a06_polarity_source": "operator_configuration_not_vendor_validated",
+          "analog_scaling_source": "supplied_table_not_validated_on_installed_firmware"
+        }
+      },
+      "outcome": "arc_observed_operator_stop_completed"
+    }
+  ]
+}

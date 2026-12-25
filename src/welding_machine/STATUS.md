@@ -7,7 +7,245 @@ current recipe remain unconfirmed. The operator confirms
 the torch is fixed and there is an independent way to disconnect welder power;
 these are operator reports, not a measured stop-time qualification.
 
-## Current v10: measured panel-setpoint conversion
+## Current outcome: operator-confirmed arc establishment with V6
+
+See [the successful baseline](ARC_SUCCESS_2026-12-25.md) and
+[structured evidence](measurements/2026-12-25-arc-success.json). Latest session
+15:52:02 entered WELDING at +0.513 s with A01=A03=1 and nonzero raw current;
+operator Stop was acknowledged at +2.092 s, followed by inactive feedback and
+DONE. Session 15:49:53 also established an arc and stopped normally. The
+intervening 15:51:34 session ended `arc_feedback_lost` and remains failed.
+
+The operator reports the earlier no-arc cause was lack of wire/workpiece
+contact, corrected before successful ignition. A preceding no-arc V6 session
+used the same full frame and 15 s settings, so the software change alone is
+not an established cause of recovery. First ignition is now demonstrated;
+physical analog scaling and broader stop/repeatability qualification remain.
+The code, four original V6 logs and checksums are archived without runtime
+logic changes.
+
+
+### Current V6: 15-second trial and cyclic setpoints
+
+The operator explicitly requests all three trial durations above 10 s and
+continuous current/correction with Start. V6 supports and selects 15/15/15 s
+in the supplied launch. Every STARTING/WELDING write, including initial
+Start, sends four words `[3,0,23847,32768]` for 200 A/0%. Normal Stop sends
+R0=2 immediately and only then waits for inactive feedback, up to its
+configured timeout. Fault, echo and transport guards are unchanged.
+206 offline tests passed (80 arc tests), including exact localhost bytes,
+continuous frames beyond 10 s, immediate Stop/fault and uncertain ACK cleanup.
+No device I/O or owner restart was performed by the agent.
+
+The latest recorded V5 attempt began in session 15:24:39. A03 rose at
++0.205 s and fell at +0.821 s; A01/raw current stayed zero. E01 writes and
+full readbacks continued until +6.067 s. This pattern repeats in six trials
+with 3 s and 6 s software windows. Code remained zero during starting;
+initial Err31 had already cleared. The reported subsecond physical action
+is distinct from the later software timeout. The user confirms independent
+wire motion works, N10=OFF and 2-step mode. Current advance-wire C01 was
+read as 1.0 cm, not the earlier unscoped 0.1 value. Same-page C03 remains
+unconfirmed. That initial review preceded the successful field trials recorded above.
+The later contact correction is the operator-reported explanation for the
+prior no-arc condition; no isolated firmware causal test was performed.
+
+
+### Earlier V5: automatic Err28/31 recovery and arm-only preparation
+
+The user explicitly requested automatic clearing for both Err31 and Err28,
+then removal of the separate prepare command. Both are implemented in V5.
+`arm` now writes R2/R3 with E01 off, waits for the full echo and 0.5 s healthy
+feedback, and transitions ARMING -> ARMED. Start remains a separate command,
+with the existing 0.5 s minimum separation and no arm expiry. Stop/fault
+cancels pending/complete arming; no command is queued.
+
+Both automatic reset flags default on. With inactive output, E01/E09/E10
+off, A07=1, code 28/31 and valid transport/full echo, V5 holds Ready for
+0.5 s, sends nominal 1 s E12+E02=0x0802, releases E12, and checks its echo
+and code-zero/configured-healthy feedback. It attempts each code at most
+once until two continuous healthy seconds, allowing a bounded 28 -> 31
+transition without oscillation loops. Persistent failures remain visible.
+Manual `clear [seconds]` accepts 0.1..2 s for an explicit retry. Stop cancels
+the episode; Quit disables further clearing. No reset overlaps arc output
+or a gas/wire service. An active arc fault must stop and reach inactive
+feedback before clearing, and its failed trial stays failed after recovery.
+
+Err31 E12 recovery had prior operator evidence. Err28 E12 is new software
+behavior explicitly requested by the user; its physical effectiveness is
+unverified. This does not alter the separate Ready console's Err31-only
+policy. No hardware request or live-owner restart was made during this edit.
+All 200 relevant offline welder tests passed, including fault-code changes,
+release echo, cancelled/failed/late resets, lost ACK, no automatic motion,
+arm-only preparation and prior gas/wire/transport regressions.
+
+The latest supplied V4 trial (15:04:33) used the user-requested 7 s E01
+window and 6 s arc timeout. It held E01 for about 5.960 s / 58 ACKs until
+Ctrl+C. A03 was high at +0.204 s and low at +0.823 s; A01/current stayed
+zero, with raw voltage peak 32899. Its failure=null reflects cancellation
+before timeout, not a successful weld. No explicit wire service was issued
+in that log. The failed automatic-feed/arc cause remains unresolved.
+
+### Earlier V4: restores the working Ready service path in the arc console
+
+The operator explicitly reports no wire movement during the failed arc and
+requests comparison with the already working Ready console. The newer
+14:49:00 V3 session also received A03 briefly (+0.103..+0.926 s), no A01,
+zero raw current, peak raw voltage 32899 and an arc timeout at +3.087 s.
+Neither a disconnected state-feedback reader nor a missed transport ACK is
+evidenced. The lack of actual wire-speed telemetry does not cause the failure.
+
+Direct code/log comparison found both tools use the same WelderClient,
+FC16 one-word R0 writes and FC03/FC04 four-word reads. The Ready log at
+11:05:40 records a 1 s wire request with 0x0202 and return to 0x0002;
+the operator also reports previous gas/wire success. There is no comparative
+evidence that the shared one-word cyclic write is a regression. The arc
+console did omit the proven explicit gas/wire commands, which prevented
+same-owner diagnosis and forced switching applications.
+
+V4 imports the Ready ACTIONS, parser and auxiliary feedback gate. It restores
+bounded E01-off gas/wire checks in disarmed IDLE/PREPARED/DONE. Stop, timeout
+or unhealthy feedback releases the service while retaining Ready; no arc
+or service command is queued or automatically resumed. Arc arming/start and
+gas/wire are mutually exclusive. Original Ready-console behavior and the
+E01 start sequence are unchanged. 178 offline welder tests passed, including
+old/new service command transitions, fault cancellation, delayed expiry,
+uncertain ACK cleanup and arc/service exclusion.
+
+This fixes missing service functionality; automatic wire feed/arc under E01
+is still unverified. The next operator step is one E01-off `wire 0.5` in the
+updated arc console, with actual wheel/wire motion observed. This targets the
+new discrepancy rather than repeating completed panel calibration. No live
+owner was restarted and no physical commands were sent by the agent.
+
+### First accepted attempt and V3 diagnostics
+
+The operator reported gas without visible sparks in
+`welder-arc-session-20261225-143212-196918.jsonl`. Wire movement was not
+observed clearly. Read-only log inspection found 30 acknowledged R0=3
+writes, full echoes [3,0,23847,32768], then R0=2 after 3.079 s. A03 rose
+at +0.205 s and fell at +0.821 s, before the software's +3.079 s
+arc-feedback timeout. A01 and raw current remained zero; A07=1, configured
+A06 inactive and code=0 continued. E09/E10/E12 were never asserted.
+This supports command delivery and a brief device-reported welding state,
+not physical arc establishment or proof that all installed sequencing is valid.
+
+Raw input voltage briefly reached 32899, then 1179, then zero. The supplied
+0.1 V conversion yields 3289.9 V and 117.9 V; these are not validated
+physical measurements. The full manual's EVO500HP specification lists 85 V
+no-load voltage. Preserve raw values and reconcile the installed feedback
+encoding with the vendor; do not infer a normalized scale or clear bits.
+
+The operator subsequently read **P64=0.2 s** on the panel. The earlier
+requested 2 s existed only in the recipe note; this program did not write or
+read P64. This setup omission was acknowledged to the operator. The supplied
+Modbus files do not identify a writable P64 address. Panel setting/checking
+is required for the selected 2 s preflow. This discrepancy alone does not
+establish the cause of the failed arc.
+
+V3 corrects diagnostic omissions: A01/A03 and analog input changes now trigger
+status display, and either nonzero analog channel is retained in the result.
+Voltage/current observations and raw peaks are separate from arc success;
+table-scaled A/V are labeled unverified. The old result's false
+`nonzero_output_feedback_observed` meant both analog channels had not been
+positive together, not that no voltage data was seen. Original logs are kept
+unchanged. 43 offline arc-console tests passed, including the observed raw
+transients. Control words, timing, interlocks and no-arm-expiry behavior are
+unchanged. No hardware requests or live-owner restart were made in this review.
+
+Next diagnosis needs the engineer's stopped-state panel/feeder/return-path
+inspection, including P64 and the advance-wire menu's C01/C03. Actual wire
+motion during this attempt remains unknown. Do not blindly lengthen the
+start window or add gas/inch-wire service bits as a remedy.
+
+## Standalone software preparation (before the first accepted attempt)
+
+The operator requested an arc program using the supplied Modbus DOCX/XLSX.
+`scripts/welder_arc_test.py` now implements the single-attempt DC/Cre/OFF
+session described in [ARC_TEST.md](ARC_TEST.md), with measured conversion
+in `synergic.py`. Explicit prepare/arm/start, continuous E02, bounded E01
+command timing, stop-feedback observation and fault/uncertain-write cleanup
+are implemented. The existing Ready console and MAIN were not changed.
+The user reports an experienced helper and independent physical stop.
+No hardware connection or arc was made during software preparation.
+
+### Operator session and V2: no arm expiry
+
+The operator selected 8 mm steel, 1.2 mm wire (grade unrecorded), CO2,
+200 A/0%, P64=2 s and a nominal 2 s weld allowance. Launch parameters were
+4 s E01 window, 3 s arc-feedback timeout and 3 s stop-feedback timeout.
+The operator's status initially showed code 28 / A06(raw)=0 / A07=1.
+After the requested panel Clear step, status returned code 0 / A06(raw)=1,
+with E01=0 and E02=1 throughout the supplied snapshots.
+`prepare` echoed [23847,32768], and the operator confirmed panel 200/0.
+
+The reported arm at monotonic 13696.507416891 expired at 13706.577588363;
+start arrived at 13795.590740676 and was rejected with action_sent=false.
+This was the application's 10 s timer, not a welder communication fault.
+No accepted start attempt or physical arc is evidenced by these snapshots.
+At the user's explicit request, V2 removes that expiry. The 0.5 s separation,
+explicit start, Stop/fault disarming, command/feedback deadlines and single
+accepted attempt remain. 166 offline tests passed, including a simulated
+120 s armed wait with no output until explicit Start. The running V1 process
+must be restarted by the operator; the agent did not operate the welder.
+
+The engineer's advice, relayed by the user, accepts early parameter writes
+for this test but requests setpoint delivery at startup for normal welding.
+This future production requirement is recorded in [TODO.md](TODO.md).
+The exact transaction/order is not specified by that advice. Current R3
+remains the calibrated synergic correction percent.
+
+The Dec 25 operator completed 19 synergic panel observations with DC,
+N08=Cre, N11=OFF and P02/P46=DF. Read the
+[debugging and measurement handoff](COMMISSIONING_2026-12-25.md) and
+[structured result](measurements/2026-12-25-panel-coefficients.json).
+Current request conversion is R2=round(A*119.23655237495701), 30..500 A;
+signed correction is R3=round((percent+30)*1092.25), -30..+30%, using positive
+half-up rounding. Maximum current training residual was about 0.481 A;
+independent commands and the final 80 A/-5% pair matched panel readings.
+The previous N11=ON voltage fit is historical, not the active mapping.
+
+The operator resolved the current alarm by panel Clear with Ready maintained.
+Err28's underlying cause and physical stop semantics remain unqualified.
+The v11 console and A/V loader are unchanged: E01 is unavailable there.
+Signed-percent conversion is integrated in the separate arc tool. Original console
+labels remained N11=ON; confirmed OFF readings are preserved as separate
+operator observations linked to exact echoes, not relabeled voltage samples.
+The final pair was checked in a second console session.
+
+The user selected an operator-run **arc test as the next stage**. Physical
+start/stop and output/termination validation remain in [TODO.md](TODO.md).
+The source DOCX requires P05=ON and N00=Fne, while the two documents leave
+A06/A07 effective levels unspecified. Installed menu confirmation and feedback
+polarity qualification remain separate from software checks.
+
+## Current v11: continuous Ready during communication diagnosis
+
+On Dec 25 the operator reiterated that E02 must remain asserted throughout the
+normal session. V10 wrote and echoed E02, then received [0,0,0,0] and exited on
+A07=0, clearing E02. A later read-only check returned A07=1/code31 on all five
+reads, with no transport failure; the operator reported Err31 then Err28 after
+panel clearing. This does not establish the source of the initial zero image
+or prove that maintaining E02 alone resolves Err28.
+
+V11 retains the existing 100 ms Ready refresh through valid all-zero/A07=0
+feedback and code28. It reports `communication_not_ready` or
+`external_communication_fault`, cancels gas/wire immediately and rejects new
+gas/wire, setpoint, sample and reset commands. Recipe words are preserved.
+Err31 reset remains eligible only with A07 ready and inactive output; A07 loss
+or Err28 cancels pending E12 and releases it while preserving E02. That episode
+is not automatically retried; healthy rearming still needs two continuous
+seconds with A07 ready, code zero, inactive configured A06 and E12 released.
+Recovery never resumes cancelled services or rejected setpoints.
+
+There is no automatic Err28 reset, fault-polarity change, address change or
+transport retry. E01 remains unavailable. Unexpected output, A32 range errors,
+other fault codes, uncertain I/O/echo, missed refresh and explicit exit retain
+the existing clear/close behavior. The shared decoder and MAIN are unchanged.
+Keep this console open for panel diagnosis; repeatedly closing/restarting it
+breaks E02 continuity. Logs distinguish command ACK from physical readiness.
+The change is verified offline; no physical writer was started by the agent.
+
+## V10: measured panel-setpoint conversion
 
 The standalone Ready console now accepts `amps A`, `volts V` and `set A V`
 with a matching measured profile. `scripts/calibrate_welder.py` fits
@@ -55,8 +293,9 @@ A01 is interpreted as bit 0 of register 0; A17 is bit 0 of register 1.
 | 3 | 0-15 | Measured current, raw word in A |
 
 Other bits remain visible under `reserved_bits`. Incoming voltage/current
-units are explicit in the supplied table; outgoing setpoint scaling remains
-unconfirmed. Communication-ready A07 is different from outgoing robot-ready
+units are explicit in the supplied table. Outgoing panel scaling for the
+Dec 25 Cre/OFF setup is now measured as recorded above; it is not a universal
+interface or recipe qualification. Communication-ready A07 is different from outgoing robot-ready
 E02. Reported inactive/zero-current feedback does not verify electrical isolation.
 The decoder deliberately provides no `ready_for_start` decision or fault reset.
 
@@ -243,8 +482,9 @@ The manual identifies these useful optional panel checks:
   Evo requires a custom robot version (p.57/PDF p.67).
 - P30/P32/P34: display/controller/adapter firmware (pp.37-38/PDF pp.47-48).
 
-The operator declined these panel checks for now. Leave them as later
-diagnostics, not a new prerequisite to the E01-off continuous Ready test.
+Those panel checks were deferred during the Dec 24 investigation. On Dec 25
+the operator confirmed P02=DF and P46=DF; P05 and firmware readouts were not
+newly established. See the current commissioning handoff above.
 
 Section 7.4 explicitly scopes the application map to DeviceNet (p.63/PDF p.73).
 Its 12-byte master output / 13-byte slave input sizes are not a Modbus block

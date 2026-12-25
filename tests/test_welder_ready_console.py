@@ -128,9 +128,9 @@ class ReadySessionTests(unittest.TestCase):
         self.assertEqual(owner.tick()['word'], 2)
         owner.close()
 
-    def test_fault_active_output_or_no_communication_aborts_and_clears(self):
-        for status in ([0x1C60, 0, 0, 0], [0x41, 0, 0, 0], [0x44, 0, 0, 0],
-                       [0x40, 0, 1, 0], [0x40, 0, 0, 1], [0, 0, 0, 0], [0x40, 0x8000, 0, 0]):
+    def test_other_fault_active_output_or_range_error_aborts_and_clears(self):
+        for status in ([0x0360, 0, 0, 0], [0x41, 0, 0, 0], [0x44, 0, 0, 0],
+                       [0x40, 0, 1, 0], [0x40, 0, 0, 1], [0x40, 0x8000, 0, 0]):
             owner, device, _, clock = session()
             owner.tick()
             device.status = status
@@ -246,7 +246,7 @@ class ReadySessionTests(unittest.TestCase):
 
     def test_nonzero_error_cannot_be_hidden_by_either_polarity(self):
         for level in (0, 1):
-            for raw_word in (0x1C40, 0x1C60, 0x0340, 0x0360):
+            for raw_word in (0x0340, 0x0360):
                 owner, device, events, clock = session(fault_active_level=level)
                 owner.tick()
                 device.status[0] = raw_word
@@ -323,10 +323,10 @@ class ReadySessionTests(unittest.TestCase):
         self.assertIsNone(owner.action)
         owner.close()
 
-    def test_normal_high_keeps_output_communication_and_range_guards(self):
+    def test_normal_high_keeps_output_and_range_guards(self):
         for invalid in ([0x61, 0x0900, 0, 0], [0x64, 0x0900, 0, 0],
                         [0x60, 0x0900, 1, 0], [0x60, 0x0900, 0, 1],
-                        [0x20, 0x0900, 0, 0], [0x60, 0x8900, 0, 0]):
+                        [0x60, 0x8900, 0, 0]):
             owner, device, _, clock = session(fault_active_level=0)
             owner.tick()
             device.status = invalid
@@ -336,17 +336,19 @@ class ReadySessionTests(unittest.TestCase):
             owner.close()
             self.assertEqual(device.writes, [(0, [2]), (0, [0])])
 
-    def test_active_err28_during_wire_aborts_and_clears(self):
+    def test_active_err28_during_wire_cancels_wire_and_keeps_ready(self):
         owner, device, _, clock = session()
         owner.tick()
         clock.advance()
         self.assertEqual(owner.tick('wire 2.5')['word'], 0x202)
         device.status[0] = 0x1C60
         clock.advance()
-        with self.assertRaises(RuntimeError):
-            owner.tick()
+        state = owner.tick()
+        self.assertEqual(state['word'], 2)
+        self.assertFalse(state['services_enabled'])
+        self.assertIsNone(owner.action)
         owner.close()
-        self.assertEqual(device.writes, [(0, [2]), (0, [0x202]), (0, [0])])
+        self.assertEqual(device.writes, [(0, [2]), (0, [0x202]), (0, [2]), (0, [0])])
 
     def test_lost_service_ack_is_not_reported_as_success(self):
         owner, device, events, clock = session()
@@ -397,8 +399,8 @@ class ReadySessionTests(unittest.TestCase):
         owner.close()
 
     def test_code_pending_does_not_mask_active_fault_or_output_checks(self):
-        for invalid in ([0x1C60, 0, 0, 0], [0x0061, 0, 0, 0], [0x0064, 0, 0, 0],
-                        [0x0060, 0, 1, 0], [0x0060, 0, 0, 1], [0x0020, 0, 0, 0],
+        for invalid in ([0x0360, 0, 0, 0], [0x0061, 0, 0, 0], [0x0064, 0, 0, 0],
+                        [0x0060, 0, 1, 0], [0x0060, 0, 0, 1],
                         [0x0060, 0x8000, 0, 0]):
             owner, device, _, clock = session()
             device.status[0] = 0x0060
@@ -568,8 +570,8 @@ class StartupResetTests(unittest.TestCase):
             owner.close()
 
     def test_other_fault_or_output_during_recovery_clears_without_reset_retry(self):
-        for invalid in ([0x1C60, 0x0900, 0, 0], [0x1F61, 0x0900, 0, 0],
-                        [0x1F64, 0x0900, 0, 0], [0x1F20, 0x0900, 0, 0],
+        for invalid in ([0x0360, 0x0900, 0, 0], [0x1F61, 0x0900, 0, 0],
+                        [0x1F64, 0x0900, 0, 0],
                         [0x1F60, 0x8900, 0, 0], [0x1F60, 0x0900, 1, 0],
                         [0x1F60, 0x0900, 0, 1]):
             owner, device, _, clock = self.make()
@@ -802,7 +804,7 @@ class ReadyFirstTests(unittest.TestCase):
 
     def test_bad_feedback_after_first_ready_prevents_all_services(self):
         for status in ([0x60, 0x0900, 1, 0], [0x61, 0x0900, 0, 0],
-                       [0x1C60, 0x0900, 0, 0], [0x20, 0x0900, 0, 0]):
+                       [0x0360, 0x0900, 0, 0], [0x60, 0x8900, 0, 0]):
             device = self.TraceDevice()
             device.status = status
             owner = console.ReadySession(device, lambda event: None, startup_mode='dc', fault_active_level=0)
@@ -1043,6 +1045,173 @@ class SetpointTests(unittest.TestCase):
         sample = [e for e in events if e['event'] == 'panel_sample'][-1]
         self.assertEqual((sample['left_unit'], sample['right_unit']), ('unconfirmed', 'unconfirmed'))
         owner.close()
+
+
+class ContinuousReadyDiagnosisTests(unittest.TestCase):
+    def make(self, status, *, mode='dc', level=0):
+        device, events, clock = Device(), [], Clock()
+        device.status = list(status)
+        owner = console.ReadySession(device, events.append, clock=clock,
+                                     startup_mode=mode, fault_active_level=level)
+        owner.open()
+        return owner, device, events, clock
+
+    def test_unready_startup_and_err28_keep_ready_with_all_requests_blocked(self):
+        statuses = ([0, 0, 0, 0], [0x20, 0x0900, 0, 0],
+                    [0x1C40, 0x0900, 0, 0], [0x1C60, 0x0900, 0, 0])
+        commands = ('gas', 'wire', 'raw2 100', 'raw3 240', 'restore',
+                    'sample 100 24', 'amps 100', 'volts 24', 'set 100 24', 'clear')
+        for mode, base in console.MODES.items():
+            for level in (0, 1):
+                for status in statuses:
+                    with self.subTest(mode=mode, level=level, status=status):
+                        owner, device, events, clock = self.make(status, mode=mode, level=level)
+                        ready = (base << 2) | 2
+                        for command in commands:
+                            clock.advance()
+                            state = owner.tick(command)
+                            self.assertEqual(state['word'], ready)
+                            self.assertFalse(state['services_enabled'])
+                        for _ in range(30):
+                            clock.advance()
+                            self.assertEqual(owner.tick()['word'], ready)
+                        self.assertEqual({(a, tuple(w)) for a, w in device.writes}, {(0, (ready,))})
+                        self.assertEqual(device.words[1:], [3, 0x1234, 0x5678])
+                        self.assertFalse(any(e['event'] in ('panel_sample', 'setpoint_write_attempt',
+                                                          'startup_reset_pulse_ack') for e in events))
+                        self.assertTrue(all(e['auxiliary_requests_blocked'] for e in events
+                                            if e['event'] == 'feedback_condition'))
+                        device.status = [0x60 if level == 0 else 0x40, 0x0900, 0, 0]
+                        clock.advance()
+                        state = owner.tick()
+                        self.assertTrue(state['services_enabled'])
+                        self.assertEqual(state['word'], ready)  # No queued action or setpoint.
+                        self.assertTrue(owner.close()['clear_readback'])
+                        self.assertEqual(device.writes[-1], (0, [base << 2]))
+
+    def test_runtime_a07_loss_cancels_service_without_dropping_ready(self):
+        for command in ('gas 2.5', 'wire 2.5'):
+            owner, device, events, clock = self.make([0x60, 0x0900, 0, 0])
+            clock.advance()
+            owner.tick(command)
+            device.status = [0x20, 0x0900, 0, 0]  # A06 is inactive for this polarity; A07 is absent.
+            clock.advance()
+            state = owner.tick()
+            self.assertEqual(state['word'], 2)
+            self.assertFalse(state['services_enabled'])
+            self.assertIsNone(owner.action)
+            self.assertEqual(state['feedback_condition'], 'communication_not_ready')
+            device.status = [0x60, 0x0900, 0, 0]
+            clock.advance()
+            self.assertEqual(owner.tick()['word'], 2)
+            self.assertEqual([e['reason'] for e in events if e['event'] == 'action_end'], ['feedback'])
+            owner.close()
+
+    def test_err31_reset_waits_for_a07_before_its_settle_period(self):
+        owner, device, events, clock = self.make([0x1F20, 0x0900, 0, 0])
+        for _ in range(20):
+            clock.advance()
+            self.assertEqual(owner.tick('clear')['word'], 2)
+        self.assertFalse(owner.err31_episode_consumed)
+        self.assertFalse(any(e['event'] == 'startup_reset_pending' for e in events))
+        device.status[0] = 0x1F60
+        clock.advance()
+        self.assertEqual(owner.tick()['word'], 2)
+        for _ in range(4):
+            clock.advance()
+            self.assertEqual(owner.tick()['word'], 2)
+        clock.advance(0.11)
+        self.assertEqual(owner.tick()['word'], 0x802)
+        owner.close()
+
+    def test_pending_reset_is_cancelled_on_err28_or_a07_loss_without_retry(self):
+        for phase in ('waiting_ready', 'pulse', 'verify_release'):
+            for bad in (0x1C60, 0x1F20):
+                with self.subTest(phase=phase, bad=bad):
+                    owner, device, events, clock = self.make([0x1F60, 0x0900, 0, 0])
+                    for _ in range(30):
+                        if owner.reset_phase == phase:
+                            break
+                        clock.advance()
+                        owner.tick()
+                    self.assertEqual(owner.reset_phase, phase)
+                    had_pulse = owner.reset_asserted_at is not None
+                    device.status[0] = bad
+                    clock.advance()
+                    state = owner.tick()
+                    self.assertEqual(state['word'], 2)
+                    self.assertEqual(state['startup_reset_phase'], 'cancelled')
+                    self.assertFalse(state['services_enabled'])
+                    if had_pulse:
+                        self.assertEqual(len([e for e in events if e['event'] == 'startup_reset_release_ack']), 1)
+                    device.status[0] = 0x1F60
+                    for _ in range(30):
+                        clock.advance()
+                        self.assertEqual(owner.tick()['word'], 2)
+                    self.assertEqual(len([e for e in events if e['event'] == 'startup_reset_pulse_ack']), int(had_pulse))
+                    self.assertTrue(all(words[0] & 2 and not words[0] & 1 for _, words in device.writes))
+                    owner.close()
+
+    def test_a07_absent_code_zero_cannot_rearm_a_consumed_err31_episode(self):
+        owner, device, _, clock = self.make([0x1F60, 0x0900, 0, 0])
+        device.status[0] = 0x1C60
+        clock.advance()
+        owner.tick()  # Cancel the queued Err31 reset.
+        device.status[0] = 0x20
+        for _ in range(30):
+            clock.advance()
+            self.assertEqual(owner.tick()['word'], 2)
+        self.assertTrue(owner.err31_episode_consumed)
+        device.status[0] = 0x1F60
+        for _ in range(10):
+            clock.advance()
+            self.assertEqual(owner.tick()['word'], 2)
+        device.status[0] = 0x60
+        for _ in range(23):
+            clock.advance()
+            owner.tick()
+        self.assertFalse(owner.err31_episode_consumed)
+        owner.close()
+
+    def test_err28_ack_loss_still_exits_without_replaying_ready(self):
+        owner, device, _, clock = self.make([0x1C60, 0x0900, 0, 0])
+        device.lose_enable_ack = True
+        clock.advance()
+        with self.assertRaises(OSError):
+            owner.tick()
+        self.assertTrue(owner.close()['clear_readback'])
+        self.assertEqual(device.writes, [(0, [2]), (0, [2]), (0, [0])])
+
+    def test_console_survives_zero_err28_err31_transition_until_operator_quits(self):
+        import json
+        device, clock, output = Device(), Clock(), StringIO()
+        device.status = [0, 0, 0, 0]
+        sequence = iter(([0, 0, 0, 0], [0x1C60, 0x0900, 0, 0],
+                         [0x1F60, 0x0900, 0, 0], [0x60, 0x0900, 0, 0]))
+        def select_input(*args):
+            clock.advance()
+            status = next(sequence, None)
+            if status is None:
+                return [console.sys.stdin], [], []
+            device.status = status
+            return [], [], []
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(console.WelderClient, 'tcp', return_value=device), \
+                patch.object(console.sys.stdin, 'isatty', return_value=True), \
+                patch.object(console.sys.stdin, 'readline', return_value='quit\n'), \
+                patch.object(console.select, 'select', side_effect=select_input), \
+                patch.object(console.time, 'monotonic', side_effect=clock), \
+                redirect_stdout(output):
+            path = Path(directory) / 'session.jsonl'
+            code = console.main(MainTests.args + ['--startup-mode', 'dc', '--fault-active-level', '0',
+                                                 '--execute', '--report', str(path)])
+            events = [json.loads(line) for line in path.read_text().splitlines()]
+        self.assertEqual(code, 0)
+        self.assertEqual([w[0] for _, w in device.writes], [2, 2, 2, 2, 2, 0])
+        self.assertFalse(any(e['event'] == 'session_error' for e in events))
+        self.assertIn('external_communication_fault', output.getvalue())
+        self.assertIn('communication_not_ready', output.getvalue())
+        self.assertIn('services=available', output.getvalue())
 
 
 class ReportLocationTests(unittest.TestCase):

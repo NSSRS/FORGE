@@ -1,5 +1,17 @@
 # Welder command-register test
 
+**Dec 25 current context:** the operator now uses DC, N08=Cre, N11=OFF.
+The completed panel-coefficient results and debugging history are in
+[COMMISSIONING_2026-12-25.md](COMMISSIONING_2026-12-25.md). R3 is signed
+correction percent in this mode. Raw commands were measured and an offline
+preview was saved; the existing A/V loader and `volts` / `set A V` do not
+become percent commands. Use truthful N11=OFF metadata on a future session.
+The Ready console remains E01-disabled. The separate
+[`scripts/welder_arc_test.py` procedure](ARC_TEST.md) now supplies measured
+signed-percent conversion and explicit arm/start/stop; V6 arc establishment
+is recorded in [the successful baseline](ARC_SUCCESS_2026-12-25.md). Do not use the generic one-shot writer below
+as a substitute for the cyclic arc commissioning owner.
+
 The implementation is in `src/welding_machine/`: `client.py` owns RTU/TCP,
 `registers.py` encodes the operator's December 24 E01–E64 table, and
 `write_cli.py` provides a standalone commissioning command. The thin entry is
@@ -9,7 +21,8 @@ The original two tables duplicated the outgoing map. The operator later
 identified Artsen EVO and supplied the incoming A01-A64 table; read-only TCP
 identification and feedback have now been observed. See [current evidence and
 feedback decoding](STATUS.md). The complete installed command mapping,
-setpoint scaling, recipe and physical stop behavior still require verification.
+recipe and physical stop behavior still require verification. The Dec 25
+panel mapping is measured only for its recorded Cre/OFF setup.
 See [manufacturer research and connection identification](RESEARCH.md).
 
 ## Implemented layout
@@ -40,7 +53,9 @@ The supplied table describes N08=Cre as 30–500 A and N08=Spd as 12–280 in
 and synergic correction as 0–60 shifted to -30..+30%. It also says the input is
 0–65535. **These descriptions do not settle whether the interface uses literal
 engineering-unit words or full-range scaling.** No physical conversion or
-clamping is silently applied. N08/N11 must be checked at the welder; this map
+clamping is silently applied by the generic raw writer. The Dec 25 measured
+Cre/OFF application mapping is documented separately; it is not inferred
+from these ambiguous table descriptions. N08/N11 must be checked at the welder; this map
 does not define registers for changing those menu settings.
 
 Supplying neither raw setpoint writes only register 0. Supplying both writes
@@ -167,14 +182,23 @@ interruption and failure. They use loopback TCP and pseudo-terminals only.
 
 ## Standalone continuous-Ready setpoint commissioning (v9)
 
-This raw commissioning workflow remains supported in v10. Version 10 also
+The current v11 console keeps E02 refreshing during A07=0/all-zero feedback
+or Err28, provided transport acknowledgements, command echo and timing remain
+valid. It stays in Ready-only diagnosis and blocks gas/wire, setpoints, samples
+and reset until the required feedback is available. It does not reset Err28.
+Err31 automatic clear additionally requires A07 ready. Cancelled actions never
+resume automatically. Keep the console open while observing the panel; normal
+exit clears E02. See [current status](STATUS.md#current-v11-continuous-ready-during-communication-diagnosis).
+
+This raw commissioning workflow remains supported in v11. Version 10 added
 offers [measured A/V linearization](LINEARIZATION.md) using an explicit
 calibration profile. E01 remains unavailable in this console.
 
 
 This operator-run console remains separate from MAIN and exposes no E01
-command. It retains v8 automatic Err31 recovery. With the operator-confirmed
-N08=Cre / N11=ON, start after exiting any older console:
+command. It retains v8 automatic Err31 recovery. The following is the
+historical separate-mode N08=Cre / N11=ON example, not the active synergic
+configuration. Do not restart a live owner just to follow this example:
 
 ```bash
 .venv/bin/python scripts/welder_ready_console.py \
@@ -184,6 +208,8 @@ N08=Cre / N11=ON, start after exiting any older console:
   --auto-clear-err31 --n08 cre --n11 on --execute
 ```
 
+The following small-raw discovery sequence is retained as the historical
+separate-mode procedure; the Dec 25 measured setup does not need it repeated.
 Return the panel to the current/voltage setpoint display, with A/V indicators.
 After Ready and any automatic Err31 clear, enter raw2 100. Wait for
 setpoint_verified and a stable panel reading; record both displayed numbers.

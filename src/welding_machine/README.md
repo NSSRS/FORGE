@@ -1,5 +1,13 @@
 # Welding machine Modbus bring-up
 
+For the current standalone **DC/Cre/OFF arc test**, use
+[`scripts/welder_arc_test.py` and its operator procedure](ARC_TEST.md).
+It implements measured current/signed-percent conversion and explicit
+arm/start/stop, with preview by default. V6 now has operator-confirmed arc
+establishment and raw feedback evidence; preserve
+[the successful baseline](ARC_SUCCESS_2026-12-25.md). Stability, physical A/V
+scaling and independent stop qualification remain pending. MAIN is not connected.
+
 The operator-supplied Artsen EVO A01-A64 feedback table is now available in
 `feedback.py` and the reader's `--decode-feedback` option. See [feedback and
 physical read evidence](STATUS.md) for the confirmed TCP endpoint and Err31
@@ -18,7 +26,7 @@ Program remains motion-only and its physical gun-stop hook is unconfigured.
 
 ## Continuous Ready, service and setpoint console
 
-Version 10 adds measured current/voltage linearization and `amps`, `volts`,
+The historical N11=ON mode adds current/voltage linearization and `amps`, `volts`,
 and `set A V` commands. See [calibration and use](LINEARIZATION.md) and the
 [private manual index](MANUALS.md). No machine coefficients are bundled.
 
@@ -26,8 +34,9 @@ and `set A V` commands. See [calibration and use](LINEARIZATION.md) and the
 Use `scripts/welder_ready_console.py` for the current standalone commissioning
 workflow in [COMMANDS.md](COMMANDS.md#standalone-continuous-ready-setpoint-commissioning-v9).
 It maintains E02, handles the requested Err31 reset, and provides bounded
-gas/wire commands plus raw2/raw3/sample/restore. E01 is unavailable. N08=Cre
-and N11=ON are operator-confirmed; raw-to-panel scaling remains unmeasured.
+gas/wire commands plus raw2/raw3/sample/restore. E01 is unavailable. The active
+Dec 25 panel setup is N08=Cre/N11=OFF; its measured mapping and separate arc
+runtime are described above. The Ready console's A/V loader remains N11=ON only.
 Preview remains the default. Execution requires an operator terminal and
 explicit `--execute`; the console is separate from MAIN's simulated welder.
 

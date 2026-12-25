@@ -8,6 +8,109 @@ Preserve original vendor filenames and quoted identifiers.
 
 ## Start here
 
+Welder successful arc baseline (Dec 25): read
+`src/welding_machine/ARC_SUCCESS_2026-12-25.md` and its structured measurement.
+The operator reports ignition succeeded after the wire contacted the workpiece;
+previously it did not contact. V6 sessions 15:49:53 and 15:52:02 show A01+A03,
+nonzero raw current, manual Stop and inactive feedback. The latest 15:52:02
+session enters WELDING at +0.513 s and Stop is acknowledged at +2.092 s.
+The intervening 15:51:34 session established an arc but ended arc_feedback_lost;
+retain it as failed. 15:47:54 used the same V6 and had no arc. Do not attribute
+success solely to the longer timers/full frame or relabel all tests successful.
+
+Preserve V6 `2026-12-25-arc-test-v6-cyclic-setpoints-15s`: first Start and every
+active cycle send `[3,0,23847,32768]` for 200 A/0%, nominal 100 ms; selected
+start/arc/stop-feedback limits are 15/15/15 s. Ready/Stop/reset/final clear
+retain one-word writes. Stop releases E01 immediately; it does not wait for
+the stop-feedback timeout. 206 offline tests (80 arc) passed before the
+operator trials. Runtime code is archived unchanged; no agent hardware I/O.
+User confirms N10=OFF, 2-step and current advance-wire C01=1.0 cm. P64 was
+last read as 0.2 s; same-menu C03 remains unrecorded. R3 is percent correction,
+not volts. Raw analog feedback remains uncalibrated; 16973 is not 16973 A.
+First ignition is demonstrated. Stability/repeatability, the separate arc-loss
+trial, physical A/V scaling, independent stop qualification and MAIN remain
+pending. Do not resume the already completed first-ignition/point-fit task.
+
+
+Welder arc tool (Dec 25): `scripts/welder_arc_test.py` and
+`src/welding_machine/ARC_TEST.md` provide an operator-run single-attempt
+DC/Cre/OFF controller. V5 removed the separate `prepare` command at
+user request: `arm` writes the selected current/correction with E01 off,
+checks the full echo and healthy dwell, then becomes ARMED. After at least
+0.5 s, a separate explicit `start` sends E01. Arm has no time expiry, as
+previously requested. Stop/fault disarms; no queued or automatic starts.
+
+V5 also implements the user's explicit request for automatic Err31 AND
+Err28 clearing. Both default on in the arc console; `clear [seconds]` is
+available. Use E12+Ready=0x0802 only with E01/gas/wire off, A07 ready, inactive
+output, valid ACK/full echo and code 28/31. Wait 0.5 s Ready, pulse about 1 s,
+release E12, verify its echo and code-zero/configured-healthy feedback. At
+most one automatic attempt per code in an uninterrupted episode allows
+28 -> 31 -> 0; failed/oscillating faults do not loop. Two continuous healthy
+seconds rearm eligibility. Stop cancels this episode, Quit disables reset,
+and an arc fault must stop and observe inactive feedback before reset.
+Reset invalidates arming and preserves any failed arc result. Err31 E12 was
+previously observed working; Err28 E12 clearing is newly requested and NOT
+hardware-verified. Do not label both as previously proven. The old E01-disabled
+Ready console is unchanged and retains its Err31-only reset policy.
+
+V4's gas/wire checks remain in the same owner using ready_console.ACTIONS,
+its parser and auxiliary gate. Explicit 0x0102/0x0202 checks are available
+only in healthy disarmed IDLE/DONE, with E01 off; stop/expiry/fault returns
+to Ready. They cannot overlap arm/start/reset and never resume automatically.
+200 offline welder tests passed for V5. No live owner was restarted and no
+hardware was operated in this software update. Restart remains operator-owned.
+MAIN/arm/chassis and the separate-mode calibration loader are unchanged.
+
+Earlier V4/V5 history (superseded by the successful V6 baseline above):
+8 mm steel, 1.2 mm wire (grade unrecorded), CO2, 200 A/0%, panel-confirmed
+[23847,32768]. At that time the user increased the E01 window from 4 to 7 s
+and arc-feedback timeout from 3 to 6 s; stop timeout was 3 s. The 15:04:33 V4 attempt was interrupted at about 5.96 s, without A01 or
+current; A03 had already fallen at +0.823 s. Automatic wire feeding/arc was
+still unresolved at that stage. The user reports previous gas/wire success and no wire
+movement during the failed arc. A missing wire-speed feedback field does
+not cause that failure. Those V4/V5 tools used single-word R0 cyclic writes, so
+there is no comparative evidence for blaming their common frame size.
+
+Requested P64 was 2 s but the operator read 0.2 s. This program does not
+write/read P64; recipe-note text is not configuration. Advance-wire C01=0.1
+and C03=8.0 were reported, interpreted as 1 mm and 8 m/min in that menu;
+menu context and root cause are not independently established. Raw input
+voltage 32899 gives an implausible value under the supplied 0.1 V table;
+retain raw values and do not invent a scale. A06 normal-high is an explicit
+commissioning selection, not vendor interlock validation. The engineer
+accepted preloading for this test and requested setpoints at arc startup
+for production; exact sequencing is unconfirmed. R3 is signed correction,
+not volts. See STATUS.md and TODO.md for evidence and remaining work.
+
+Welder Dec 25 handoff: read `src/welding_machine/COMMISSIONING_2026-12-25.md`.
+The operator completed the planned no-arc panel sequence (19 synergic
+observations) and selected **arc testing as the next stage**, not execution
+in the documentation task. Active panel context is DC, N08=Cre, N11=OFF,
+P02=DF/P46=DF; R3 is signed correction percent. Measured application mapping:
+R2=round(A*119.23655237495701), 30..500 A; R3=round((percent+30)*1092.25),
+-30..+30%, with positive half-up rounding. Endpoint command words and
+independent targets, including 80 A/-5%, matched operator panel readings.
+These are panel approximations, not actual arc-output accuracy. Keep the
+separate-mode N11=ON fit historical. Original console logs still say N11=ON;
+physical OFF readings were recorded separately against register echoes.
+The current Ready console still disables E01 and its A/V loader does not
+support this signed-percent report. The separate arc tool above now implements
+signed-percent control and an operator-owned start/stop test; keep MAIN/gun_stop integration and
+physical stop/fault qualification pending. Do not repeat completed panel
+sampling as a prerequisite absent a changed setup or new discrepancy.
+
+Welder Ready console v11 (Dec 25): keep E02 refreshing through A07=0,
+all-zero feedback and Err28 while Modbus ACK/readback and timing remain valid.
+These are Ready-only diagnostic states: cancel gas/wire and reject setpoint,
+sample and reset requests. Err31 auto/manual reset requires A07 ready; losing
+A07 or receiving Err28 cancels a pending pulse without automatic retry. Err28
+is never reset automatically. Healthy feedback never resumes cancelled actions.
+Unexpected output, range/other faults, I/O/echo/deadline failure and explicit
+exit retain the existing clear/close path. E01 remains unavailable; MAIN is
+unchanged. See `src/welding_machine/STATUS.md`. This is an offline-tested fix,
+not evidence that the installed Err28 cause or physical stop is resolved.
+
 MAIN 3.0 wall commissioning: read `docs/MAIN_3.md`. The user confirmed an
 independent fall-arrest rope and head-up vertical wall orientation. WASD
 overrides only chassis feed; the arm keeps weaving. Key release does not
@@ -21,7 +124,8 @@ No physical wall test or actual arc integration was performed. Manual originals
 remain in the separate local private archive, without a Git remote.
 
 
-Welder panel linearization (Dec 24): read `src/welding_machine/LINEARIZATION.md`.
+Separate-mode A/V tooling (Dec 24; historical test mode): read
+`src/welding_machine/LINEARIZATION.md`.
 The standalone Ready console v10 supports measured-profile `amps`, `volts`
 and `set A V`; `scripts/calibrate_welder.py` fits/previews offline. No real
 coefficients are bundled. Keep mode/setup/N08/N11, measured range, echo and
@@ -121,7 +225,8 @@ The full Nova/Evo V1.0 manual now directly confirms Err31=robot host not ready,
 Err28=external communication abnormal, and Ready reset initiates crater/end-weld
 processing (printed pp.65-66 / PDF pp.75-76). The engineer requires continuous
 E02 during the normal session. The standalone E01-disabled console is now maintained at
-scripts/welder_ready_console.py and welding_machine.ready_console (v9).
+scripts/welder_ready_console.py and welding_machine.ready_console (initially v9;
+current v11 as summarized above).
 It has 68 offline tests, including portable per-user logging. The original
 Dec 24 Codex output script remains a snapshot. Default logs use user state
 under forge/welder; --report selects an explicit new report.
@@ -148,16 +253,17 @@ is its compatibility alias and must be removed from the new auto command.
 Keep --startup-mode dc for first-request FC16 0x0002 without preflight reads.
 Manual clear [seconds] remains available. The operator's 17:03:25 v8 log
 confirmed source=automatic, result=cleared, code zero and E12 release echo.
-The operator owns physical tests. N08=Cre and N11=ON are now operator-confirmed:
-register 2 controls current and register 3 separate voltage. Actual raw-word
-scaling remains unconfirmed. v9 adds raw2/raw3, panel sample recording and
+The operator owns physical tests. The initial separate-mode phase used
+N08=Cre and N11=ON: register 2 controlled current and register 3 voltage.
+The later Dec 25 active mode is Cre/OFF, with measured coefficients in the
+commissioning handoff above. v9 added raw2/raw3, panel sample recording and
 restore of initial R2/R3; E01 remains unavailable. CLI --n08 cre --n11 on
 labels records only, without changing those settings. Setpoints persist
 after exit; restore must be explicitly requested before exit. Use panel
 setpoint readings, not zero idle feedback, for conversion measurements.
 First-request ordering's preventive effect on Err31 remains unproven; a 200 ms
-v6 pulse failed, whereas the v7 1 s manual request succeeded. P46/P05 checks
-remain deferred. MAIN's explicit re-arm policy is unchanged.
+v6 pulse failed, whereas the v7 1 s manual request succeeded. P02/P46 were later confirmed DF on Dec 25; P05 readout and other interface
+qualification remain open. MAIN's explicit re-arm policy is unchanged.
 See src/welding_machine/STATUS.md for current evidence and prior investigations.
 The manual scopes its A/E table to DeviceNet and does not resolve this module's
 Modbus scaling, cyclic-write size or A06=0/code-28 interpretation.

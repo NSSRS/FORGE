@@ -19,3 +19,13 @@ The DOCX's example IP/unit are not replacements for the endpoint observed in
 they are not authorization for the agent to send commands, alter settings,
 or start an arc. Use [LINEARIZATION.md](LINEARIZATION.md) for the implemented
 no-arc panel-measurement and conversion workflow.
+
+The DOCX and XLSX were reread on Dec 25 for [ARC_TEST.md](ARC_TEST.md).
+DOCX configuration specifies P02=DF, P05=ON and N00=Fne. XLSX outgoing
+`机器人下发轮询帧` B2:E3 specifies E01/E02 active=1; incoming
+`焊机轮询回复帧` B2:E7 leaves A06/A07 effective values blank, while A01/A03
+are active=1. Incoming F15/F16 defines 0.1 V and 1 A. Reserved A28 stays
+reserved for this Modbus map. Reviewed source SHA-256 values:
+
+- DOCX: `4a280987bc42d09bd5711e6cf02a8c86487bfda960edd90f68c8701f2a68e26c`
+- XLSX: `f3bced3f8a4cd39ec4749eaf1da557fa71ffeb941066808e231a13bf7de84cba`

@@ -31,7 +31,7 @@ MAX_MANUAL_RESET_SECONDS = 2.0
 RESET_VERIFY_SECONDS = 2.0
 AUTO_REARM_HEALTHY_SECONDS = 2.0
 RESET_PENDING = frozenset(('waiting_ready', 'pulse', 'verify_release'))
-VERSION = '2026-12-24-calibrated-setpoints-v10'
+VERSION = '2026-12-25-continuous-ready-v11'
 COMMAND_HELP = ('gas [seconds] / g [seconds] (default 2s); '
                 'wire [seconds] / w [seconds] (default 0.5s); '
                 'clear [seconds] (Err31 E12 pulse, default 1s, max 2s); '
@@ -151,13 +151,18 @@ class ReadySession:
         s = f['signals']
         if s['arc_established'] or s['welding'] or f['voltage_v'] or f['current_a']:
             raise RuntimeError('Unexpected arc/welding/nonzero output in an E01-disabled session')
-        if not s['communication_ready'] or s['setpoint_out_of_range']:
-            raise RuntimeError('Communication not ready or setpoint out of range')
-        # A polarity choice cannot suppress a reported error code. Err31 is
-        # retained for Ready-only recovery; other codes end this test session.
-        if f['fault_code'] not in (0, 31):
+        if s['setpoint_out_of_range']:
+            raise RuntimeError('Setpoint out of range')
+        # Keep the session's E02 refresh alive while the application reports
+        # unavailable feedback or Err28/31. This does not authorize any service,
+        # recipe change or Err28 reset, and does not retry a failed transport.
+        if f['fault_code'] not in (0, 28, 31):
             raise RuntimeError(f"Power-source fault {f['fault_code']}; stopping the session")
-        if f['fault_code'] == 31:
+        if f['fault_code'] == 28:
+            condition = 'external_communication_fault'
+        elif not s['communication_ready']:
+            condition = 'communication_not_ready'
+        elif f['fault_code'] == 31:
             condition = 'robot_not_ready'
         elif s['power_source_fault']:
             condition = 'fault_flag_no_code'
@@ -169,12 +174,27 @@ class ReadySession:
                        'power_source_fault': s['power_source_fault'], 'raw_fault_code': f['fault_code'],
                        'a06_raw': f['a06_raw'],
                        'a06_fault_active_level': self.fault_active_level,
-                       'auxiliary_requests_blocked': s['power_source_fault'] or f['fault_code'] != 0,
+                       'communication_ready': s['communication_ready'],
+                       'auxiliary_requests_blocked': not self.auxiliary_feedback_ok(f),
                        'raw_words': f['raw_words'],
                        'note': ('A06 matches the configured fault-active level, with code zero. '
                                 'Ready-only diagnosis; confirm installed feedback polarity.'
                                 if condition == 'fault_flag_no_code' else '')})
         return f
+
+    @staticmethod
+    def reset_feedback_ok(f):
+        """Only fresh, ready feedback may authorize the existing Err31 reset."""
+        s = f['signals']
+        return (s['communication_ready'] and not s['setpoint_out_of_range']
+                and not s['arc_established'] and not s['welding']
+                and not f['voltage_v'] and not f['current_a']
+                and f['fault_code'] in (0, 31))
+
+    @staticmethod
+    def auxiliary_feedback_ok(f):
+        return (ReadySession.reset_feedback_ok(f) and f['fault_code'] == 0
+                and not f['signals']['power_source_fault'])
 
     def open(self):
         if self.startup_mode is not None:
@@ -227,6 +247,9 @@ class ReadySession:
         """
         if not self.auto_clear_err31:
             return
+        if not self.reset_feedback_ok(f):
+            self.healthy_since = None
+            return
         if f['fault_code'] == 31:
             self.healthy_since = None
             if command == 's':
@@ -273,6 +296,20 @@ class ReadySession:
         persistent episode is not automatically retried. Manual attempts require
         an explicit operator command and no active auxiliary action.
         """
+        if not self.reset_feedback_ok(f):
+            self.healthy_since = None
+            if self.reset_phase in RESET_PENDING:
+                self.reset_phase = 'cancelled'
+                self.emit({'event': 'startup_reset_result', 'result': 'cancelled',
+                           'source': self.reset_source, 'reason': 'feedback_not_ready',
+                           'raw_fault_code': f['fault_code'],
+                           'communication_ready': f['signals']['communication_ready'],
+                           'ready_retained': True, 'automatic_retry': False})
+            if command == 'clear':
+                self.emit({'event': 'command_rejected', 'command': 'clear',
+                           'reason': 'Err31 clear requires A07 ready and no other fault; Err28 is not reset',
+                           'action_sent': False, 'ready_retained': True})
+            return 0
         if command == 'clear':
             reason = None
             if self.reset_phase in RESET_PENDING:
@@ -354,7 +391,7 @@ class ReadySession:
                        'reason': str(exc), 'action_sent': False})
             command, duration = '', None
         reset_word = self.reset_word_for_feedback(f, now, command, duration)
-        service_feedback_ok = not f['signals']['power_source_fault'] and f['fault_code'] == 0
+        service_feedback_ok = self.auxiliary_feedback_ok(f)
         services_enabled = (service_feedback_ok and self.write_count > 0
                             and bool(self.expected & READY)
                             and self.reset_phase not in RESET_PENDING)
@@ -423,7 +460,7 @@ class ReadySession:
                        'source': self.reset_source,
                        'E01': 0, 'E02': 1, 'E12': 1,
                        'nominal_seconds': self.reset_duration})
-        elif self.reset_phase == 'verify_release' and self.reset_released_at is None:
+        elif not reset_word and self.reset_asserted_at is not None and self.reset_released_at is None:
             self.reset_released_at = acknowledged
             self.emit({'event': 'startup_reset_release_ack', 'word': word, 'hex': f'0x{word:04X}',
                        'source': self.reset_source,
@@ -589,7 +626,7 @@ def main(argv=None):
                           'manual_clear_default_seconds': MANUAL_RESET_SECONDS,
                           'manual_clear_max_seconds': MAX_MANUAL_RESET_SECONDS,
                           'period_seconds': PERIOD, 'commands': COMMAND_HELP,
-                          'ready_policy': 'Rewrite E02 every cycle; retain E02 between actions; clear on exit/error'}))
+                          'ready_policy': 'Refresh E02 through A07=0/Err28/Err31; block services and setpoints until healthy; clear on exit/fatal error'}))
         return 0
     if not sys.stdin.isatty():
         parser.error('--execute requires an interactive operator terminal')
@@ -630,7 +667,8 @@ def main(argv=None):
               'E02 command is refreshed during the session; welder recognition is not verified by the ACK.\n'
               f'A06 configured fault-active level: {args.fault_active_level}; raw A06 is shown separately.\n'
               'This is an auxiliary commissioning configuration, not a validated arc interlock.\n'
-              'Gas/wire requires code=0 and an inactive configured fault input. Err31 permits Ready/clear only.\n'
+              'A07=0/Err28 retains E02-only diagnosis; gas/wire/setpoints are blocked, and Err28 is never reset.\n'
+              'Err31 clear requires A07 ready. Gas/wire/setpoints require code=0 and an inactive configured fault input.\n'
               f'Automatic Err31 clear: {"ON; one 1 s E12 pulse per episode, rearm after 2 s healthy feedback" if args.auto_clear_err31 else "OFF; operator clear command available"}.\n'
               f'Type a command then Enter: {COMMAND_HELP}.\n'
               'service_write_ack confirms a command ACK, not physical gas flow or wire motion.\n'
