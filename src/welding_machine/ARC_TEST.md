@@ -1,6 +1,12 @@
 # Standalone DC synergic arc commissioning
 
-`scripts/welder_arc_test.py` is the operator-run, single-attempt arc test.
+**Status: EXPERIMENTAL.** V7's bounded retry sequence has offline tests only.
+The preview and session plan explicitly record `software_status=experimental`
+and `production_ready=false`; the console banner carries the same status.
+Read [today's complete handoff](HANDOFF_2026-12-25.md) before continuing.
+
+`scripts/welder_arc_test.py` is the operator-run arc test with bounded initial
+no-arc retries (V7).
 It is separate from the E01-disabled Ready console and from MAIN/arm/chassis.
 The implementation is `arc_test.py`; measured A/percent conversion is in
 `synergic.py`. Preview is the default and creates no transport.
@@ -11,6 +17,39 @@ nonzero raw current followed by operator Stop and inactive feedback. Preserve
 [the successful code and session baseline](ARC_SUCCESS_2026-12-25.md). The
 15:51:34 arc-loss trial remains separately recorded; repeatability and output
 scaling are not established by these short trials.
+
+V7 implements the user's request for five E01 attempts, interpreted as
+**five total attempts including the first**, under one explicit `start`.
+CLI default is `--start-attempts 5 --retry-delay 1`; select
+`--start-attempts 1` to keep single-attempt behavior. The library `ArcConfig`
+retains a single-attempt default for existing callers; the CLI passes its
+selection explicitly. This software change does not alter the archived V6
+successful code or logs. V7's retry sequence has offline evidence only.
+
+Each attempt keeps its own selected E01/arc timeout. If no arc is established
+by the arc timeout, release E01 while retaining E02. Before another attempt,
+require the Ready/full-recipe echo, healthy feedback and at least 0.3 s with
+A01=A03=0 and raw V/I=0, then an additional 1 s E01-off delay. Recheck the
+full echo and healthy inactive feedback before the next E01 edge. A03 dropping
+alone does not trigger an immediate retry. E02 continues through all gaps.
+The application does not add gas-test/inch-wire bits during ignition.
+
+Any observed A01 or nonzero raw current inhibits further attempts, even if
+complete arc-establishment feedback was absent. A01+A03 enters WELDING;
+the current attempt then runs only until its original E01 deadline or Stop.
+There is no restart after an established arc is lost. Stop/Quit, faults,
+uncertain ACK, echo mismatch, stale communication, unexpected output while
+waiting, or stop-verification failure cancels all remaining attempts.
+Err28/31 clearing never restores the cancelled sequence. The fifth no-arc
+timeout ends with `start_attempts_exhausted`; another `arm`/`start` in that
+session is rejected.
+
+The selected 15/15/15 s settings apply to EACH attempt. Up to five attempts
+can therefore request 75 s cumulative E01-on windows, plus stopping checks
+and retry gaps. These are best-effort software limits, not guaranteed
+physical arc durations or manufacturer-approved retry timings. The operator
+delegated the 1 s additional delay. `s` cancels the whole remaining sequence.
+The 0.15 s I/O timeout and 0.5 s refresh guard have not been lengthened.
 
 V6 implements the operator-requested longer trial and continuous setpoints.
 The E01 command window and stop-feedback timeout now accept up to 15 s;
@@ -30,7 +69,7 @@ gate. Gas sends 0x0102 (default 2 s); wire sends 0x0202 (default 0.5 s), with
 the existing 0.1..5 s duration bounds. E01 remains off throughout these
 checks. Completion/Stop returns to Ready and keeps the selected recipe.
 Use them only in healthy disarmed IDLE or DONE. They are rejected
-while arming/armed/starting/welding/stopping/resetting, and arm/start is rejected
+while arming/armed/starting/welding/stopping/retry-wait/resetting, and arm/start is rejected
 during a service; no command is queued. Faults cancel the service without
 automatic resumption. A failed arc attempt stays failed after a service.
 This restores a missing diagnostic path, not proof that automatic feed at
@@ -70,7 +109,8 @@ V2 removes the 10 s arm expiry at the user's explicit request. A previous
 start arrived about 99 s after arm and was rejected with action_sent=false.
 The rejection did not consume a start attempt or transmit E01. V2 retains
 the 0.5 s minimum arm/start separation, explicit Start, all fault/timing
-guards and one accepted attempt per process. Existing running V1 processes
+guards and, at that version, one accepted attempt per process (V7 changes this
+to one explicit bounded sequence). Existing running older processes
 need an operator-controlled quit/restart; files are not hot-reloaded.
 
 The user relays an engineer's instruction: preloading setpoints is acceptable
@@ -161,8 +201,10 @@ reserved A28 as a readiness gate. All raw words remain in the journal.
    The start timeout begins before the first E01 transmission, including
    preflow. An ACK/echo alone never counts as arc establishment.
 7. `stop`/`s`, or the elapsed E01 window, writes **R0=0x0002** before status
-   polling. Ready continues throughout normal stopping and DONE. A stopped
-   command is never resumed; each process permits only one start attempt.
+   polling. Ready continues throughout stopping, RETRY_WAIT and DONE.
+   Explicit Stop cancels the entire remaining sequence. Only a no-arc timeout
+   satisfying the V7 retry rules above may progress through STOPPING ->
+   RETRY_WAIT -> STARTING; at most five total attempts are allowed.
 8. DONE requires A07=1, A01=A03=0 and raw input V/I=0 continuously for at least
    0.3 s after the stop request. These are device-reported observations, not
    an independently measured physical stop. `confirm-off` records the
@@ -225,11 +267,13 @@ cd /home/forge2/forge_ws
   --host 192.168.9.9 --tcp-port 502 --unit 255 \
   --control-address 0 --feedback-address 0 --fault-active-level 0 \
   --setup-id evo500hpr-dc-synergic-setup1 \
-  --amps 80 --trim-percent -5 --start-seconds 2 --arc-timeout 1
+  --amps 80 --trim-percent -5 --start-seconds 2 --arc-timeout 1 \
+  --start-attempts 5 --retry-delay 1
 ```
 
 Expected: `network_access: false`, raw R2/R3 `[9539,27306]`, normal control
-sequence `[2,3,2]`, exit word 0. This prints a plan without connecting.
+pattern `[2,3,2]` for each attempt, `start_retry.total_attempts: 5`, exit
+word 0. This prints a plan without connecting.
 
 ### Start an operator session only after selecting the recipe
 
@@ -250,6 +294,7 @@ cd /home/forge2/forge_ws
   --start-seconds "${WELDER_TEST_WINDOW:?Set the E01 command window}" \
   --arc-timeout "${WELDER_TEST_ARC_TIMEOUT:?Set the arc feedback timeout}" \
   --stop-timeout "${WELDER_TEST_STOP_TIMEOUT:?Set the stop verification timeout}" \
+  --start-attempts 5 --retry-delay 1 \
   --recipe-note "${WELDER_TEST_RECIPE:?Record material, thickness, wire and gas}" \
   --setup-confirmed --independent-stop-ready --execute
 ```
@@ -264,8 +309,10 @@ After launch:
    with the selected recipe. This is a recipe check, not another calibration.
 3. Wait at least 0.5 s after ARMED and enter `start` only when ready to weld.
    Do not paste arm/start together or add start to the launch command.
-4. Observe STARTING, then WELDING and actual feedback. The timer includes
-   preflow. `stop` followed by Enter stops early; the independent stop is
+4. Observe STARTING and `attempt=N/5`, then WELDING if the arc is established.
+   A no-arc timeout can enter STOPPING -> RETRY_WAIT -> STARTING automatically
+   within the same explicit sequence. Each attempt's timer includes preflow.
+   `stop` followed by Enter cancels all further attempts; the independent stop is
    the direct means of stopping output if software is ineffective.
 5. Wait for STOPPING then DONE. Confirm the arc actually ended and wire
    behavior is normal; enter `confirm-off`. The command records an observation,
@@ -280,6 +327,10 @@ Default journals: `$XDG_STATE_HOME/forge/welder/`, or
 `~/.local/state/forge/welder/welder-arc-session-*.jsonl`. They record the
 operator's recipe and menu confirmation, setpoint profile, each write attempt
 and ACK, full echo, raw/decoded feedback, state transitions and shutdown.
+V7 adds `start_command_ack` attempt number/deadline, `attempt_finished`
+timestamps/peak raw feedback/stop reason, `retry_scheduled`,
+`retry_wait_started`, `retry_cancelled` and the final `attempts` list.
+Individual no-arc attempts remain recorded even if a later attempt succeeds.
 Existing reports are never overwritten. A journal failure aborts output;
 cleanup does not depend on a successful log write.
 
@@ -291,6 +342,12 @@ if a later stop is acknowledged. Software exit 0 alone is not a passed weld.
 
 Offline tests use fake feedback, a fake clock, signal/terminal simulation and
 a loopback Modbus server. Run the relevant regression set from the repo root:
+
+V7 passed 228 tests, including 102 arc tests. Retry cases cover exactly five
+attempts/no sixth, success on attempts 1/2/5, per-attempt 15 s windows,
+complete active frames, fresh Ready/inactive gaps, Stop/signals/EOF at retry
+wait, all fault gates, late arc/current, arc loss, missing ACK, echo mismatch,
+stop timeout, and no automatic resumption after fault clearing.
 
 ```bash
 PYTHONPATH=tests .venv/bin/python -m unittest \

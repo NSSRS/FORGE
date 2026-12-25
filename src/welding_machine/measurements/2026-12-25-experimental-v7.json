@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-25",
+  "timezone": "Asia/Shanghai",
+  "version": "2026-12-25-arc-test-v7-bounded-start-retries",
+  "software_status": "experimental",
+  "production_ready": false,
+  "operator_requested_experimental_label": true,
+  "successful_v6_baseline_commit": "0352d0ec8b18d553218d91519f921855f13aefac",
+  "successful_v6_archive_sha256": "25fe49624186b246a84e3bb22520ced1b2341669d892097c71aeff1f218b1d18",
+  "initial_ignition_policy": {
+    "explicit_arm_and_start_required": true,
+    "total_attempt_limit": 5,
+    "per_attempt_start_seconds": 15,
+    "per_attempt_arc_timeout_seconds": 15,
+    "stop_feedback_timeout_seconds": 15,
+    "inactive_feedback_dwell_seconds": 0.3,
+    "additional_retry_delay_seconds": 1,
+    "ready_retained_between_attempts": true,
+    "full_ready_and_recipe_echo_required": true,
+    "any_A01_or_nonzero_raw_current_blocks_retry": true,
+    "established_arc_loss_restart": false,
+    "fault_clear_resumes_welding": false,
+    "cancelled_by": [
+      "operator_stop_or_exit",
+      "fault",
+      "communication_or_ack_error",
+      "echo_mismatch",
+      "refresh_gap",
+      "stop_feedback_timeout",
+      "unexpected_output_in_retry_wait"
+    ]
+  },
+  "validation": {
+    "offline_welder_tests": 228,
+    "offline_arc_tests": 102,
+    "result": "passed",
+    "hardware_retry_tested": false,
+    "hardware_operated_by_agent": false,
+    "test_runtime_source_sha256": "514f494936f8f590c19c0826b452f3cde396c70260f2531f0ac8b44a95a28700",
+    "test_source_sha256": "46baf8ebf117489f2e3fffdb633f7af3ac8b1ba99ca828128fdab3a4e2695ea6"
+  },
+  "resume_from": "HANDOFF_2026-12-25.md",
+  "next_operator_activity": "MAIN 3.0 chassis-only crawl, 12 Nm and 3 mm/s; physical welding remains separate"
+}

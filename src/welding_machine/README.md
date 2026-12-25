@@ -1,9 +1,16 @@
 # Welding machine Modbus bring-up
 
+Start with [the Dec 25 research handoff](HANDOFF_2026-12-25.md). Current V7
+is explicitly **EXPERIMENTAL**; the successful V6 field baseline is preserved
+separately. Panel mapping and first ignition do not qualify production welding.
+
 For the current standalone **DC/Cre/OFF arc test**, use
 [`scripts/welder_arc_test.py` and its operator procedure](ARC_TEST.md).
 It implements measured current/signed-percent conversion and explicit
-arm/start/stop, with preview by default. V6 now has operator-confirmed arc
+arm/start/stop, with preview by default. V7 adds at most five total initial
+no-arc attempts per explicit start; it never retries an established arc loss
+or resumes after Stop/fault. Its retry sequence is offline-tested only.
+V6 has operator-confirmed arc
 establishment and raw feedback evidence; preserve
 [the successful baseline](ARC_SUCCESS_2026-12-25.md). Stability, physical A/V
 scaling and independent stop qualification remain pending. MAIN is not connected.

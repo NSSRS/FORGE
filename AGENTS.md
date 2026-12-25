@@ -8,6 +8,41 @@ Preserve original vendor filenames and quoted identifiers.
 
 ## Start here
 
+Dec 25 publication and continuation: read
+`src/welding_machine/HANDOFF_2026-12-25.md` first. It joins today's Ready/fault
+debugging, mode change, panel coefficients, first arc and V7 retry work.
+The operator explicitly classifies V7 as EXPERIMENTAL. Preview/session plans
+record `software_status=experimental`, `production_ready=false`; the console
+banner also displays it. V6 is the preserved successful field baseline;
+neither baseline constitutes production or independent-stop qualification.
+The next operator activity is chassis-only crawl in MAIN 3.0, 12 Nm and
+3 mm/s; see `docs/MAIN_3.md`. Welding integration remains separate.
+The native Dec 25 deployment now has the local ROS Jazzy overlay, model/UI
+dependencies and built drivers. Native CTests passed 3/3 ENCOS and 4/4 Damiao;
+60 chassis/ROS/Qt/runtime tests passed with fake/simulated motors. The current
+pip Qt requires the explicit platform-plugin path in the documented command.
+Read `docs/measurements/main3-crawl-preparation-2026-12-25.json`; this is not a
+physical wall/hold qualification and no hardware owner was operated.
+
+Experimental welder V7 (Dec 25): the operator explicitly requested five E01 attempts and
+delegated the interpretation/timing. The current console allows one explicit
+start sequence with at most FIVE TOTAL initial no-arc attempts, CLI default 5
+(`--start-attempts 1` retains a single attempt). The selected launch keeps
+15/15/15 s per-attempt command/arc/stop limits and `--retry-delay 1`.
+After a no-arc timeout, send Ready only, verify full echo and 0.3 s inactive
+feedback, then wait an additional 1 s with fresh healthy feedback before a
+new E01 edge. Any observed A01 or nonzero raw current prevents further retries;
+A01+A03 establishes the arc. Arc loss after establishment, Stop, fault,
+I/O/ACK/echo error or stale refresh cancels remaining attempts permanently.
+Fault clearing never restores retry eligibility. Preserve the V6 full active
+frame and E02 continuity; never add E09/E10 to the welding frame. Maximum
+configured E01 windows total 75 s, with stop-verification/gaps additional;
+these are software deadlines, not physical duration guarantees. Per-attempt
+timestamps/results are logged. All 228 offline welder tests (102 arc) passed;
+V7 retries have NOT been physically tested. Do not operate or restart hardware.
+This explicit request supersedes the historical single-attempt rule below;
+the archived V6 successful baseline remains unchanged.
+
 Welder successful arc baseline (Dec 25): read
 `src/welding_machine/ARC_SUCCESS_2026-12-25.md` and its structured measurement.
 The operator reports ignition succeeded after the wire contacted the workpiece;
@@ -18,7 +53,7 @@ The intervening 15:51:34 session established an arc but ended arc_feedback_lost;
 retain it as failed. 15:47:54 used the same V6 and had no arc. Do not attribute
 success solely to the longer timers/full frame or relabel all tests successful.
 
-Preserve V6 `2026-12-25-arc-test-v6-cyclic-setpoints-15s`: first Start and every
+Preserve the archived V6 `2026-12-25-arc-test-v6-cyclic-setpoints-15s`: first Start and every
 active cycle send `[3,0,23847,32768]` for 200 A/0%, nominal 100 ms; selected
 start/arc/stop-feedback limits are 15/15/15 s. Ready/Stop/reset/final clear
 retain one-word writes. Stop releases E01 immediately; it does not wait for
@@ -33,12 +68,13 @@ pending. Do not resume the already completed first-ignition/point-fit task.
 
 
 Welder arc tool (Dec 25): `scripts/welder_arc_test.py` and
-`src/welding_machine/ARC_TEST.md` provide an operator-run single-attempt
+`src/welding_machine/ARC_TEST.md` provide an operator-run bounded-start
 DC/Cre/OFF controller. V5 removed the separate `prepare` command at
 user request: `arm` writes the selected current/correction with E01 off,
 checks the full echo and healthy dwell, then becomes ARMED. After at least
 0.5 s, a separate explicit `start` sends E01. Arm has no time expiry, as
-previously requested. Stop/fault disarms; no queued or automatic starts.
+previously requested. Stop/fault disarms; V7 allows only the bounded initial
+no-arc retries described above after an explicit operator start.
 
 V5 also implements the user's explicit request for automatic Err31 AND
 Err28 clearing. Both default on in the arc console; `clear [seconds]` is

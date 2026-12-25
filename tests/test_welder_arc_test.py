@@ -630,6 +630,322 @@ class ArcTests(unittest.TestCase):
         self.assertTrue(result['clear_readback'])
 
 
+class ArcRetryTests(unittest.TestCase):
+    def make(self, **changes):
+        self.clock = Clock()
+        self.device = Device(self.clock, changes.get('control_address', 0))
+        self.device.arc = False
+        self.events = []
+        options = dict(start_seconds=2, arc_timeout=1, stop_timeout=3,
+                       start_attempts=5, retry_delay=1,
+                       auto_clear_err28=False, auto_clear_err31=False)
+        options.update(changes)
+        self.owner = ArcSession(self.device, ArcConfig(SynergicSetpoints(200, 0), **options),
+                                self.events.append, self.clock)
+        self.owner.open()
+        self.ticks(8)
+        self.tick('arm')
+        self.ticks(14)
+        self.assertEqual(self.owner.state, 'ARMED')
+        self.tick('start')
+        return self.owner
+
+    def tick(self, command=''):
+        self.clock.advance()
+        return self.owner.tick(command)
+
+    def ticks(self, count):
+        for _ in range(count):
+            self.tick()
+
+    def until(self, predicate, limit=1000):
+        for _ in range(limit):
+            if predicate():
+                return
+            self.tick()
+        self.fail('State condition was not reached')
+
+    def state(self, value):
+        self.until(lambda: self.owner.state == value)
+
+    def rises(self):
+        return sum(word == 3 and previous != 3
+                   for previous, word in zip([None] + self.device.controls, self.device.controls))
+
+    def test_exactly_five_initial_attempts_with_verified_ready_gaps(self):
+        self.make()
+        self.state('DONE')
+        self.ticks(30)
+        self.assertEqual(self.rises(), 5)
+        self.assertEqual(self.owner.failure, 'start_attempts_exhausted')
+        self.assertFalse(self.owner.retry_pending)
+        attempts = self.owner.result()['attempts']
+        self.assertEqual([a['number'] for a in attempts], list(range(1, 6)))
+        self.assertTrue(all(a['first_arc_at'] is None for a in attempts))
+        for previous, following in zip(attempts, attempts[1:]):
+            self.assertGreaterEqual(previous['finished_at'] - previous['stop_ack_at'], 0.3 - 1e-9)
+            self.assertGreaterEqual(following['start_ack_at'] - previous['finished_at'], 1 - 1e-9)
+        self.assertEqual(len([e for e in self.events if e['event'] == 'attempt_finished']), 5)
+        self.assertEqual(len([e for e in self.events if e['event'] == 'trial_result']), 1)
+        for command in ('arm', 'start'):
+            self.tick(command)
+        self.assertEqual(self.rises(), 5)
+
+    def test_success_on_later_attempt_cancels_remaining_attempts(self):
+        for successful in (1, 2, 5):
+            with self.subTest(successful=successful):
+                self.make()
+                self.until(lambda: len(self.owner.attempts) == successful)
+                self.device.arc = True
+                self.tick()
+                self.assertEqual(self.owner.state, 'WELDING')
+                deadline = self.owner.started_at + self.owner.config.start_seconds
+                self.state('DONE')
+                self.ticks(30)
+                self.assertEqual(self.rises(), successful)
+                self.assertIsNone(self.owner.failure)
+                self.assertTrue(self.owner.arc_observed)
+                self.assertGreaterEqual(self.owner.attempts[-1]['stop_ack_at'], deadline)
+                self.assertLess(self.owner.attempts[-1]['stop_ack_at'], deadline + 0.11)
+                self.assertEqual(self.owner.attempts[-1]['stop_reason'], 'command_duration')
+
+    def test_arc_loss_after_retry_success_never_restarts(self):
+        self.make()
+        self.until(lambda: len(self.owner.attempts) == 2)
+        self.device.arc = True
+        self.tick()
+        self.assertEqual(self.owner.state, 'WELDING')
+        self.device.arc = False
+        self.tick()
+        self.assertEqual(self.device.words[0], 2)
+        self.state('DONE')
+        self.ticks(40)
+        self.assertEqual(self.rises(), 2)
+        self.assertEqual(self.owner.failure, 'arc_feedback_lost')
+
+    def test_stop_and_quit_cancel_active_stopping_and_retry_wait(self):
+        for state in ('STARTING', 'STOPPING', 'RETRY_WAIT'):
+            for command in ('stop', 's', 'quit', 'q'):
+                with self.subTest(state=state, command=command):
+                    self.make()
+                    self.state(state)
+                    self.tick(command)
+                    self.state('DONE')
+                    self.ticks(30)
+                    self.assertEqual(self.rises(), 1)
+                    self.assertFalse(self.owner.retry_pending)
+                    self.assertTrue(self.owner.retries_cancelled)
+
+    def test_stop_at_retry_deadline_precedes_reads_and_prevents_rising_edge(self):
+        self.make()
+        self.state('RETRY_WAIT')
+        self.until(lambda: self.clock() >= self.owner.retry_ready_at - 0.15)
+        before = len(self.device.calls)
+        self.tick('stop')
+        self.assertEqual(self.device.calls[before], ('write', 0, [2]))
+        self.state('DONE')
+        self.ticks(30)
+        self.assertEqual(self.rises(), 1)
+
+    def test_each_fault_gate_cancels_retry_even_after_feedback_recovers(self):
+        for state in ('STARTING', 'STOPPING', 'RETRY_WAIT'):
+            for feedback in ((0x40, 0, 0, 0), (0x20, 0, 0, 0),
+                             (0x1C60, 0, 0, 0), (0x1F60, 0, 0, 0), (0x60, 0x8000, 0, 0)):
+                with self.subTest(state=state, feedback=feedback):
+                    self.make()
+                    self.state(state)
+                    self.device.override = feedback
+                    self.tick()
+                    self.device.override = None
+                    self.state('DONE')
+                    self.ticks(30)
+                    self.assertEqual(self.rises(), 1)
+                    self.assertTrue(self.owner.failure)
+
+    def test_automatic_fault_clear_after_stop_cannot_restore_retry(self):
+        self.make(auto_clear_err31=True)
+        self.state('RETRY_WAIT')
+        self.device.override = (0x1F60, 0, 0, 0)
+        self.state('RESETTING')
+        self.until(lambda: self.device.words[0] == 0x0802)
+        self.device.override = None
+        self.state('DONE')
+        self.ticks(40)
+        self.assertEqual(self.rises(), 1)
+        self.assertTrue(self.owner.failure)
+        self.assertFalse(self.owner.retry_pending)
+
+    def test_any_a01_or_current_without_complete_arc_feedback_prevents_retry(self):
+        for feedback in ((0x61, 0, 0, 0), (0x60, 0, 0, 1)):
+            with self.subTest(feedback=feedback):
+                self.make()
+                self.device.override = feedback
+                self.tick()
+                self.assertEqual(self.owner.state, 'STARTING')
+                self.device.override = None
+                self.state('DONE')
+                self.ticks(40)
+                self.assertEqual(self.rises(), 1)
+                self.assertFalse(self.owner.arc_observed)
+                self.assertEqual(self.owner.failure, 'arc_feedback_timeout')
+
+    def test_late_arc_or_current_during_retry_stop_cancels_remaining_attempts(self):
+        for feedback in ((0x65, 0, 0, 0), (0x60, 0, 0, 10)):
+            with self.subTest(feedback=feedback):
+                self.make()
+                self.state('STOPPING')
+                self.device.override = feedback
+                self.tick()
+                self.device.override = None
+                self.state('DONE')
+                self.ticks(30)
+                self.assertEqual(self.rises(), 1)
+                self.assertEqual(self.owner.failure, 'arc_or_current_observed_during_retry_stop')
+
+    def test_a03_and_voltage_only_do_not_prove_arc_or_prevent_retry_after_inactive(self):
+        self.make()
+        self.device.override = (0x64, 0, 32899, 0)
+        self.ticks(2)
+        self.device.override = None
+        self.until(lambda: len(self.owner.attempts) == 2)
+        self.assertEqual(self.rises(), 2)
+        self.assertFalse(self.owner.arc_observed)
+        self.assertEqual(self.owner.attempts[0]['peak_raw_voltage'], 32899)
+        self.assertEqual(self.owner.attempts[0]['peak_raw_current'], 0)
+        self.assertEqual(self.owner.attempts[1]['peak_raw_voltage'], 0)
+
+    def test_tail_voltage_and_inactive_flap_restart_stop_dwell(self):
+        self.make()
+        self.state('STOPPING')
+        self.device.override = (0x60, 0, 1, 0)
+        self.ticks(8)
+        self.assertEqual(self.owner.state, 'STOPPING')
+        self.device.override = None
+        self.ticks(2)
+        self.device.override = (0x60, 0, 1, 0)
+        self.tick()
+        last_tail = self.clock()
+        self.device.override = None
+        self.state('RETRY_WAIT')
+        self.assertGreaterEqual(self.clock() - last_tail, 0.3)
+        self.assertEqual(self.rises(), 1)
+
+    def test_stop_timeout_never_retries_and_cleanup_is_all_off(self):
+        self.make(stop_timeout=0.5)
+        self.device.override = (0x64, 0, 1, 0)
+        self.state('STOPPING')
+        with self.assertRaisesRegex(RuntimeError, 'Stop feedback timeout'):
+            self.ticks(10)
+        self.owner.close()
+        self.assertEqual(self.rises(), 1)
+        self.assertEqual(self.device.controls[-1], 0)
+        self.assertFalse(self.owner.retry_pending)
+
+    def test_output_reappearing_in_retry_wait_aborts_instead_of_starting(self):
+        self.make()
+        self.state('RETRY_WAIT')
+        self.device.override = (0x64, 0, 1, 0)
+        with self.assertRaisesRegex(RuntimeError, 'Unexpected output'):
+            self.tick()
+        self.owner.close()
+        self.assertEqual(self.rises(), 1)
+
+    def test_ready_echo_or_transport_error_aborts_retry(self):
+        for failure in ('echo', 'read', 'gap', 'journal'):
+            with self.subTest(failure=failure):
+                self.make()
+                self.state('RETRY_WAIT')
+                if failure == 'echo':
+                    self.device.words[0] = 0
+                elif failure == 'read':
+                    self.device.fail_read = True
+                elif failure == 'gap':
+                    self.clock.advance(0.51)
+                else:
+                    def broken(event):
+                        raise OSError('Journal unavailable')
+                    self.owner.emit = broken
+                with self.assertRaises((RuntimeError, OSError)):
+                    self.tick()
+                self.owner.close()
+                self.assertEqual(self.rises(), 1)
+                self.assertEqual(self.device.controls[-1], 0)
+
+    def test_lost_stop_ack_and_lost_second_start_ack_are_not_replayed(self):
+        for word, count in ((2, 1), (3, 2)):
+            with self.subTest(word=word):
+                self.make()
+                if word == 3:
+                    self.state('RETRY_WAIT')
+                self.device.fail_word = word
+                with self.assertRaisesRegex(OSError, 'Lost acknowledgement'):
+                    self.ticks(30)
+                self.owner.close()
+                self.assertEqual(self.rises(), count)
+                self.assertFalse(self.owner.retry_pending)
+                self.assertEqual(self.device.controls[-1], 0)
+                with self.assertRaisesRegex(RuntimeError, 'closed'):
+                    self.tick()
+                self.assertEqual(self.rises(), count)
+
+    def test_no_service_reset_rearm_or_extra_start_is_queued_during_retry(self):
+        self.make(retry_delay=3)
+        self.state('RETRY_WAIT')
+        deadline = self.owner.retry_ready_at
+        for command in ('arm', 'start', 'gas 1', 'wire 1', 'clear 1'):
+            self.tick(command)
+            self.assertEqual(self.owner.state, 'RETRY_WAIT')
+            self.assertEqual(self.owner.retry_ready_at, deadline)
+        self.assertEqual(len([e for e in self.events if e['event'] == 'command_rejected']), 5)
+        self.assertEqual(set(self.device.controls), {2, 3})
+
+    def test_all_attempts_refresh_full_selected_frame_without_extra_service_bits(self):
+        self.make(control_address=12, feedback_address=30)
+        self.state('DONE')
+        writes = [c for c in self.device.calls if c[0] == 'write' and c[1] == 12]
+        self.assertTrue(all(c[2] == [3, 0, 23847, 32768] if c[2][0] == 3 else c[2] == [2]
+                            for c in writes))
+        self.assertEqual(self.rises(), 5)
+
+    def test_five_fifteen_second_windows_are_finite_and_not_renewed_by_status(self):
+        self.make(start_seconds=15, arc_timeout=15, stop_timeout=15)
+        for _ in range(900):
+            if self.owner.state == 'DONE':
+                break
+            self.tick('status')
+        self.assertEqual(self.owner.state, 'DONE')
+        self.assertEqual(self.rises(), 5)
+        for attempt in self.owner.attempts:
+            elapsed = attempt['stop_ack_at'] - attempt['started_at']
+            self.assertGreaterEqual(elapsed, 15)
+            self.assertLess(elapsed, 15.11)
+        self.assertLess(self.clock() - self.owner.sequence_started_at, 82)
+
+    def test_read_crossing_no_arc_deadline_sends_ready_before_any_retry(self):
+        self.make()
+        self.until(lambda: self.clock() >= self.owner.started_at + 0.8)
+        self.device.read_delay = 0.08
+        self.tick()
+        self.assertEqual(self.owner.state, 'STOPPING')
+        self.assertTrue(self.owner.retry_pending)
+        self.assertEqual(self.device.words[0], 2)
+        self.assertEqual(self.rises(), 1)
+
+    def test_saved_attempt_events_are_immutable_and_include_failure_then_success(self):
+        self.make()
+        self.state('RETRY_WAIT')
+        first = next(e for e in self.events if e['event'] == 'attempt_finished')
+        encoded = json.dumps(first)
+        self.until(lambda: len(self.owner.attempts) == 2)
+        self.device.arc = True
+        self.state('DONE')
+        self.assertEqual(json.dumps(first), encoded)
+        self.assertEqual(first['attempt']['stop_reason'], 'arc_feedback_timeout')
+        self.assertIsNone(first['attempt']['first_arc_at'])
+        self.assertIsNotNone(self.owner.attempts[1]['first_arc_at'])
+        self.assertIsNone(self.owner.failure)
+
+
 class ArcResetTests(unittest.TestCase):
     ticks = ArcTests.ticks
     armed = ArcTests.armed
@@ -879,6 +1195,9 @@ class ArcInputTests(unittest.TestCase):
         for kwargs in ({'start_seconds': 0}, {'start_seconds': 15.1}, {'arc_timeout': 3},
                        {'arc_timeout': float('nan')}, {'stop_timeout': 0.2},
                        {'stop_timeout': 15.1},
+                       {'start_attempts': 0}, {'start_attempts': 6}, {'start_attempts': True},
+                       {'start_attempts': 1.5}, {'retry_delay': 0.49}, {'retry_delay': 15.1},
+                       {'retry_delay': float('nan')},
                        {'fault_active_level': True}, {'control_address': -1}, {'feedback_address': 65533}):
             opts = {'start_seconds': 2, 'arc_timeout': 1, **kwargs}
             with self.assertRaises(ValueError):
@@ -896,6 +1215,23 @@ class ArcInputTests(unittest.TestCase):
         self.assertEqual(plan['active_write']['words'], [3, 0, 23847, 32768])
         self.assertEqual(plan['active_write']['count'], 4)
         self.assertEqual(plan['active_write']['period_seconds'], 0.1)
+        self.assertEqual(plan['start_retry']['total_attempts'], 5)
+        self.assertEqual(plan['start_retry']['delay_after_inactive_seconds'], 1)
+        self.assertEqual(plan['start_retry']['configured_E01_window_sum_seconds'], 75)
+        self.assertFalse(plan['start_retry']['physical_retry_sequence_verified'])
+
+    def test_preview_single_attempt_switch_and_invalid_retry_limits_do_not_use_transport(self):
+        with patch('welding_machine.arc_test.WelderClient.tcp') as factory:
+            output = StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main(self.args() + ['--start-attempts', '1', '--retry-delay', '2']), 0)
+            plan = json.loads(output.getvalue())
+            self.assertEqual(plan['start_retry']['total_attempts'], 1)
+            self.assertEqual(plan['start_retry']['delay_after_inactive_seconds'], 2)
+            with redirect_stderr(StringIO()):
+                for extra in (['--start-attempts', '6'], ['--retry-delay', '0'], ['--retry-delay', 'nan']):
+                    self.assertEqual(main(self.args() + extra), 2)
+            factory.assert_not_called()
 
     @unittest.skipUnless(MODBUS_AVAILABLE, 'requires PyModbus')
     def test_full_start_frame_uses_correct_tcp_function_address_count_and_byte_order(self):
@@ -946,6 +1282,8 @@ class ArcInputTests(unittest.TestCase):
                 self.assertEqual(main(self.args() + ['--start-seconds', '100']), 2)
             preview = json.loads(stream.getvalue())
             self.assertFalse(preview['network_access'])
+            self.assertEqual(preview['software_status'], 'experimental')
+            self.assertFalse(preview['production_ready'])
             self.assertIsNone(preview['arm_timeout_seconds'])
             self.assertEqual(preview['arm_min_delay_seconds'], 0.5)
             self.assertFalse(preview['P64_preflow']['written_by_program'])
@@ -996,14 +1334,15 @@ class ArcInputTests(unittest.TestCase):
 
 
 class ArcConsoleTests(unittest.TestCase):
-    def run_console(self, exit_kind, fail_read=False):
+    def run_console(self, exit_kind, fail_read=False, retry_wait=False):
         clock = Clock()
         device = Device(clock)
+        device.arc = not retry_wait
         schedule = [(0.8, 'arm'), (2.4, 'start')]
         if exit_kind == 'normal':
             schedule += [(5.0, 'confirm-off'), (5.2, 'quit')]
         else:
-            schedule += [(2.8, exit_kind)]
+            schedule += [(4.1 if retry_wait else 2.8, exit_kind)]
         queue = []
 
         def select_fake(reads, writes, errors, timeout):
@@ -1074,3 +1413,14 @@ class ArcConsoleTests(unittest.TestCase):
         self.assertEqual(device.controls[-2:], [2, 0])
         self.assertTrue(events[-1]['failure'])
         self.assertIn('error', events[-1])
+
+    def test_signals_quit_and_eof_cancel_retry_wait_in_console(self):
+        for kind in ('quit', 'eof', 'sigint', 'sigterm', 'sighup'):
+            with self.subTest(kind=kind):
+                status, device, events = self.run_console(kind, retry_wait=True)
+                self.assertEqual(status, 130 if kind.startswith('sig') else 0)
+                self.assertTrue(any(e['event'] == 'retry_wait_started' for e in events))
+                self.assertTrue(any(e['event'] == 'retry_cancelled' for e in events))
+                self.assertEqual(events[-1]['attempt_count'], 1)
+                self.assertFalse(events[-1]['retry_pending'])
+                self.assertEqual(device.controls[-1], 0)

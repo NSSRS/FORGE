@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-25",
+  "timezone": "Asia/Shanghai",
+  "checkout": "/home/forge2/forge_ws",
+  "scope": "Prepare existing MAIN 3.0 chassis-only crawl; no motion-control code change",
+  "initial_blockers": [
+    "Missing install/ros2/setup.bash",
+    "Missing NumPy/UI/model dependencies in the welder-only venv",
+    "Qt platform plugin discovery pointed to a nonexistent workspace/plugins directory"
+  ],
+  "repairs": [
+    "Installed src/simulation/requirements.txt plus PyQt5/PyYAML",
+    "Installed setuptools 68.1.2 matching this host",
+    "Built native production/fake drivers using scripts/build.sh",
+    "Built 10 local ROS Jazzy packages up to controls and bringup",
+    "Use explicit QT_QPA_PLATFORM_PLUGIN_PATH for this pip Qt deployment"
+  ],
+  "python_packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.16.2",
+    "mujoco": "3.13.0",
+    "PyQt5": "5.15.12",
+    "PyQt5-Qt5": "5.15.19",
+    "PyYAML": "6.0.5",
+    "setuptools": "68.1.2",
+    "pymodbus": "3.16.3"
+  },
+  "validation": {
+    "encos_native_ctest": {
+      "passed": 3,
+      "failed": 0
+    },
+    "damiao_native_ctest": {
+      "passed": 4,
+      "failed": 0
+    },
+    "ros_colcon_packages_finished": 10,
+    "ros_import_check": "passed; no owners opened",
+    "main3_help_import": "passed",
+    "pip_check": "No broken requirements found",
+    "qt_offscreen_with_explicit_plugin_path": "passed",
+    "crawl_ros_ui_regressions": {
+      "passed": 60,
+      "failed": 0,
+      "duration_seconds": 22.567,
+      "ROS_DOMAIN_ID": 198,
+      "hardware_backend": "libencos_driver_test.so (socket-free) or simulated motors",
+      "modules": [
+        "test_wall_drive",
+        "test_wall_drive_ros",
+        "test_ros_chassis",
+        "test_ros_motor_telemetry",
+        "test_weld_chassis",
+        "test_main3_wall",
+        "test_main3_panel.Main3PanelTests",
+        "test_tool_runtime"
+      ],
+      "local_log_sha256": "d6eda6d2417136167ee9064b489cadd2fec9aecf5c9e01d90936b4f5c230d112"
+    },
+    "initial_combined_run": "Process exited 139 before completion; not a passing run. Explicit Qt platform path was verified and the full selected suite reran successfully."
+  },
+  "operator_command": {
+    "stage": "Crawl only",
+    "wheel_torque_nm": 12,
+    "manual_speed_mm_s": 3,
+    "feed_mm_s": 3,
+    "arm_owner": false,
+    "welder_owner": false,
+    "hardware_execution_by_agent": false
+  },
+  "physical_qualification": false,
+  "independent_restraint_required": true,
+  "powered_hold_is_mechanical_brake": false
+}

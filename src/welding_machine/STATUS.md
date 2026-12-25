@@ -7,7 +7,32 @@ current recipe remain unconfirmed. The operator confirms
 the torch is fixed and there is an independent way to disconnect welder power;
 these are operator reports, not a measured stop-time qualification.
 
-## Current outcome: operator-confirmed arc establishment with V6
+## Current software: V7 bounded initial E01 retries
+
+**EXPERIMENTAL, not production-qualified**, explicitly designated by the
+operator. The banner, preview and session plans now carry this label.
+See [the complete Dec 25 handoff](HANDOFF_2026-12-25.md) for the day's sequence,
+evidence boundaries and next research tasks.
+
+The operator requested five E01 attempts during ignition and delegated the
+interpretation/timing. V7 permits at most five TOTAL attempts under one
+explicit `start`; `--start-attempts 1` selects the former single attempt.
+The selected launch retains 200 A/0%, 15/15/15 s per-attempt limits and a
+1 s additional retry delay after full Ready echo and stable inactive feedback.
+E02 remains on; each active refresh still sends `[3,0,23847,32768]`.
+Only a no-arc timeout with no observed A01 or nonzero raw current qualifies.
+A01+A03 establishes the arc; any subsequent arc loss stops without retry.
+Stop/fault/communication or echo error cancels remaining attempts, and fault
+clearing cannot resume them. Up to 75 s cumulative command windows are
+possible, plus stopping checks and gaps; physical timing is not guaranteed.
+Per-attempt start/stop/finish evidence and retry decisions are journaled.
+
+All 228 offline welder tests passed (102 arc). No hardware I/O or running
+owner restart occurred. V7 retry timing/sequence remains physically untested;
+see [the procedure](ARC_TEST.md). The four V6 logs and successful-code archive
+remain unchanged.
+
+## Latest field outcome: operator-confirmed arc establishment with V6
 
 See [the successful baseline](ARC_SUCCESS_2026-12-25.md) and
 [structured evidence](measurements/2026-12-25-arc-success.json). Latest session
@@ -25,7 +50,7 @@ The code, four original V6 logs and checksums are archived without runtime
 logic changes.
 
 
-### Current V6: 15-second trial and cyclic setpoints
+### Archived V6: 15-second trial and cyclic setpoints
 
 The operator explicitly requests all three trial durations above 10 s and
 continuous current/correction with Start. V6 supports and selects 15/15/15 s

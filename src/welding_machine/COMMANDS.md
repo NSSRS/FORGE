@@ -8,7 +8,9 @@ preview was saved; the existing A/V loader and `volts` / `set A V` do not
 become percent commands. Use truthful N11=OFF metadata on a future session.
 The Ready console remains E01-disabled. The separate
 [`scripts/welder_arc_test.py` procedure](ARC_TEST.md) now supplies measured
-signed-percent conversion and explicit arm/start/stop; V6 arc establishment
+signed-percent conversion and explicit arm/start/stop. V7 defaults to at most
+five total initial no-arc attempts (`--start-attempts 5 --retry-delay 1`),
+without restarting after arc loss, Stop or faults. V6 arc establishment
 is recorded in [the successful baseline](ARC_SUCCESS_2026-12-25.md). Do not use the generic one-shot writer below
 as a substitute for the cyclic arc commissioning owner.
 

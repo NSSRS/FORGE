@@ -26,6 +26,32 @@ view is not a physical wall-pose or adhesion simulation.
 The following is an operator-run commissioning command on the deployment host,
 after the existing Jazzy safety checks and restrained unloaded checks pass:
 
+For the Dec 25 **chassis-only crawl** (the operator's next activity), open only
+the chassis owner with 12 Nm per wheel and 3 mm/s requested speed:
+
+```bash
+cd /home/forge2/forge_ws
+sudo -E env \
+  QT_QPA_PLATFORM_PLUGIN_PATH="$PWD/.venv/lib/python3.12/site-packages/PyQt5/Qt5/plugins/platforms" \
+  bash scripts/main_3.sh --execute --chassis \
+  --supported --mapping-confirmed --wheel-torque-nm 12 \
+  --manual-speed-mm-s 3 --feed-mm-s 3
+```
+
+Select **1 Crawl only**, then **Start crawl**, or hold W/S for forward/reverse.
+Release the keys to stop the chassis and request powered hold; Space/Pause
+pauses, X latches the software E-stop. Keep the confirmed fall-arrest restraint
+in place. Powered hold is not a mechanical brake. This command opens no arm
+owner and MAIN 3.0 does not connect the welder. Finish the standalone welder
+session and keep other chassis owners/teleop closed before this transition.
+The explicit Qt plugin path is needed by the pip Qt installation observed on
+this Python 3.12 deployment host; without it, platform-plugin discovery points
+at a nonexistent workspace `plugins` directory. It does not change motion
+parameters. Apply the same environment setting when launching simulation or
+the combined session on this installation.
+
+For a later combined arm/chassis session, the existing command remains:
+
 ```bash
 sudo -E bash scripts/main_3.sh --execute --arm --chassis \
   --supported --mapping-confirmed --wheel-torque-nm 12
@@ -189,3 +215,22 @@ restrained physical hold/stop tests remain required before a wall motion trial.
   MuJoCo 3.13.0. The deployment requirements pin SciPy 1.16.2 on the newer target.
   This is not a replacement for the native Ubuntu 24.04/Jazzy build and safety
   checks. No physical motor, torque-load, brake, wall adhesion or arc test ran.
+
+## Native deployment preparation (2026-12-25)
+
+The `forge_ws` checkout initially had only welder dependencies and no ROS
+overlay. Installed the repository's model requirements plus PyQt5/PyYAML and
+host-matching setuptools, built the native drivers and 10 ROS Jazzy packages
+up to `controls` and `bringup`. No motion-control logic was changed.
+
+ENCOS CTests passed 3/3 and Damiao CTests 4/4. ROS imports and MAIN 3.0 help
+now load. The installed pip Qt needed the explicit platform-plugin path shown
+above; a minimal offscreen application confirmed it. The complete selected
+60-test chassis/ROS/Qt/runtime suite then passed with simulated or socket-free
+fake motors in isolated ROS domain 198. An earlier process crash is retained
+as a failed run, not counted as verification. See the
+[deployment record](measurements/main3-crawl-preparation-2026-12-25.json).
+
+This prepares the operator's 12 Nm / 3 mm/s chassis-only command. It does not
+establish physical crawl/hold/stopping performance, brake engagement or wall
+adhesion. No live owner was started, restarted or used by the agent.

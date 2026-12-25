@@ -9,7 +9,13 @@ Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 
-## Current status — December 24
+## Current status — December 25
+
+- **Welder research (December 25):** [full handoff](src/welding_machine/HANDOFF_2026-12-25.md).
+  DC/Cre/OFF panel mapping and two short V6 arc tests are recorded. Preserve
+  the successful V6 baseline; V7 initial-ignition retries are explicitly
+  **EXPERIMENTAL**, with offline tests only and no production qualification.
+  Today's next operator activity is [chassis-only MAIN 3.0 crawl](docs/MAIN_3.md).
 
 - **MAIN 2.0 experimental:** [launch and workflow](docs/MAIN_2.md). The new
   welding tab adds explicit E02 arming, E01/arc-confirmed simulated sequencing,

@@ -7,6 +7,13 @@ see [the handoff](COMMISSIONING_2026-12-25.md). Do not list that completed
 sampling sequence or the confirmed wire-feed motion as unfinished work.
 The tasks below are preparation/qualification, not an instruction to send E01.
 
+- **WELDER-RETRY-01:** qualify the requested V7 bounded initial-ignition
+  sequence on site. Software is implemented and 228 offline tests pass;
+  up to five total attempts, per-attempt 15/15/15 s limits, Ready retained,
+  full echo plus 0.3 s inactive feedback and an additional 1 s before retry.
+  Any A01/nonzero raw current, established-arc loss, Stop, fault or I/O/echo
+  error prevents further automatic attempts. Preserve the separate V6
+  successful archive; do not label V7 retry behavior physically validated.
 - **WELDER-ARC-STABILITY-01:** qualify repeatability and investigate the separate
   15:51:34 `arc_feedback_lost` trial. First ignition is complete: 15:49:53 and
   15:52:02 show A01+A03, nonzero raw current, manual Stop and inactive feedback.
@@ -36,7 +43,7 @@ The tasks below are preparation/qualification, not an instruction to send E01.
   table. Do not substitute the outgoing setpoint coefficient or guess a scale.
 - **WELDER-START-SETPOINT-01:** implement production setpoint delivery at each
   explicit arc startup, per the engineer's instruction relayed by the user.
-  The standalone V6 now sends setpoints with E01 on every active cycle at
+  The standalone V6/V7 sends setpoints with E01 on every active cycle at
   the user's request. Qualify that behavior before production integration.
   In Cre/OFF, R3 is signed correction, not volts.
 - **WELDER-INTEGRATION-01:** connect `WeldController.gun_stop` only through a

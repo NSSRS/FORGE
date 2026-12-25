@@ -1,5 +1,9 @@
 # Dec 25 welder commissioning: debugging and panel coefficients
 
+For the complete day through successful ignition and the experimental V7
+follow-up, read [HANDOFF_2026-12-25.md](HANDOFF_2026-12-25.md). The sections
+below preserve the earlier panel-measurement phase and its then-next tasks.
+
 Later software follow-up: the operator requested a standalone arc program.
 See [ARC_TEST.md](ARC_TEST.md) for the implemented controller and field-test
 procedure. The measurement history and observations below are retained;
