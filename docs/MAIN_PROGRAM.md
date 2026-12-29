@@ -18,8 +18,14 @@ ros2 run controls main_program --simulate
 
 Default: wall motion, simulated welder, both available motor subsystems but
 both output selections OFF. The welder starts disconnected/disarmed. Offline
-sessions use ROS domain 97 and can run without ROS installed; the banner then
-states that only the local panel stop is available. Nothing automatically moves.
+sessions use ROS domain 97. Nothing automatically moves.
+
+The header shows the operating environment, safety link and requested signal
+in separate blocks. Yellow indicates active motion or hold verification, red
+indicates a fault or E-stop, and green indicates an inactive motion sequence.
+The signal reflects the controller request. It does not confirm the physical
+light or authorize motion. Without ROS or on link failure, the header replaces
+the signal and link blocks with **Local stop only. Remote stop unavailable.**
 
 `main_program` and `main_3` are the same application. `main_1.sh`, `main_2.sh`,
 `main_2.py`, ROS `main_2`, and `control_weld` are compatibility aliases only.
@@ -80,40 +86,70 @@ See [timing and torque evidence](measurements/preparation-deadline-2026-12-29.js
 
 ## Combined wall and simulated-welder workflow
 
-1. Select **Arm recovery + weave** or **Combined** in the Wall motion tab.
-2. **Calculate path**, review it, then **Start recovery**. Wait at the checked
-   weld-ready pose; the simulated welding output stays off during recovery.
-3. In **Welding simulator**, explicitly Connect / Reset, then **Arm welding / E02**.
-4. After E02 acknowledgement, click **3 Start weave** at the upper right. It requests E01. The arm and
-   automatic chassis feed start only after acknowledged, fresh simulated arc
-   permission. The measured arm start is checked again at that handoff.
-5. **Pause / Hold** clears E01/E02, stops feed and retains the existing arm hold.
-   A new explicit arm/start sequence is required. X latches the software E-stop;
-   R reconnects disarmed and never replays motion. Close removes motor torque.
+Under **Motion mode**, choose **Arm** to weave without automatic wheel feed or
+**Combined** to add feed during the weave. **Crawl** shows wheel controls
+instead. Selecting a mode clears the previous path. The blue action and the
+message above the preview indicate the next step. Each action needs a click.
 
-If **3 Start weave** is gray, keep Main focused and check the actual state:
-the arm must be Ready with an accepted plan and selected arm output. In the
-Welding simulator tab, clear any deliberately injected fault (**Simulated fault:
-None**), use **Connect / Reset**, then **Arm welding / E02** and wait for its
-acknowledgement. Reset alone does not arm welding. Focus loss/pause clears
-permission and requires explicit re-arming. If recovery was paused mid-motion,
-recalculate and complete recovery before arming; inspect any reported guard fault.
-`--welder off` omits this simulated E02/arc handshake.
+1. **Calculate path** checks the route from the current position. Review
+   **Checked path** in the preview when available.
+2. **Start recovery** moves the arm to the weld pose. Wait for Ready.
+3. **Connect welder** connects the simulator with output off. Skip this
+   step if it already shows Connected.
+4. **Arm welder** requests E02. Wait for acknowledgement.
+5. **Start weave** requests E01. Fresh acknowledged simulated arc permission
+   and another check of the measured start precede the weave and any automatic feed.
 
-The workflow has passed offline, but disabled-button explanations and occasional
-desktop control-timing gaps remain open in RECOVERY-02. The preview transport
-fix below does not establish deterministic WSL scheduling or physical timing.
+**Pause / Hold** clears E01/E02, stops feed and retains the existing arm hold.
+**X** latches software E-stop. **R** reconnects disarmed without replaying
+motion. Closing removes motor torque.
+
+If **Start weave** is unavailable, read the status above the preview. After a pause
+during motion, recalculate and recover. If the checked Ready pose was retained
+on focus loss, return focus and arm again. For an injected fault, scroll down to
+**Welder simulator**, set **Simulated fault** to **None**, then use **Connect / reset**.
+A reset alone never arms the welder. With `--welder off`, the sequence omits
+the two simulator steps.
+
+The desktop layout has three columns. The preview occupies at most one third
+of the workspace on the left. The center holds the motion modes, sequence,
+wheel controls, recipe and simulator service tests. The right column aligns
+the four wheels and six arm motors by ID, actual value, target, torque and
+temperature. Wheel values are shaft speeds in RPM. Arm values are raw angles
+in degrees. Wheel torque is estimated from current. Cached angles are historical
+and wheel RPM does not establish chassis travel. A dash marks an unavailable
+reading or target.
+
+Each motor group shows its operating state below its readings. **Details**
+expands that group in place. Wheels show current, torque cap, sample age,
+hold error and faults. Arm details show position error, motor response,
+load history and profile limits. Hover an angle for full precision.
+Welder details include command words and the event log.
+
+Scroll each column independently. The operating status and stop controls
+stay in place. **Diagnostics** shows recovery timing, motion settings, tool
+geometry, session files and fault alerts. **Copy path** copies the full
+file location. **Copy report** includes controller messages and retained
+first-fault evidence. Both actions use the local clipboard only.
+**Back to top** restores both columns without sending a command. On narrow
+windows the preview sits above the other two columns. Desktop scheduling can
+still cause protective pauses. Offline testing does not qualify physical timing.
+
+Drag the divider beside the robot to resize the preview. Double-click the
+grip to restore the default split. Main remembers separate splits for wide
+and stacked windows during the session. Drag on the robot to
+orbit, right-drag to pan or scroll to zoom. **Reset view** restores the camera.
 
 WASD overrides chassis feed while weaving continues. Releasing keys stops the
 chassis and does not restore automatic feed; use **Resume auto feed** explicitly.
 Arc loss/fault invalidates held keys and pauses the arm and chassis. Clearing a
 simulated failure does not restart motion. Changing wall stages cancels pending
-arc requests. **Stop chassis + hold** also clears simulated welding and pauses
+arc requests. **Stop wheels + pause** also clears simulated welding and pauses
 arm motion when the sequencer is enabled. Gas/wire services are blocked while
 crawling or manually moving the chassis; they remain bounded and clear on release.
 
-The standard motion mode exposes the same simulated welding tab when selected.
-It retains explicit arm/chassis output selection instead of wall stages.
+In standard motion mode, select **Arm**, **Wheels** or both under **Outputs**.
+For a wheels-only pass use **Confirm pass** and **Start feed**.
 
 ## Mounted stationary-hang recovery and clearance
 
@@ -135,7 +171,7 @@ starts cannot drive hardware. Four head-down contact-supported rests remain open
 
 ## Change welding guns
 
-In **Wall motion**, choose **Standby / deselect outputs**, then use **Disable arm
+Choose **Standby**, then use **Disable arm
 torque** if a hold remains. Once the selector unlocks, choose APG35F or APW503.
 Standby stops feed and clears selections but preserves arm hold until explicitly
 disabled. The current owner shuts down and saves its report before the new
@@ -179,6 +215,8 @@ telemetry and simulated-welder events. Wall sessions export `<session>.motors.cs
 | `controls.hardware.main_options` | Validated workflow options and presets; no motor owners |
 | `controls.hardware.main_app` | Qt application and the existing single motion-owner thread |
 | `controls.hardware.welding_bridge` | Simulated arc-permission handoff, cancellation and wall-motion coordination |
+| `controls.hardware.main_panel` | Operator console, grouped motor readings and suggested actions |
+| `controls.hardware.main_diagnostics` | Diagnostic summaries, arm limits and copyable reports |
 | `controls.hardware.welder_panel` / `wall_panel` | Feature panels using queued commands and cached telemetry |
 | `controls.hardware.wall_control` | Sole chassis-command arbitration and powered hold |
 | `welding_machine.cell` | Existing simulated welding sequencer and feedback/acknowledgement rules |

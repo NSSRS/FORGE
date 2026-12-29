@@ -332,7 +332,9 @@ class PoseRenderer:
         camera = self.camera
         view = request.get("view", "Overview")
         # Hold the start in view for the first part of the weld, then follow.
-        camera.lookat[:] = [-0.06 + max(0.0, travel - 0.20), 0, 0.18]
+        # Center the overview lower so the near wheels clear the bottom edge.
+        focus_z = 0.08 if view == "Overview" else 0.18
+        camera.lookat[:] = [-0.06 + max(0.0, travel - 0.20), 0, focus_z]
         camera.distance, camera.azimuth, camera.elevation = 1.30, 108, -25
         camera.orthographic = view == "Top"
         if view == "Top":
@@ -913,7 +915,7 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
             travel = 0.0
             if mode == "Current pose":
                 raw, clearance = self.raw, 0.5
-                source = "Simulated feedback" if simulated else "Last motor feedback"
+                source = "Simulated pose" if simulated else "Last motor feedback"
                 age = (
                     None
                     if self.raw_seen is None
@@ -923,7 +925,7 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
                     " — unavailable"
                     if age is None
                     else (
-                        " — current fake-shaft pose"
+                        ""
                         if simulated
                         else f" — sample age {age:.1f} s"
                     )

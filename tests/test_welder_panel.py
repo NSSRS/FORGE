@@ -38,6 +38,7 @@ class MainPanelTests(unittest.TestCase):
         WeldPanelTests.set_foreground(self, active)
 
     def connect(self):
+        self.wait(lambda: self.window.welder_panel.buttons["welder_connect"].isEnabled())
         self.window.welder_panel.buttons["welder_connect"].click()
         self.wait(lambda: self.cell.snapshot()["state"] == "disarmed")
 
@@ -72,7 +73,10 @@ class MainPanelTests(unittest.TestCase):
 
     def test_interface_e02_then_e01_and_pause_zero_chassis(self):
         self.assertIn("MAIN 3.0", self.window.windowTitle())
-        self.assertIn("Welding simulator", self.window.tabs.tabText(0))
+        self.assertTrue(self.window.console.isAncestorOf(self.window.run_panel))
+        self.assertTrue(self.window.console.isAncestorOf(self.window.welder_panel.recipe))
+        self.assertTrue(self.window.console.isAncestorOf(self.window.welder_panel))
+        self.assertTrue(self.window.welder_panel.buttons["welder_arm"].isVisible())
         self.start_cycle()
         self.assertEqual(self.cell.snapshot()["desired"][0], 3)
         QtTest.QTest.keyClick(self.window, QtCore.Qt.Key_Space)

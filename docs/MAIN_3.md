@@ -44,7 +44,7 @@ sudo -E env \
   --manual-speed-mm-s 3 --feed-mm-s 3
 ```
 
-Select **1 Crawl only**, then **Start crawl**, or hold W/S for forward/reverse.
+Select **Crawl**, then **Start crawl**, or hold W/S for forward/reverse.
 Release the keys to stop the chassis and request powered hold; Space/Pause
 pauses, X latches the software E-stop. Keep the confirmed fall-arrest restraint
 in place. Powered hold is not a mechanical brake. This command opens no arm
@@ -70,12 +70,16 @@ while preparing this software.
 
 ## Test sequence and controls
 
-1. **Crawl only**: select the stage, then Start crawl, or hold WASD. Automatic
+Select a **Motion mode**. With the simulated welder enabled, follow the
+[combined sequence](MAIN_PROGRAM.md#combined-wall-and-simulated-welder-workflow)
+to connect and arm explicitly before Start weave.
+
+1. Select **Crawl**, then Start crawl, or hold WASD. Automatic
    crawl starts at 3 mm/s. Test stop/hold and feedback before adding arm motion.
-2. **Arm recovery + weave**: select the stage, Calculate path, Start recovery,
+2. Select **Arm**, Calculate path, Start recovery,
    then Start weave. Recovery includes the checked standby and approach.
    Existing arm hold remains powered on Pause. Selection invalidates the plan.
-3. **Combined**: calculate a new combined plan, recover, then Start weave.
+3. Select **Combined**, calculate a new combined plan, recover, then Start weave.
    The checked feed starts only during the weave state. Default requested feed
    is 3 mm/s; planner retiming can lower it. No catch-up motion is issued.
 
@@ -88,10 +92,12 @@ only during a combined weave. It resumes nominal feed from the present position,
 not an old chassis position. Manual displacement changes the seam-relative path;
 this is motion commissioning, not a closed-loop seam tracking controller.
 
-**Stop chassis + hold** leaves the arm running. **Space / Pause** pauses both
+With the welder off, **Stop wheels + hold** leaves the arm running. With the
+simulator selected, **Stop wheels + pause** also clears simulated welding
+and pauses the arm. **Space / Pause** pauses both
 and retains healthy powered holds. **X** latches software E-stop. **R** saves
 evidence and recovers the existing owners query-only; it remains disarmed.
-**Reset once + capture wheel hold** explicitly requests one reconnect followed
+Under **Wheels**, **Reset once and capture wheel hold** requests one reconnect followed
 by a new stationary wheel-position capture. It never resumes the arm, a prior
 path or an old wheel target. A newer E-stop, lost focus or expired heartbeat
 prevents activation. Failure is latched; there is no automatic reset loop.

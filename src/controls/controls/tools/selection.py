@@ -126,7 +126,7 @@ class GunSelector(QtWidgets.QWidget):
         elif allowed:
             text = "Changing gun closes this session and reopens with outputs off and no accepted path."
         elif getattr(self.window, "wall_panel", None) is not None:
-            text = "Choose Standby / deselect outputs in Wall motion, then Disable arm torque if holding; wait for planning to finish."
+            text = "Choose Standby. If holding, use Disable arm torque. Wait for planning to finish."
         else:
             text = "Disable arm torque and turn both outputs off; wait for planning to finish before changing gun."
         self.hint.setText(text)

@@ -1017,163 +1017,192 @@ def make_window(args, mapping, initial, settings, root):
             self.screen_tracking = False
             self.state_severity = None
             self.setWindowTitle("FORGE MAIN 3.0 · Unified control" + " · " + ("Supported hardware" if args.execute else "Offline simulation"))
+            from .main_panel import (Console, HeaderStatus, MotorReadings, PreviewSplitter, RunPanel,
+                                     button, label, mode_button, preview_column)
+            from controls.tools.selection import add_gun_selector
+
+            self.setObjectName("mainWindow")
             layout = QtWidgets.QVBoxLayout(self)
-            header = QtWidgets.QHBoxLayout()
-            title = QtWidgets.QLabel("FORGE  /  MAIN 3.0")
-            title.setObjectName("mainTitle")
-            header.addWidget(title)
+            self.top_bar = bar = QtWidgets.QWidget()
+            bar.setObjectName("topBar")
+            header = QtWidgets.QHBoxLayout(bar)
+            header.setContentsMargins(16, 10, 16, 10)
+            header.setSpacing(16)
+            self.main_title = QtWidgets.QLabel("FORGE")
+            self.main_title.setObjectName("mainTitle")
+            header.addWidget(self.main_title)
+            self.header_status = HeaderStatus(args.execute)
+            header.addLayout(self.header_status)
             header.addStretch()
-            header.addWidget(QtWidgets.QLabel("SUPPORTED HARDWARE" if args.execute else "OFFLINE SIMULATION"))
-            layout.addLayout(header)
-            self.state_label = QtWidgets.QLabel("Initializing the control thread…")
-            self.state_label.setWordWrap(True)
-            self.state_label.setTextFormat(QtCore.Qt.PlainText)
+            self.gun_selector = add_gun_selector(self, header)
+            # The selector keeps the change hint on its tooltip. The report keeps full metadata.
+            self.gun_selector.hint.hide()
+            self.gun_selector.details.hide()
+            layout.addWidget(bar)
+
+            status = QtWidgets.QHBoxLayout()
+            status.setSpacing(14)
+            self.state_label = label("Starting")
             self.state_label.setObjectName("weldState")
-            layout.addWidget(self.state_label)
-            self.safety_label = QtWidgets.QLabel("Safety link initializing; X stops locally, R reconnects disarmed.")
-            self.safety_label.setWordWrap(True)
-            layout.addWidget(self.safety_label)
-            self.welder_banner = QtWidgets.QLabel("WELDER SIMULATED · E01 OFF · E02 OFF · Physical E-stop/feedback unconfigured" if simulated_welder else "MOTION ONLY · Actual welding output is not connected")
-            self.welder_banner.setWordWrap(True)
-            layout.addWidget(self.welder_banner)
-            self.storage_controls = None
+            status.addWidget(self.state_label)
+            self.next_action = label("Waiting for controller feedback.")
+            status.addWidget(self.next_action, 1)
+            self.output_label = label()
+            self.output_label.setWordWrap(False)
+            self.output_label.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+            status.addWidget(self.output_label)
+            self.to_controls = button("Back to top", self.scroll_to_top)
+            self.to_controls.setObjectName("jump")
+            self.to_controls.hide()
+            status.addWidget(self.to_controls)
+            layout.addLayout(status)
             self.storage_controls = QtWidgets.QWidget()
             storage_row = QtWidgets.QHBoxLayout(self.storage_controls)
             storage_row.setContentsMargins(0, 0, 0, 0)
-            label = QtWidgets.QLabel("R retries with your user log folder. You can also choose another writable folder.")
-            label.setWordWrap(True)
-            storage_row.addWidget(label, 1)
+            storage_row.addWidget(label("R retries with your user log folder. You can also choose another writable folder."), 1)
             self.storage_folder_button = QtWidgets.QPushButton("Choose log folder…")
             self.storage_folder_button.clicked.connect(self.choose_log_folder)
             storage_row.addWidget(self.storage_folder_button)
             self.storage_controls.hide()
             layout.addWidget(self.storage_controls)
-            self.next_action = QtWidgets.QLabel()
-            self.next_action.setWordWrap(True)
-            self.output_label = QtWidgets.QLabel("Arm output OFF · Chassis output OFF · Arm hold inactive")
-            self.output_label.setWordWrap(True)
-            self.output_label.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
-            summary = QtWidgets.QHBoxLayout()
-            summary.addWidget(self.next_action, 1)
-            summary.addWidget(self.output_label, 1)
-            layout.addLayout(summary)
-            from controls.tools.selection import add_gun_selector
-            self.gun_selector = add_gun_selector(self, layout)
-            controls = QtWidgets.QHBoxLayout()
-            self.arm = QtWidgets.QCheckBox("Arm output")
-            self.arm.setToolTip("Selection does not enable motors. Changing outputs keeps an existing hold and invalidates the plan.")
-            self.chassis = QtWidgets.QCheckBox("Chassis feed")
-            self.chassis.setToolTip("Drive forward at the planned feed rate during welding.")
-            for widget in (self.arm, self.chassis):
-                controls.addWidget(widget)
-                widget.clicked.connect(self.selection)
-            controls.addStretch()
-            self.buttons = {}
-            for label, action in (("1  Calculate path", "calculate"), ("2  Start recovery", "initial"), ("3  Start welding", "weld")):
-                button = QtWidgets.QPushButton(label)
-                button.setFocusPolicy(QtCore.Qt.NoFocus)
-                button.clicked.connect(lambda checked=False, a=action: self.worker.send(a))
-                controls.addWidget(button)
-                self.buttons[action] = button
-            layout.addLayout(controls)
-            self.availability_label = QtWidgets.QLabel()
-            self.availability_label.setWordWrap(True)
-            layout.addWidget(self.availability_label)
+            self.welder_banner = label("Welder disconnected" if simulated_welder else "Motion only", "caption")
+            self.welder_banner.setWordWrap(False)
+            self.welder_banner.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+            status.insertWidget(2, self.welder_banner)
+            self.arm = mode_button("Arm", "arm", "Select arm recovery and weave. Selection alone does not start motion.")
+            self.chassis = mode_button("Wheels", "crawl", "Select planned wheel feed.")
+            for item in (self.arm, self.chassis):
+                item.setParent(self)
+                item.clicked.connect(self.selection)
+                if wall_mode:
+                    item.hide()
+            self.availability_label = label("", "warning")
             self.update_output_availability("idle")
-            self.chassis_feedback = QtWidgets.QLabel("Chassis feedback unavailable")
+            # Plain-text report fields stay out of the operator view.
+            self.report_fields = QtWidgets.QWidget(self)
+            self.report_fields.hide()
+            self.chassis_feedback = QtWidgets.QLabel("Chassis feedback unavailable", self.report_fields)
             self.chassis_feedback.setWordWrap(True)
-            self.chassis_feedback.setVisible(args.chassis)
+            if not args.chassis:
+                self.chassis_feedback.hide()
             self.chassis_feedback.setToolTip(
                 "Signed output-shaft RPM and age of each cached bridge observation. "
                 "Bridge observation times do not prove CAN freshness or chassis travel."
             )
-            layout.addWidget(self.chassis_feedback)
-            stop_row = QtWidgets.QHBoxLayout()
-            self.timing_label = QtWidgets.QLabel("No accepted path")
-            self.timing_label.setWordWrap(True)
-            stop_row.addWidget(self.timing_label, 1)
-            for label, action in (("Pause / Hold  [Space]", "pause"), ("Disable arm torque", "disable"), ("Reconnect / Reset  [R]", "reset"), ("E-STOP  [X]", "estop")):
-                button = QtWidgets.QPushButton(label)
-                button.setFocusPolicy(QtCore.Qt.NoFocus)
-                button.clicked.connect(lambda checked=False, a=action: self.worker.send(a))
-                stop_row.addWidget(button)
-                self.buttons[action] = button
-            self.buttons["estop"].setStyleSheet("background: #bd1721; color: white; font-weight: 700")
+            self.timing_label = label("No accepted path")
+            self.preparation_label = QtWidgets.QLabel(self.report_fields)
+            self.buttons = {}
+            for action, text in (("calculate", "Calculate path"), ("initial", "Start recovery"),
+                                 ("weld", "Start weave"), ("pause", "Pause / Hold  [Space]"),
+                                 ("disable", "Disable arm torque"), ("reset", "Reset  [R]"),
+                                 ("estop", "E-STOP  [X]")):
+                item = button(text, lambda checked=False, a=action: self.worker.send(a))
+                item.setObjectName(action)
+                self.buttons[action] = item
             self.estop_shortcut = QtWidgets.QShortcut(QtGui.QKeySequence("X"), self)
             self.estop_shortcut.setContext(QtCore.Qt.WidgetWithChildrenShortcut)
             self.estop_shortcut.setAutoRepeat(False)
             self.estop_shortcut.activated.connect(lambda: self.worker.send("estop"))
-            self.buttons["pause"].setStyleSheet("background: #fff0c2; color: #674a00; font-weight: 600")
-            self.buttons["disable"].setStyleSheet("color: #a52c35; border-color: #d7a3a8")
-            self.buttons["initial"].setToolTip("Verify current-position hold, recover to standby, then move to the weld start.")
             self.buttons["reset"].setEnabled(False)
             self.buttons["reset"].setToolTip("Save first-fault evidence and verify disabled, stationary motors through the existing owner. Success stays disabled.")
-            layout.addLayout(stop_row)
             self.planning_progress = QtWidgets.QProgressBar()
             self.planning_progress.setRange(0, 0)
             self.planning_progress.setTextVisible(False)
             self.planning_progress.hide()
-            layout.addWidget(self.planning_progress)
             self.motion_progress = QtWidgets.QProgressBar()
             self.motion_progress.setRange(0, 1000)
             self.motion_progress.hide()
-            layout.addWidget(self.motion_progress)
-            self.preparation_label = QtWidgets.QLabel(f"Preparation requirement ≤{settings.preparation_target_s:g} s · No measured run yet")
-            layout.addWidget(self.preparation_label)
-            self.content = content = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
+            self.content = content = PreviewSplitter()
             self.preview = None
             if not getattr(args, "no_preview", False):
                 from simulation.weld_preview import make_preview
                 self.preview = make_preview(mapping, initial, simulated=not args.execute, parent=self)
-                preview_scroll = QtWidgets.QScrollArea()
-                preview_scroll.setWidgetResizable(True)
-                preview_scroll.setWidget(self.preview)
-                content.addWidget(preview_scroll)
+                self.preview.setObjectName("robotPreview")
+                self.preview.setAccessibleName("Robot preview")
+                self.preview.setTitle("")
+                content.addWidget(preview_column(self.preview, self.timing_label))
                 self.worker.preview_plan.connect(self.preview.set_plan)
                 self.worker.preview_mapping.connect(self.preview.set_mapping)
-            self.tabs = QtWidgets.QTabWidget()
+            self.console = Console()
+            self.monitor = Console()
+            self.monitor.resized.connect(self.arrange_traces)
+            self.console.setAccessibleName("Operating controls")
+            self.monitor.setAccessibleName("Motor and welder status")
+            for column in (self.console, self.monitor):
+                column.verticalScrollBar().valueChanged.connect(self.update_top_button)
             self.wall_panel = None
             if wall_mode:
                 from .wall_panel import WallPanel
-                self.wall_panel = WallPanel(self.worker, self, mounting_label=(
-                    f"{mounted['tilt_deg']:g}° TILT / {mounted['heading_deg']:g}° HEADING"
-                    if mounted else None))
-                wall_scroll = QtWidgets.QScrollArea()
-                wall_scroll.setWidgetResizable(True)
-                wall_scroll.setWidget(self.wall_panel)
-                self.tabs.addTab(wall_scroll, "Wall motion")
-                self.arm.hide()
-                self.chassis.hide()
-                self.buttons["weld"].setText("3  Start weave")
-                self.welder_banner.setText("MOTION REHEARSAL · Actual arc output is not connected · Head-up vertical wall")
-                if mounted:
-                    self.welder_banner.setText(
-                        f"MOUNTED SIMULATION · Tilt {mounted['tilt_deg']:g}° from upright · "
-                        f"Heading {mounted['heading_deg']:g}° · Static hang → prep → weld · "
-                        "Actual arc output is not connected")
+                self.wall_panel = WallPanel(self.worker, self, arm=args.arm, chassis=args.chassis,
+                    simulated_welder=simulated_welder,
+                    mounting_label=(f"Mounted simulation at {mounted['tilt_deg']:g}° tilt and "
+                                    f"{mounted['heading_deg']:g}° heading" if mounted else None))
             self.welder_panel = None
             if simulated_welder:
                 from .welder_panel import WeldingPanel
                 self.welder_panel = WeldingPanel(self.worker.send)
-                welder_scroll = QtWidgets.QScrollArea()
-                welder_scroll.setWidgetResizable(True)
-                welder_scroll.setWidget(self.welder_panel)
-                self.tabs.addTab(welder_scroll, "Welding simulator")
+            self.run_panel = RunPanel(self, settings.preparation_target_s,
+                                      single_pass=getattr(args, "single_pass", False))
+            self.console.add(self.run_panel)
+            if self.wall_panel is not None:
+                if args.chassis:
+                    self.console.add(self.wall_panel.wheels)
+                else:
+                    self.wall_panel.hide()
+            self.motors = MotorReadings(arm=args.arm, chassis=args.chassis, simulated=not args.execute)
+            self.monitor.add(self.motors)
+            self.motors.setObjectName("motorReadings")
+            if self.welder_panel is not None:
+                self.console.add(self.welder_panel.recipe)
+                self.console.add(self.welder_panel)
+                self.monitor.add(self.welder_panel.feedback)
+            if self.wall_panel is not None and args.chassis:
+                self.motors.wheel_detail.layout().addWidget(self.wall_panel)
+                self.wheel_table = self.wall_panel.table
+            elif args.chassis:
+                from .wall_panel import WheelTable
+                self.wheel_table = WheelTable()
+                self.motors.wheel_detail.layout().addWidget(self.wheel_table)
+                self.motors.wheel_detail.layout().addWidget(label(
+                    "Shaft RPM does not measure chassis travel. Age is the electrical sample age.", "caption"))
+            from .main_diagnostics import Diagnostics, arm_limits, section
+            self.arm_extension = self.motors.arm_detail if args.arm else QtWidgets.QWidget(self.report_fields)
+            if not args.arm:
+                QtWidgets.QVBoxLayout(self.arm_extension)
+            extra = self.arm_extension.layout()
             telemetry_page = QtWidgets.QWidget()
             telemetry_layout = QtWidgets.QVBoxLayout(telemetry_page)
-            legend = QtWidgets.QLabel("30 s trends · Torque: axis color · Temperature: motor orange / MOS purple")
+            telemetry_layout.setContentsMargins(0, 0, 0, 0)
+            section(telemetry_layout, "Load and temperature")
+            self.telemetry_empty = label("No samples yet.", "caption")
+            telemetry_layout.addWidget(self.telemetry_empty)
+            legend = QtWidgets.QLabel("30 s history   ·   Motor in orange   ·   MOS in purple")
             legend.setToolTip("Fresh-only peaks: current stage / recovery run. Hover a card for temperature peaks.")
             legend.setWordWrap(True)
             legend.setProperty("weldTextRole", "caption")
             telemetry_layout.addWidget(legend)
             self.telemetry = TelemetryPanel()
+            self.telemetry.hide()
+            legend.hide()
+            self.telemetry_legend = legend
             telemetry_layout.addWidget(self.telemetry, 1)
-            telemetry_scroll = QtWidgets.QScrollArea()
-            telemetry_scroll.setWidgetResizable(True)
-            telemetry_scroll.setWidget(telemetry_page)
-            self.tabs.addTab(telemetry_scroll, "Load && temperature")
-            motion_page = QtWidgets.QWidget()
+            self.arm_motion = motion_page = QtWidgets.QWidget()
             motion_layout = QtWidgets.QVBoxLayout(motion_page)
+            motion_layout.setContentsMargins(0, 0, 0, 0)
+            section(motion_layout, "Position error and response")
+            self.tracking_summary = label("", "caption")
+            motion_layout.addWidget(self.tracking_summary)
+            self.residuals = QtWidgets.QWidget()
+            residual_grid = QtWidgets.QGridLayout(self.residuals)
+            residual_grid.setContentsMargins(0, 0, 0, 0)
+            self.to_goal = []
+            for axis in range(6):
+                remaining = label()
+                remaining.setAlignment(QtCore.Qt.AlignCenter)
+                remaining.setObjectName("motorEven")
+                self.to_goal.append(remaining)
+                residual_grid.addWidget(remaining, axis // 3, axis % 3)
+            motion_layout.addWidget(self.residuals)
             self.frequency_group = QtWidgets.QGroupBox("Motor response")
             frequency_layout = QtWidgets.QVBoxLayout(self.frequency_group)
             frequency_grid = QtWidgets.QGridLayout()
@@ -1194,11 +1223,14 @@ def make_window(args, mapping, initial, settings, root):
                 self.frequency_values.append(reading)
                 self.frequency_details.append(detail)
             frequency_layout.addLayout(frequency_grid)
+            self.requested_frequency = label("", "caption")
+            frequency_layout.addWidget(self.requested_frequency)
             self.frequency_status = QtWidgets.QLabel()
             self.frequency_status.setWordWrap(True)
             frequency_layout.addWidget(self.frequency_status)
             self.table = QtWidgets.QTableWidget(6, 6)
-            self.table.setHorizontalHeaderLabels(["Motor", "Measured raw\nangle (°)", "Stage goal raw\nangle (°)", "Remaining to\nstage goal (°)", "Measured Hz", "Travel\n(° p-p)"])
+            self.table.setHorizontalHeaderLabels(["Axis", "Actual\nraw (°)", "Goal\nraw (°)",
+                                                  "To goal\n(°)", "Rate\n(Hz)", "Travel\n(° p-p)"])
             self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
             self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Stretch)
             self.table.verticalHeader().hide()
@@ -1206,46 +1238,29 @@ def make_window(args, mapping, initial, settings, root):
             for axis in range(6):
                 for column in range(6):
                     item = QtWidgets.QTableWidgetItem(f"A{axis+1}" if column == 0 else "—")
+                    item.setTextAlignment(QtCore.Qt.AlignCenter)
                     if column == 0:
                         item.setForeground(QtGui.QColor(AXIS_COLORS[axis]))
                     self.table.setItem(axis, column, item)
-            motion_layout.addWidget(self.table, 1)
-            self.frequency_toggle = QtWidgets.QToolButton()
-            self.frequency_toggle.setText("Frequency && travel details")
-            self.frequency_toggle.setCheckable(True)
-            self.frequency_toggle.setArrowType(QtCore.Qt.RightArrow)
-            self.frequency_toggle.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
-            self.frequency_toggle.toggled.connect(self.frequency_group.setVisible)
-            self.frequency_toggle.toggled.connect(lambda checked: self.frequency_toggle.setArrowType(QtCore.Qt.DownArrow if checked else QtCore.Qt.RightArrow))
-            motion_layout.addWidget(self.frequency_toggle)
+            self.table.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+            motion_layout.addWidget(self.table)
             motion_layout.addWidget(self.frequency_group)
-            self.frequency_group.hide()
-            motion_scroll = QtWidgets.QScrollArea()
-            motion_scroll.setWidgetResizable(True)
-            motion_scroll.setWidget(motion_page)
-            self.tabs.addTab(motion_scroll, "Targets && response")
-            content.addWidget(self.tabs)
-            content.setChildrenCollapsible(False)
-            if self.preview is not None:
-                content.setStretchFactor(0, 2)
-                content.setStretchFactor(1, 3)
+            extra.addWidget(motion_page)
+            extra.addWidget(telemetry_page)
+            deck = QtWidgets.QWidget()
+            self.columns = QtWidgets.QHBoxLayout(deck)
+            self.columns.setContentsMargins(0, 0, 0, 0)
+            self.columns.addWidget(self.console, 52)
+            self.columns.addWidget(self.monitor, 48)
+            content.addWidget(deck)
             layout.addWidget(content, 1)
-            self.details_toggle = QtWidgets.QToolButton()
-            self.details_toggle.setText("Diagnostics && evidence")
-            self.details_toggle.setCheckable(True)
-            self.details_toggle.setArrowType(QtCore.Qt.RightArrow)
-            self.details_toggle.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
-            layout.addWidget(self.details_toggle)
-            self.details = QtWidgets.QScrollArea()
-            self.details.setWidgetResizable(True)
-            detail_body = QtWidgets.QWidget()
-            detail_layout = QtWidgets.QVBoxLayout(detail_body)
+            # The diagnostics card uses named fields. Full source messages are copied on request.
             self.controller_label = QtWidgets.QLabel(
-                "Tracker: periodic response feedforward" if response_profile is not None
-                else "Tracker: PID + velocity feedforward" if tracker_settings is not None
-                else "Tracker: feedback-paced")
+                "periodic response feedforward" if response_profile is not None
+                else "PID + velocity feedforward" if tracker_settings is not None
+                else "Feedback-paced")
             if a1_trial:
-                self.controller_label.setText("Tracker: PID with A1 weld correction off")
+                self.controller_label.setText("PID with A1 weld correction off")
             self.weld_run_label = QtWidgets.QLabel(f"Welding: one planned pass ({settings.cycles} cycles), then hold." if getattr(args, "single_pass", False) else "Welding: continuous until Pause / Hold.")
             self.preparation_route_label = QtWidgets.QLabel("Route: " + ("optimized staging" if settings.optimize_preparation else "saved standby") + f" · request {settings.max_speed_deg_s:g}°/s · lift {settings.approach_lift_m*1000:g} mm · final lowering minimum {settings.lowering_min_s:g} s")
             if mounted:
@@ -1254,15 +1269,13 @@ def make_window(args, mapping, initial, settings, root):
                     "stationary hang → prep → weld. TCP standoff: prep 32 mm, weld 2 mm; "
                     "minimum modeled clearance: recovery 2 mm, approach/weave 0.5 mm. "
                     "Distances are along the steel normal; preview uses the chassis frame.")
-            self.tracking_label = QtWidgets.QLabel()
-            self.message_detail = QtWidgets.QLabel()
-            self.fault_detail = QtWidgets.QLabel()
-            self.journal_label = QtWidgets.QLabel()
-            for widget in (self.controller_label, self.weld_run_label, self.preparation_route_label, self.tracking_label, self.message_detail, self.fault_detail, self.journal_label):
-                widget.setWordWrap(True)
-                widget.setTextFormat(QtCore.Qt.PlainText)
-                widget.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-                detail_layout.addWidget(widget)
+            self.weld_run_label.setParent(self.report_fields)
+            self.preparation_route_label.setParent(self.report_fields)
+            self.tracking_label = QtWidgets.QLabel(self.report_fields)
+            self.message_detail = QtWidgets.QLabel(self.report_fields)
+            self.fault_detail = QtWidgets.QLabel(self.report_fields)
+            self.journal_label = QtWidgets.QLabel(self.report_fields)
+            document = {}
             profile = getattr(args, "arm_profile", None)
             profile_text = f"Arm profile: {profile or 'simulation'}\nTorque trip = reactive guard; TMAX = feedback encoding range; neither is a continuous rating. Temperature trips: motor / MOS 80 °C."
             if profile and profile.exists():
@@ -1272,22 +1285,34 @@ def make_window(args, mapping, initial, settings, root):
             branch = mapping.document.get("encoder_branch_selection")
             if branch:
                 profile_text += f"\nInitial A1 branch: {branch['turns']:+d} turn. Hardware recalculation selects the nearest equivalent A1 target."
-            profile_label = QtWidgets.QLabel(profile_text)
-            profile_label.setWordWrap(True)
-            detail_layout.addWidget(profile_label)
-            self.details.setWidget(detail_body)
-            self.details.hide()
-            self.details_toggle.toggled.connect(self.toggle_details)
-            layout.addWidget(self.details)
+            self.profile_text = profile_text
+            if args.arm:
+                arm_limits(extra, document, branch)
+            self.details = Diagnostics(self, settings, profile=profile, journal=getattr(args, "journal_path", None),
+                                       mounted=mounted, single_pass=getattr(args, "single_pass", False))
+            self.details_toggle = button("Diagnostics", lambda: self.monitor.jump_to(self.details))
+            self.monitor.add(self.details)
+            self.monitor.sections.addStretch()
+            self.console.sections.addStretch()
             self.evidence_warning = QtWidgets.QLabel()
             self.evidence_warning.setWordWrap(True)
             self.evidence_warning.setStyleSheet("color: #a52c35")
             self.evidence_warning.hide()
             layout.addWidget(self.evidence_warning)
-            note = QtWidgets.QLabel(("Simulated welding · Pause clears E01/E02 and retains arm hold · X latches stop" if simulated_welder else "Motion only · Pause retains arm hold · Disable / fault / close removes torque"))
-            note.setProperty("weldTextRole", "caption")
-            note.setWordWrap(True)
-            layout.addWidget(note)
+            self.footer = QtWidgets.QGridLayout()
+            self.footer.addWidget(self.details_toggle, 0, 0)
+            notice = "Simulated arc only. Physical E-stop unconfigured." if simulated_welder else "Motion only. No welder output."
+            if wall_mode and args.chassis:
+                notice += " Powered hold is not a brake."
+            self.notice = label(notice, "caption")
+            self.footer.addWidget(self.notice, 0, 1)
+            self.footer.setColumnStretch(1, 1)
+            self.narrow_footer = False
+            if self.welder_panel is not None:
+                self.footer.addWidget(self.welder_panel.buttons["welder_disarm"], 0, 2)
+            for column, key in enumerate(("disable", "reset", "pause", "estop"), 3):
+                self.footer.addWidget(self.buttons[key], 0, column)
+            layout.addLayout(self.footer)
             self.show_motor_frequency(dict(state="idle", arm_on=False))
             self.worker.status.connect(self.show_status)
             self.pause_shortcuts = []
@@ -1339,10 +1364,14 @@ def make_window(args, mapping, initial, settings, root):
                 self.ui_scale = scale
                 self.apply_display_scale(scale)
             if not (self.isMaximized() or self.isFullScreen()):
-                desired = (QtCore.QSize(1280, 800) * scale if old_scale is None
-                           else self.size() * (scale / old_scale))
+                default = QtCore.QSize(1440, 900) if self.preview is not None else QtCore.QSize(1280, 800)
+                desired = default * scale if old_scale is None else self.size() * (scale / old_scale)
                 target = desired.boundedTo(available.size() * 0.94)
                 self.arrange_content(target.width())
+                # Child layouts can still carry the previous display's minimum size.
+                self.gun_selector.layout().activate()
+                self.top_bar.layout().activate()
+                self.layout().invalidate()
                 self.layout().activate()
                 self.resize(target)
                 if old_scale is None:
@@ -1353,55 +1382,89 @@ def make_window(args, mapping, initial, settings, root):
             font = self.font()
             font.setPointSizeF(10 * scale)
             self.setFont(font)
-            pad = round(7 * scale)
-            self.setStyleSheet(f"""
-                QWidget {{ color: #172b46; font-size: {10 * scale:.2f}pt; }}
-                QCheckBox::indicator {{ width: {round(13 * scale)}px; height: {round(13 * scale)}px; }}
-                QPushButton {{ padding: {pad}px {round(10 * scale)}px; border: 1px solid #bccbdc; border-radius: 5px; background: #f8fafc; }}
-                QPushButton:disabled {{ color: #8b99aa; background: #f1f5f9; }}
-                QPushButton:hover:enabled {{ background: #e6eef9; }}
-                QGroupBox {{ font-weight: 600; }}
-                QTabWidget::pane {{ border: 1px solid #d8e1ec; background: #f8fafc; }}
-                QTabBar::tab {{ padding: {pad}px {2 * pad}px; }}
-                QLabel#mainTitle, QLabel#weldState {{ font-size: {13 * scale:.2f}pt; font-weight: 700; }}
-                QLabel[weldTextRole="caption"] {{ color: #526176; font-size: {8.5 * scale:.2f}pt; }}
-                QLabel[weldTextRole="reading"] {{ font-size: {13.5 * scale:.2f}pt; font-weight: 600; }}
-            """)
-            self.layout().setContentsMargins(round(12 * scale), round(10 * scale),
-                                             round(12 * scale), round(8 * scale))
-            self.layout().setSpacing(pad)
+            from .main_panel import stylesheet
+            self.setStyleSheet(stylesheet(scale))
+            self.header_status.setSpacing(round(8 * scale))
+            self.main_title.setMinimumWidth(self.main_title.fontMetrics().horizontalAdvance("FORGE"))
+            pad = round(12 * scale)
+            self.layout().setContentsMargins(pad, pad, pad, pad)
+            self.layout().setSpacing(round(10 * scale))
             self.state_label.setMinimumHeight(round(40 * scale))
+            self.state_label.setMaximumWidth(round(420 * scale))
+            self.output_label.setMaximumWidth(round(260 * scale))
+            for item in self.findChildren(QtWidgets.QToolButton, "modeChoice"):
+                item.setIconSize(QtCore.QSize(round(32 * scale), round(24 * scale)))
             self.planning_progress.setFixedHeight(round(5 * scale))
             self.motion_progress.setFixedHeight(max(round(19 * scale), self.fontMetrics().height() + 4))
-            self.table.verticalHeader().setDefaultSectionSize(round(26 * scale))
-            self.table.setColumnWidth(0, round(48 * scale))
-            self.details.setMaximumHeight(round(165 * scale))
+            self.table.setColumnWidth(0, round(44 * scale))
+            self.table.setColumnHidden(1, True)
+            self.table.setColumnHidden(2, True)
+            if self.welder_panel is not None:
+                self.welder_panel.log.setFixedHeight(round(108 * scale))
+            for table in self.findChildren(QtWidgets.QTableWidget):
+                table.verticalHeader().setDefaultSectionSize(round(29 * scale))
+                table.setFixedHeight(table.horizontalHeader().sizeHint().height()
+                                     + table.verticalHeader().length() + 4)
+            self.columns.setSpacing(round(10 * scale))
+            for column in (self.console, self.monitor):
+                column.sections.setSpacing(round(8 * scale))
+            self.motors.layout().setContentsMargins(pad * 2 // 3, 0, pad * 2 // 3, pad // 2)
+            for section in (self.run_panel, self.wall_panel.wheels if self.wall_panel else None,
+                            self.welder_panel.recipe if self.welder_panel else None):
+                if section is not None:
+                    section.layout().setContentsMargins(pad, pad // 2, pad, pad // 2)
             self.telemetry.set_display_scale(scale)
+            self.trace_columns = 0
+            self.arrange_traces(self.monitor.viewport().width())
+
+        def arrange_traces(self, width):
+            grid = self.telemetry.layout()
+            sample = self.telemetry.cards[0]["frame"].minimumSizeHint().width()
+            count = max(1, min(3, (width - 18) // max(1, sample + grid.spacing())))
+            if self.trace_columns == count:
+                return
+            self.trace_columns = count
+            for i in range(3):
+                grid.setColumnStretch(i, int(i < count))
+            for i, card in enumerate(self.telemetry.cards):
+                grid.addWidget(card["frame"], i // count, i % count)
+
+        def update_top_button(self):
+            self.to_controls.setVisible(any(column.verticalScrollBar().value()
+                                            for column in (self.console, self.monitor)))
+
+        def scroll_to_top(self):
+            for column in (self.console, self.monitor):
+                column.verticalScrollBar().setValue(0)
 
         def resizeEvent(self, event):
             super().resizeEvent(event)
             self.arrange_content()
 
         def arrange_content(self, width=None):
-            if self.ui_scale is None or self.preview is None:
+            if self.ui_scale is None:
                 return
             width = self.width() if width is None else width
+            # Keep both status blocks legible when the preview stacks on narrow displays.
             wide = width >= 1120 * self.ui_scale
-            orientation = QtCore.Qt.Horizontal if wide else QtCore.Qt.Vertical
-            if self.content.orientation() != orientation:
-                self.content.setOrientation(orientation)
-                space = self.content.width() if wide else self.content.height()
-                self.content.setSizes([round(space * 0.43), round(space * 0.57)])
-
-        def toggle_details(self, expanded):
-            self.details.setVisible(expanded)
-            self.details_toggle.setArrowType(QtCore.Qt.DownArrow if expanded else QtCore.Qt.RightArrow)
+            self.main_title.setText("FORGE   /   Main 3.0" if wide else "FORGE")
+            narrow = width < 1200 * self.ui_scale
+            if narrow != self.narrow_footer:
+                self.narrow_footer = narrow
+                self.footer.removeWidget(self.notice)
+                if narrow:
+                    self.footer.addWidget(self.notice, 1, 0, 1, 7)
+                else:
+                    self.footer.addWidget(self.notice, 0, 1)
+            if self.preview is None:
+                return
+            self.content.arrange(wide, self.ui_scale)
 
         def choose_log_folder(self):
             if self.worker.storage_fault is None or self.worker.resetting.is_set():
                 return
             directory = QtWidgets.QFileDialog.getExistingDirectory(
-                self, "Choose a writable MAIN 2.0 log folder", str(Path.home()))
+                self, "Choose a writable Main 3.0 log folder", str(Path.home()))
             if directory:
                 self.worker.send("recover_storage", directory)
 
@@ -1409,6 +1472,16 @@ def make_window(args, mapping, initial, settings, root):
             revision = self.worker.send("select", self.arm.isChecked(), self.chassis.isChecked())
             if revision is not None:
                 self.selection_revision = revision
+                self.update_calculate()
+
+        def update_calculate(self):
+            value = self.last_status or {}
+            selected = self.arm.isChecked() or (not wall_mode and self.chassis.isChecked())
+            self.buttons["calculate"].setEnabled(
+                selected and not value.get("pending")
+                and self.last_state not in WeldController.ACTIVE
+                and self.last_state not in ("fault", "resetting", "estopped")
+            )
 
         def heartbeat(self):
             self.worker.heartbeat = time.monotonic()
@@ -1421,12 +1494,18 @@ def make_window(args, mapping, initial, settings, root):
 
         def refresh_telemetry(self):
             value = self.last_status
-            self.telemetry.update_samples(
+            readings = self.telemetry.update_samples(
                 value.get("telemetry"), captured_at=value["captured_at"],
                 stage=value["state"], run=value.get("run_id"),
                 stale=value["state"] in ("fault", "resetting", "estopped"),
                 live_expected=feedback_live_expected(value),
             )
+            self.motors.update_arm(value, readings)
+            # Keep history visible through stale intervals once samples have arrived.
+            if self.telemetry.isHidden() and value.get("telemetry"):
+                self.telemetry_empty.hide()
+                self.telemetry_legend.show()
+                self.telemetry.show()
             self.next_telemetry_paint = time.monotonic() + .1
 
         def update_output_availability(self, state):
@@ -1434,19 +1513,17 @@ def make_window(args, mapping, initial, settings, root):
             self.arm.setEnabled(args.arm and not locked)
             self.chassis.setEnabled(args.chassis and not locked)
             if not args.chassis:
-                notice = "Arm-only session: chassis feed is unavailable. Reopen the Main Program with arm and chassis enabled."
-                self.chassis.setToolTip("Launch with --arm --chassis; hardware also requires --mapping-confirmed.")
+                notice = "Arm-only session. Wheel controls are unavailable."
+                self.chassis.setToolTip("Launch with --arm --chassis. Hardware also requires --mapping-confirmed.")
             elif not args.arm:
-                notice = "Chassis-only session: arm output is unavailable. Reopen the Main Program with arm enabled to use it."
+                notice = "Chassis-only session. Arm controls are unavailable."
             else:
                 notice = ""
-                self.chassis.setToolTip("Drive at the planned feed rate after Start welding. Selecting this box does not start motion.")
-            if locked:
-                notice = f"Output selection unavailable while {state}. Reconnect / Reset stays disarmed."
             self.availability_label.setText(notice)
             self.availability_label.setVisible(bool(notice))
 
         def show_status(self, value):
+            from .main_panel import guidance, wheel_observations
             value = dict(value)
             if value.get("feedback_age_ms") is not None and value["feedback_age_ms"] >= 0xffffffff:
                 # A retained numeric encoder field is not a measured pose when
@@ -1454,15 +1531,20 @@ def make_window(args, mapping, initial, settings, root):
                 value["raw_deg"] = None
             value.setdefault("captured_at", time.monotonic())
             self.last_status = value
+            observations = list(wheel_observations(value.get("chassis_feedback") or {}))
+            self.motors.update_wheels(observations, value.get("chassis_feedback") or {})
+            if args.chassis:
+                self.wheel_table.update_rows(observations)
             if self.wall_panel is not None:
                 self.wall_panel.update_status(value)
             self.last_state = value["state"]
             if self.welder_panel is not None:
                 welder_value = value.get("welder")
                 self.welder_panel.update_status(welder_value, value["state"])
-                if welder_value:
-                    word = welder_value["desired"][0]
-                    self.welder_banner.setText(f"WELDER SIMULATED · {welder_value['state'].upper()} · E01 command {int(bool(word & 1))} · E02 command {int(bool(word & 2))} · Physical E-stop/feedback unconfigured")
+                phase = (welder_value or {}).get("state", "unavailable")
+                name = {"ready": "armed", "starting": "starting arc", "welding": "arc on",
+                        "estopped": "E-stop"}.get(phase, phase)
+                self.welder_banner.setText(f"Simulated welder {name}")
             self.refresh_telemetry()
             preparation = value.get("preparation_timing")
             if preparation:
@@ -1487,8 +1569,13 @@ def make_window(args, mapping, initial, settings, root):
             planning = value["pending"]
             self.planning_progress.setVisible(planning)
             title, action, severity = state_summary(value)
+            cell = value.get("welder") or {}
+            if (severity in ("normal", "paused") and not value.get("storage_recovery")
+                    and (cell.get("fault") or cell.get("estopped"))):
+                title, severity = title + "   /   Welder stopped", "interlock"
             colors = {"normal": ("#e8f3ee", "#215844"), "planning": ("#eaf0fd", "#294e91"),
                       "paused": ("#fff2cf", "#79560b"), "warning": ("#fff2cf", "#79560b"),
+                      "interlock": ("#fbe8e9", "#a12535"),
                       "blocked": ("#fff0e0", "#8c4a14"), "fault": ("#fbe8e9", "#a12535")}
             if severity != self.state_severity:
                 background, foreground = colors[severity]
@@ -1496,17 +1583,29 @@ def make_window(args, mapping, initial, settings, root):
                     f"background: {background}; color: {foreground}; padding: 8px; border-radius: 5px;"
                 )
                 self.state_severity = severity
-            if severity in ("fault", "blocked"):
+            if severity in ("fault", "blocked") and value["state"] != "estopped":
                 message = value["message"]
-                title += ": " + (message if len(message) <= 220 else message[:217] + "…")
+                title += "   " + (message if len(message) <= 130 else message[:127] + "…")
+            wall = value.get("wall") or {}
+            source = wall.get("authority", "stopped")
+            if severity == "normal" and wall.get("stage") == "crawl":
+                title = {"crawl": "Crawling", "wasd": "Manual control"}.get(source, "Crawl ready")
+            elif severity == "normal" and value["state"] == "ready" and not value["arm_on"]:
+                title = "Pass ready"
+            elif severity == "normal" and value["state"] == "welding":
+                title = "Weaving" if value["arm_on"] else "Feeding"
+            elif severity == "normal" and value["state"] == "idle" and wall.get("stage") == "standby":
+                title = "Standby"
+            self.state_label.setWordWrap(len(title) > 32)
             self.state_label.setText(title)
-            self.state_label.setToolTip(value["message"])
-            if wall_mode and severity not in ("fault", "blocked"):
-                stage = (value.get("wall") or {}).get("stage", "standby")
-                if stage == "standby":
-                    action = "Choose Crawl only, Arm recovery + weave, or Combined below."
-                elif stage == "crawl":
-                    action = "Start crawl or hold WASD. Stop chassis + hold keeps the arm unchanged."
+            self.state_label.setToolTip(cell.get("reason", "") if severity == "interlock" else value["message"])
+            step, action = guidance(value, action, severity, simulated=simulated_welder,
+                                    preview=self.preview is not None)
+            if wall.get("stage") == "standby" and severity == "normal":
+                if not args.arm:
+                    action = "Choose Crawl to drive the wheels."
+                elif not args.chassis:
+                    action = "Choose Arm to prepare a weave."
             self.next_action.setText(action)
             self.message_detail.setText(value["message"])
             fault_evidence = value.get("fault_evidence") or {}
@@ -1516,10 +1615,18 @@ def make_window(args, mapping, initial, settings, root):
             if self.first_fault is not None:
                 self.fault_detail.setText("First fault (retained): " + str(self.first_fault["message"]) + "\n"
                                           + json.dumps(self.first_fault["evidence"], ensure_ascii=True, sort_keys=True))
-            self.output_label.setText(
-                f"Selected: arm {'ON' if value['arm_on'] else 'OFF'} / chassis {'ON' if value['chassis_on'] else 'OFF'}"
-                f" · Arm hold {'active' if value.get('holding') else 'inactive'}"
-            )
+            hold = "Arm hold on" if value.get("holding") else "Arm hold off"
+            if value["arm_on"] and value["state"] in ("initial", "approach", "endpoint_recovery", "welding"):
+                hold = "Arm in motion"
+            if wall:
+                wheels = {"stopped": "no feed", "wasd": "manual", "auto": "auto feed",
+                          "crawl": "crawl"}.get(source, source)
+                if (value.get("chassis_feedback") or {}).get("wall_mode") == "position_hold":
+                    wheels += " / hold"
+            else:
+                wheels = "selected" if value["chassis_on"] else "off"
+            self.output_label.setText("\n".join(filter(None, (
+                hold if args.arm else "", f"Wheels {wheels}" if args.chassis else ""))))
             self.chassis_feedback.setText(chassis_summary(value.get("chassis_feedback")))
             progress = value.get("stage_progress")
             self.motion_progress.setVisible(progress is not None and not planning)
@@ -1527,9 +1634,11 @@ def make_window(args, mapping, initial, settings, root):
                 self.motion_progress.setValue(round(progress * 1000))
                 elapsed, nominal = value.get("stage_elapsed_s"), value.get("stage_nominal_s")
                 self.motion_progress.setFormat(
-                    f"{'Block' if value['state'] == 'welding' else 'Path'} {progress*100:.0f}%"
-                    + (f" · {'run' if value['state'] == 'welding' else 'leg'} elapsed {elapsed:.1f} s / nominal {'block' if value['state'] == 'welding' else 'leg'} {nominal:.1f} s" if elapsed is not None and nominal is not None else "")
+                    f"{'Weave block' if value['state'] == 'welding' else 'Path'} {progress*100:.0f}%"
+                    + (f"     {'Run' if value['state'] == 'welding' else 'Leg'} {elapsed:.1f} s"
+                       if elapsed is not None else "")
                 )
+                self.motion_progress.setToolTip("" if nominal is None else f"Nominal duration {nominal:.2f} s")
             timing = value.get("timing")
             if planning:
                 self.timing_label.setText(
@@ -1581,6 +1690,19 @@ def make_window(args, mapping, initial, settings, root):
                 )
             else:
                 self.tracking_label.clear()
+            precision = ""
+            if tracking:
+                precision = (f"Path rate  {tracking['path_clock_scale']*100:.0f}%   "
+                             f"A1  {errors[0]:+.3f}°   Limit  {tracking['speed_limit_deg_s'][0]:.2f}°/s")
+                if clearance_note:
+                    precision += "\n" + clearance_note.lstrip(" |")
+            elif value.get("hold_observation") and "tracking_error_deg" in value["hold_observation"]:
+                precision = f"Hold tolerance  {value['hold_observation']['arrival_tolerance_deg']:.2f}°"
+                if "HOLD DRIFT" in self.tracking_label.text():
+                    precision += "   HOLD DRIFT"
+            self.tracking_summary.setText(precision)
+            self.tracking_summary.setVisible(bool(precision))
+            self.details.update_status(value, severity)
             # Older status snapshots can arrive between clicks on the two outputs.
             if (value.get("command_revision", 0) >= self.selection_revision
                     or value["state"] in ("fault", "resetting", "estopped")):
@@ -1588,39 +1710,40 @@ def make_window(args, mapping, initial, settings, root):
                 self.arm.setChecked(value["arm_on"])
                 self.chassis.setChecked(value["chassis_on"])
             if "safety_available" in value:
-                self.safety_label.setText(
-                    "Safety link connected · X E-stop · R reconnect · signal " + value.get("signal_light", "R")
-                    if value["safety_available"] and not value.get("safety_error") else
-                    "Safety link unavailable: " + str(value.get("safety_error") or "ROS environment not sourced")
-                    + ". X stops this panel locally; remote controller stop is unavailable."
-                )
+                self.header_status.update_status(value)
             self.buttons["initial"].setEnabled(value["state"] == "planned")
             self.buttons["weld"].setEnabled(value["state"] == "ready" and (
-                not simulated_welder or value.get("welder", {}).get("state") == "ready"))
+                not simulated_welder or (value.get("welder") or {}).get("state") == "ready"))
             self.buttons["reset"].setEnabled(bool(value.get("reset_available")))
-            if self.storage_controls is not None:
-                storage = bool(value.get("storage_recovery"))
-                self.storage_controls.setVisible(storage)
-                if self.welder_panel is not None:
-                    self.welder_panel.setEnabled(not storage)
-                if self.wall_panel is not None:
-                    self.wall_panel.setEnabled(not storage)
-                self.storage_folder_button.setEnabled(storage and bool(value.get("reset_available")))
-                self.buttons["reset"].setText("Recover session  [R]" if storage else "Reconnect / Reset  [R]")
-                self.buttons["reset"].setToolTip(
-                    "Retry session logging in your user data folder; successful startup stays disarmed."
-                    if storage else "Save fault evidence and recover the existing owners; outputs stay disarmed.")
-            self.buttons["calculate"].setEnabled(
-                not value["pending"]
-                and value["state"] not in WeldController.ACTIVE
-                and value["state"] not in ("fault", "resetting", "estopped")
-            )
+            storage = bool(value.get("storage_recovery"))
+            self.storage_controls.setVisible(storage)
+            self.run_panel.setEnabled(not storage)
+            if self.welder_panel is not None:
+                self.welder_panel.buttons["welder_disarm"].setEnabled(not storage)
+                self.welder_panel.setEnabled(not storage)
+                self.welder_panel.recipe.setEnabled(not storage and bool(cell))
+            if self.wall_panel is not None:
+                self.wall_panel.setEnabled(not storage)
+                self.wall_panel.wheels.setEnabled(not storage)
+            self.storage_folder_button.setEnabled(storage and bool(value.get("reset_available")))
+            self.buttons["reset"].setText("Recover session  [R]" if storage else "Reset  [R]")
+            self.buttons["reset"].setToolTip(
+                "Retry logging in your user data folder. Startup stays disarmed."
+                if storage else "Save fault evidence and reconnect. Outputs stay disarmed.")
+            self.update_calculate()
             self.update_output_availability(value["state"])
+            self.run_panel.update_status(value, step, self.timing_label.text())
             goal = value.get("joint_goal")
             motion = value.get("measured_motion") if value["state"] == "welding" else None
             self.show_motor_frequency(value)
+            self.arm_motion.setVisible(bool(goal or motion or precision))
+            # Angles stay in the motor grid. Only show extra measurements here.
+            live_response = value["state"] == "welding" and value.get("arm_on", False)
+            self.residuals.setVisible(bool(goal) and not live_response)
+            self.table.setVisible(live_response)
+            self.frequency_group.setVisible(live_response)
             self.table.horizontalHeaderItem(2).setText(
-                f"{goal['label']}\nraw angle (°)" if goal else "Stage goal raw\nangle (°)"
+                f"{goal['label']}\nraw (°)" if goal else "Goal\nraw (°)"
             )
             for i in range(6):
                 measured = motion[i] if motion else {}
@@ -1637,13 +1760,17 @@ def make_window(args, mapping, initial, settings, root):
             if value["raw_deg"] is not None:
                 for i, angle in enumerate(value["raw_deg"]):
                     self.table.item(i, 1).setText(f"{angle:+.4f}")
-                    self.table.item(i, 3).setText(
-                        f"{goal['raw_deg'][i]-angle:+.4f}" if goal else "—"
-                    )
+                    remaining = f"{goal['raw_deg'][i]-angle:+.4f}" if goal else "—"
+                    self.table.item(i, 3).setText("0.0000" if remaining in ("-0.0000", "+0.0000") else remaining)
             else:
                 for i in range(6):
                     for column in (1, 3):
                         self.table.item(i, column).setText("—")
+            for i, cells in enumerate(self.motors.arm):
+                cells[1].setToolTip("Raw angle   " + self.table.item(i, 1).text() + "°")
+                cells[2].setToolTip("Stage target   " + self.table.item(i, 2).text() + "°")
+                delta = self.table.item(i, 3).text()
+                self.to_goal[i].setText(f"A{i+1}   {delta}°" if delta != "—" else f"A{i+1}   —")
             if self.preview is not None:
                 self.preview.set_pose(
                     value["raw_deg"], value.get("feedback_age_ms"),
@@ -1655,9 +1782,10 @@ def make_window(args, mapping, initial, settings, root):
             planned = (value.get("timing") or {}).get("effective_hz")
             planned_text = f"{planned:.3f} Hz" if planned is not None else "—"
             self.frequency_group.setTitle(
-                ("Measured motor frequency" if args.execute else "Simulated motor frequency")
-                + f" — Requested weave: {settings.hz/settings.time_scale:.3f} Hz  |  Planned weave: {planned_text}"
+                ("Measured Hz" if args.execute else "Simulated Hz")
+                + f"   /   Planned weave: {planned_text}"
             )
+            self.requested_frequency.setText(f"Requested weave {settings.hz/settings.time_scale:.3f} Hz")
             live = value["state"] == "welding" and value.get("arm_on", False)
             motion = value.get("measured_motion") if live else None
             if live:
