@@ -1,10 +1,106 @@
 # Arm cross-layer TODO registry
 
-Updated 2026-12-18 on `nathan`. This is the consolidated work list.
+Updated 2026-12-29 on `nathan`. This is the consolidated work list.
 [Current status and completed checks](ARM_SESSION_HANDOFF.md) live in the handoff;
 procedures live in [ARM_RIG_TEST.md](ARM_RIG_TEST.md), and contracts in
 [ARM_BASE_LAYER.md](ARM_BASE_LAYER.md). Package TODOs point here rather than
 creating another acceptance list.
+
+## Selected work — December 29
+
+### RECOVERY-02 — vertical and inverted recovery position (active)
+
+Owners: controls/controller, simulation and robot_description.
+
+The operator selected this item first. Mount tilt is measured from upright:
+90 degrees vertical, **135/150/165 degrees** for 45/60/75 past vertical,
+and 180 degrees ceiling. Cover head-up, head-down and both side headings.
+Implementation, evidence and commands: [mounted recovery study](MOUNTED_RECOVERY.md).
+All six joints start in a stationary unpowered hanging configuration. The v3
+review validates static hang -> weld-aligned prep -> the original APG35F weld pose.
+Thirteen cases have checked paths; four head-down rests remain unresolved. The
+v1 colliding target is withdrawn; v2 release oscillations are diagnostic only.
+Primary Main 3 already supports opt-in mounted simulation through fresh shared
+planning and the existing controller. All 13 accepted cases completed in
+8.74–9.60 s in deterministic simulation; real-clock animated checks also passed.
+The 10 s requirement, per-stage clearance, weld-pose withdrawal and current-pose
+preview fallback are implemented. The maximum nominal outward envelope is
+731.242 mm (reserve 732 mm before actual cable/shield/tracking allowances).
+Physical starts, loaded timing and mounted hardware execution remain unqualified.
+
+- [ ] Review static hanging branches and model contact-supported head-down rests.
+  Keep the prep target connected to the original weld pose; retain exact phase
+  joins, clearance and torque checks when adding further starts.
+
+- [ ] Review the generated low-load candidate and routes against the actual
+  mounted geometry, hose/cable bundle and support/restraint arrangement.
+- [ ] Finish the latest 50 mm electronics-platform assembly mating. The current
+  MJCF study uses sourced conservative CAD bounds, not an invented final assembly.
+- [ ] Extend the selected scenario with measured starting poses and ship motion
+  loads if required; evaluate failed routes without relaxing stops/cable limits.
+- [ ] Measure physical hanging starts/contact states and validate departure,
+  full swept space, actual inertia/torque and Start-to-settled-weld-ready <=10 s
+  before enabling mounted hardware mode. Keep its synthetic starts offline-only.
+- [ ] Improve disabled Start weave explanations and investigate remaining
+  desktop control-timing pauses without weakening focus/heartbeat guards.
+- [ ] Operator-qualify the selected powered recovery with independent support.
+  This is not a passive power-off rest: loss of torque still requires restraint.
+
+### SEAM-02 — depth-camera weld seam detection and mounting
+
+Owners: seam_detection, stereo_cam, robot_description and controls.
+
+- [ ] Select and model the actual depth-camera mount, field of view and occlusion
+  across welding/recovery poses; include spark protection and cable routing.
+- [ ] Calibrate camera intrinsics/depth scale and camera-to-chassis or
+  camera-to-tool extrinsics according to the measured mounting position; verify
+  the TCP/seam transform with independent targets, timestamps and uncertainty.
+- [ ] Add depth/point-cloud seam extraction, confidence/invalid-depth gating and
+  recorded-scene tests for reflective metal, edges, gaps and arc interference.
+- [ ] Publish observation-only seam pose/quality first; bounded motion correction
+  remains coordinated with FEEDBACK-01 and sensor frames with CHASSIS-04.
+
+### SPATTER-01 — protect electronics, wiring, motors and carbon structures
+
+Owners: robot_description and mechanical/electrical integration.
+
+- [ ] Use the latest local CAD electronics platform in the model and map direct
+  spatter, trapped-particle and cable exposure for vertical/inverted mounting.
+- [ ] Design overlapping removable shields/cloth covers, protected vents and
+  cable sleeves with drainage, connector insulation and full joint travel.
+- [ ] Size and source prototype parts, then check fit and retained cooling.
+  Initial Taobao keywords and selection questions are in
+  [the protection backlog](WELD_SPATTER_PROTECTION.md).
+
+### IMU-01 — choose, record and calibrate the IMU mounting (deferred)
+
+Owners: imu, robot_description and controls; coordinate sensor TF with CHASSIS-04.
+
+The operator confirms the IMU connections are already established. **The mounting
+location has not been chosen; choosing it and doing the work are for another day.**
+This TODO does not select a location, install a sensor, or change its settings.
+Existing acquisition evidence and interfaces are in [IMU setup](IMU_SETUP.md).
+
+- [ ] Choose a rigid mounting location and bracket after reviewing access,
+  vibration, magnetic interference, cable routing and spark protection.
+- [ ] Once mounted, record sensor/bracket identity, photos, mounting date, datum
+  and chassis frame; measure XYZ offset and orientation/axis directions with
+  units and uncertainty. Keep unmeasured extrinsics unset.
+- [ ] Calibrate and independently verify the sensor-to-chassis orientation,
+  stationary bias/gravity direction and tilt signs for upright, vertical,
+  135/150/165-degree overhang and ceiling mounting. Review heading validity near
+  steel/magnets separately; gravity alone cannot establish yaw or XYZ position.
+- [ ] Version the measured mounting transform and matching CAD/TF description;
+  replay recorded samples before using chassis tilt to validate a recovery
+  scenario. Keep observation-only integration until that use is accepted.
+
+IMU integration alone is not robot position localization. Existing connections
+do not establish calibrated mounting, adhesion, or readiness for physical recovery.
+
+These are the operator's four requested tasks. RECOVERY-02 remains active;
+SEAM-02 and SPATTER-01 are queued, and IMU-01 is explicitly deferred to another
+day. This does not restart deferred PROTECT-01 motor-current or thermal-endurance
+commissioning.
 
 ## Remaining implementation and integration
 
@@ -67,7 +163,7 @@ map. See [mounted references](ARM_RIG_TEST.md#mounted-arm-references--2026-12-18
 
 Owner: [`src/welding_machine/`](../src/welding_machine/TODO.md).
 
-The [MAIN 2.0 simulator](MAIN_2.md) implements the operator-approved E02
+The [Main 3 simulated welder](MAIN_PROGRAM.md) implements the operator-approved E02
 readiness/re-arm policy, E01 sequencing and stop interlocks using the existing
 motion controller. Live integration remains part of the checks below.
 
@@ -149,7 +245,7 @@ Existing trips and fault behavior remain unchanged; deferral is not qualificatio
 resumed, address the observed startup/stroke error or travel jitter using the
 [selected v7 baseline](measurements/arm-weld-v7-baseline-2026-11-24.json) and
 [latest measurement review](measurements/arm-weld-accuracy-review-2026-11-26.json).
-Keep preparation separate, with the accepted 10 s goal. Confirm live logging on
+Keep preparation separate, with the required ≤10 s Start-to-settled-weld-ready deadline. Confirm live logging on
 the next otherwise-needed session after the serialization fix; do not schedule
 a special motor run just for that check.
 

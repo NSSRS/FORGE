@@ -81,7 +81,12 @@ def sample_rows(record, simulated):
 def export_session(journal):
     """Run after the journal closes; preserve raw stale samples but exclude stats."""
     journal = Path(journal)
-    csv_path, summary_path = journal.with_name("motors.csv"), journal.with_name("torque-summary.json")
+    # Explicit --output paths may share a directory. Namespace exports by the
+    # journal so another completed session cannot turn a clean close into a
+    # failure (and cancel a pending gun switch). Exclusive writes still protect
+    # the same session against overwrite.
+    csv_path = journal.with_suffix(".motors.csv")
+    summary_path = journal.with_suffix(".torque-summary.json")
     stats, events = {}, []
     simulated, dropped, malformed = True, 0, 0
     first_fault = None

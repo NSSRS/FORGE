@@ -1,0 +1,3737 @@
+{
+  "schema": "forge.static_hang_weld_recovery",
+  "version": 3,
+  "created_utc": "2026-12-29T07:37:25.925605+00:00",
+  "hardware_qualified": false,
+  "production_qualified": false,
+  "motion_authorized": false,
+  "scene": {
+    "identity": "9719d4cd20a9a7984c5daf69907788e8133c2729218a0f33a60582398daabe81",
+    "tool_id": "apg35f_air",
+    "tool_profile_fingerprint": "d2b6df182bcfe6555e83b4102c1899c0f518f4eec669f8636b7808a06812ee81",
+    "platform_sha256": "db352b0c3a87a23ace7921ffe615c90f947e71c7b25826643ef830231349f602",
+    "component_count": 20,
+    "model_variants": [
+      "scene_curved.xml",
+      "robot.xml",
+      "scene_bumpy.xml",
+      "arm_preview.xml"
+    ],
+    "xml_sha256": {
+      "welding_tool_profile.xml": "52bb47ce813847fb04be2e78d792222e846c9a5ec2d4c2d461e3370cb6e84161",
+      "scene_template.xml": "f9f0e342338ca9bd4f37de38e3679ccb4c1bf4a6640dcd5c807330ccd8f87c7c",
+      "scene_curved.xml": "c67bd0ba0fbf04d30ec5b0b6c2b12d04e3b6688145ef153aa2d66b646acdc5e8",
+      "cad_robot.xml": "18a9595067022522ff3d0b4b44db45edd1b7a13adf749e26560f1e62d0239208",
+      "scene.xml": "1a3cfe27c3bdbdbc787ddb321bb930ab20d063b3012acbb15e4617206594b3af",
+      "robot.xml": "05e3779dd0c6a5c49223fc7ad840c43b5872ec26b0bb9636fbd5854212c715a9",
+      "scene_bumpy.xml": "9470b8c165be7dbcd4c1adeef76bc42326da1f47841b10cf32b4e2006be77c7e",
+      "arm_preview.xml": "0064cd1efa2be669c102eb04aaf3130ed2d586e68d53aea17b050e75c2006762"
+    },
+    "hardware_qualified": false
+  },
+  "model_directory": "/home/ns_ubuntu/forge_ws/build/simulation/mounted_recovery_v2/models/9719d4cd20a9a7984c5daf69907788e8133c2729218a0f33a60582398daabe81",
+  "mapping_fingerprint": "41bae9adeef971867ef4624ffde1d5d1409ef0c760f6be06bbf07886fed805f5",
+  "passive_model": "passive_model.xml",
+  "passive_model_sha256": "40aa9be0f772e461080f255db4cb7f8951b34ab4c2c59038454eaaf8b1929dec",
+  "reference_qpos": [
+    0.0,
+    0.3490658503988658,
+    -0.3141592653589793,
+    0.9876871736222615,
+    0.00017097850212552393,
+    -0.15644142171491252,
+    -0.0003152780324236452,
+    -0.31385874667692404,
+    0.0,
+    1.361356816555577,
+    0.0
+  ],
+  "static_starts": [
+    {
+      "name": "tilt_90_head_up",
+      "tilt_deg": 90.0,
+      "heading_deg": 0.0,
+      "gravity_surface_frame_m_s2": [
+        -9.81,
+        -0.0,
+        -6.006892549817768e-16
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -24.00224781115214,
+        -113.51050112897856,
+        92.6868232953963,
+        -294.09623839854174,
+        46.48799565625488,
+        65.49982643375323
+      ],
+      "model_deg": [
+        0.27652021960232886,
+        57.62325906915712,
+        34.04082074757244,
+        109.83407240409238,
+        55.02606222127616,
+        -1.3387778990809664
+      ],
+      "gravity_torque_nm": [
+        -1.3571419384171648e-06,
+        1.0627803484517342e-06,
+        -1.145288499397254e-06,
+        -4.565660640984561e-08,
+        4.7575319338015426e-07,
+        5.910320383050358e-07
+      ],
+      "max_gravity_torque_nm": 1.3571419384171648e-06,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.0011115160145,
+      "energy_hessian_eigenvalues": [
+        0.00020528790122248262,
+        0.47920506546501557,
+        1.362775672894505,
+        1.7029526170497393,
+        9.500941289795692,
+        13.259786085710289
+      ],
+      "d3_gap_mm": 5.015721274010177e-14,
+      "solver_success": true,
+      "potential_energy_j": -6.9174887889888685,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_90_left_up",
+      "tilt_deg": 90.0,
+      "heading_deg": 90.0,
+      "gravity_surface_frame_m_s2": [
+        -6.006892549817768e-16,
+        -9.81,
+        -6.006892549817768e-16
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        65.99770663619032,
+        -113.37684082680988,
+        92.68679393424128,
+        -294.11550158607577,
+        46.48820859972908,
+        65.49976448263132
+      ],
+      "model_deg": [
+        -89.72343422774013,
+        57.48959876698844,
+        34.040850108727454,
+        109.8533355916264,
+        55.02584927780197,
+        -1.3387159479590593
+      ],
+      "gravity_torque_nm": [
+        3.6339766845261253e-07,
+        5.63869328393009e-07,
+        -9.965476905314519e-08,
+        -1.2527814706512764e-07,
+        7.581421761897848e-08,
+        1.411537401895802e-07
+      ],
+      "max_gravity_torque_nm": 5.63869328393009e-07,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 132.84642367787234,
+      "energy_hessian_eigenvalues": [
+        0.00020407159874153506,
+        0.4792308218633813,
+        1.3626407561892,
+        1.7030360636318445,
+        9.500828820904667,
+        13.25996785073925
+      ],
+      "d3_gap_mm": 5.19259272631903e-14,
+      "solver_success": true,
+      "potential_energy_j": -8.605502271288996,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_90_head_down",
+      "tilt_deg": 90.0,
+      "heading_deg": 180.0,
+      "gravity_surface_frame_m_s2": [
+        9.81,
+        -1.2013785099635535e-15,
+        -6.006892549817768e-16
+      ],
+      "status": "static_hang_unresolved",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)",
+      "attempts": [
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)",
+          "model_deg": [
+            -0.4418672944996338,
+            -52.772048198987136,
+            53.957071085173595,
+            54.32935430210492,
+            128.81295077777847,
+            -90.01791422102806
+          ]
+        },
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)",
+          "model_deg": [
+            -0.44183444149321005,
+            -52.772048198987136,
+            53.957071085173595,
+            54.3294373828156,
+            128.811918658636,
+            -90.01660570263334
+          ]
+        }
+      ],
+      "basis": "No clear free equilibrium found by bounded local search; contact-supported rest requires a separate model"
+    },
+    {
+      "name": "tilt_90_right_up",
+      "tilt_deg": 90.0,
+      "heading_deg": 270.0,
+      "gravity_surface_frame_m_s2": [
+        1.80206776494533e-15,
+        9.81,
+        -6.006892549817768e-16
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -114.00192808048074,
+        -113.3798188468918,
+        92.686872820988,
+        -294.04079835064215,
+        46.48756468175395,
+        65.49972108330742
+      ],
+      "model_deg": [
+        90.27620048893093,
+        57.492576787070355,
+        34.040771221980734,
+        109.77863235619279,
+        55.02649319577709,
+        -1.3386725486351594
+      ],
+      "gravity_torque_nm": [
+        1.3135343722156185e-05,
+        -3.8969743678710734e-06,
+        4.354902554473683e-07,
+        1.1600705901889105e-07,
+        1.269284953214193e-06,
+        -1.1129548417091154e-06
+      ],
+      "max_gravity_torque_nm": 1.3135343722156185e-05,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.19582844906307,
+      "energy_hessian_eigenvalues": [
+        0.00020394240754465832,
+        0.47913244468916094,
+        1.3631741064033143,
+        1.7026979569642737,
+        9.501479911253526,
+        13.259218246852425
+      ],
+      "d3_gap_mm": 1.038518545263806e-13,
+      "solver_success": true,
+      "potential_energy_j": -8.605235847136612,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_135_head_up",
+      "tilt_deg": 135.0,
+      "heading_deg": 0.0,
+      "gravity_surface_frame_m_s2": [
+        -6.9367175234400325,
+        -0.0,
+        6.936717523440031
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -24.117430705311005,
+        -68.50984491505417,
+        92.68686617331537,
+        -294.06908024179563,
+        46.48772893153758,
+        65.49984688811975
+      ],
+      "model_deg": [
+        0.39170311376119216,
+        12.622602855232735,
+        34.04077786965337,
+        109.80691424734627,
+        55.02632894599346,
+        -1.338798353447487
+      ],
+      "gravity_torque_nm": [
+        1.646571861605084e-06,
+        7.45326890831738e-07,
+        -1.4565519642299046e-06,
+        5.5617565364172365e-08,
+        1.038099251056555e-06,
+        4.2632311886350086e-07
+      ],
+      "max_gravity_torque_nm": 1.646571861605084e-06,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.7314781467918,
+      "energy_hessian_eigenvalues": [
+        0.00020386219417725958,
+        0.4783798358850198,
+        1.2952672343928828,
+        1.582668450816254,
+        5.414919050920041,
+        13.251342320374166
+      ],
+      "d3_gap_mm": 7.378184978998593e-14,
+      "solver_success": true,
+      "potential_energy_j": -10.439516120571033,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_135_left_up",
+      "tilt_deg": 135.0,
+      "heading_deg": 90.0,
+      "gravity_surface_frame_m_s2": [
+        -4.2475144558350955e-16,
+        -6.9367175234400325,
+        6.936717523440031
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        65.75059313217393,
+        -68.37637119150428,
+        92.68667433476362,
+        -294.12222899275383,
+        46.48823403130625,
+        65.4997177530514
+      ],
+      "model_deg": [
+        -89.47632072372375,
+        12.489129131682837,
+        34.04096970820511,
+        109.86006299830447,
+        55.025823846224796,
+        -1.3386692183791382
+      ],
+      "gravity_torque_nm": [
+        -3.2416792508806823e-06,
+        1.6198991280096451e-06,
+        -3.7873152630690105e-06,
+        -1.0203605271336727e-07,
+        1.5410835856861975e-06,
+        4.336735611231498e-07
+      ],
+      "max_gravity_torque_nm": 3.7873152630690105e-06,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73149349992846,
+      "energy_hessian_eigenvalues": [
+        0.00020410299250831038,
+        0.4784378245819456,
+        1.2939738079887468,
+        1.5821380734339403,
+        5.396143627881891,
+        13.251831268793296
+      ],
+      "d3_gap_mm": 1.864484794686983e-13,
+      "solver_success": true,
+      "potential_energy_j": -11.633124274267093,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_135_head_down",
+      "tilt_deg": 135.0,
+      "heading_deg": 180.0,
+      "gravity_surface_frame_m_s2": [
+        6.9367175234400325,
+        -8.495028911670191e-16,
+        6.936717523440031
+      ],
+      "status": "static_hang_unresolved",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)",
+      "attempts": [
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)",
+          "model_deg": [
+            -0.4633476193849617,
+            -52.772048198987136,
+            53.957071085173595,
+            93.40023067938844,
+            55.35707933364063,
+            -8.939060506321823
+          ]
+        },
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)",
+          "model_deg": [
+            -0.46336686587310183,
+            -52.772048198987136,
+            53.957071085173595,
+            93.40453823117278,
+            55.356707613090315,
+            -8.93909356139308
+          ]
+        }
+      ],
+      "basis": "No clear free equilibrium found by bounded local search; contact-supported rest requires a separate model"
+    },
+    {
+      "name": "tilt_135_right_up",
+      "tilt_deg": 135.0,
+      "heading_deg": 270.0,
+      "gravity_surface_frame_m_s2": [
+        1.2742543367505285e-15,
+        6.9367175234400325,
+        6.936717523440031
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -113.98495912412042,
+        -68.37919344842432,
+        92.68689652645982,
+        -294.1043618095152,
+        46.48799135992991,
+        65.49992163199218
+      ],
+      "model_deg": [
+        90.25923153257061,
+        12.491951388602878,
+        34.040747516508915,
+        109.84219581506582,
+        55.02606651760114,
+        -1.3388730973199188
+      ],
+      "gravity_torque_nm": [
+        -3.47166623568878e-06,
+        7.337764070143329e-07,
+        1.6901482637610155e-06,
+        -7.820504006663704e-08,
+        -1.0845507392782815e-06,
+        5.509083676357395e-07
+      ],
+      "max_gravity_torque_nm": 3.47166623568878e-06,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73147812435374,
+      "energy_hessian_eigenvalues": [
+        0.00020377814607480565,
+        0.4784143891544984,
+        1.2941232970552554,
+        1.5820398629138956,
+        5.396720363720484,
+        13.251663110286202
+      ],
+      "d3_gap_mm": 2.7755575615628914e-14,
+      "solver_success": true,
+      "potential_energy_j": -11.63293583232325,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_150_head_up",
+      "tilt_deg": 150.0,
+      "heading_deg": 0.0,
+      "gravity_surface_frame_m_s2": [
+        -4.904999999999999,
+        -0.0,
+        8.495709211125344
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -24.279489746310105,
+        -53.509475581245596,
+        92.68688172726965,
+        -294.0446556325742,
+        46.487428808947605,
+        65.49990247678844
+      ],
+      "model_deg": [
+        0.5537621547602924,
+        -2.3777664785758432,
+        34.040762315699084,
+        109.78248963812482,
+        55.02662906858344,
+        -1.3388539421161738
+      ],
+      "gravity_torque_nm": [
+        -3.9519446335161055e-06,
+        -1.3428689609953286e-05,
+        6.266715036494855e-06,
+        1.895343527858056e-07,
+        2.604200120466353e-06,
+        -2.447124006280822e-06
+      ],
+      "max_gravity_torque_nm": 1.3428689609953286e-05,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73147779011796,
+      "energy_hessian_eigenvalues": [
+        0.0002048014563082794,
+        0.47619312012031767,
+        1.0399380832113452,
+        1.4885965898494868,
+        3.6136634859604793,
+        13.250153054245768
+      ],
+      "d3_gap_mm": 4.195736335604822e-14,
+      "solver_success": true,
+      "potential_energy_j": -11.46974187547634,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_150_left_up",
+      "tilt_deg": 150.0,
+      "heading_deg": 90.0,
+      "gravity_surface_frame_m_s2": [
+        -3.0034462749088833e-16,
+        -4.904999999999999,
+        8.495709211125344
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        65.49210363333697,
+        -53.37605068907521,
+        92.68693907081173,
+        -294.0333785043304,
+        46.4871685273335,
+        65.49979605650606
+      ],
+      "model_deg": [
+        -89.21783122488678,
+        -2.511191370746232,
+        34.040704972157,
+        109.77121250988105,
+        55.02688935019754,
+        -1.3387475218337954
+      ],
+      "gravity_torque_nm": [
+        6.912426991481416e-06,
+        -1.671673552564935e-05,
+        1.1478759793868976e-05,
+        3.4466329814305554e-08,
+        -8.647746987270384e-06,
+        -3.6213942989952875e-06
+      ],
+      "max_gravity_torque_nm": 1.671673552564935e-05,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73148948104478,
+      "energy_hessian_eigenvalues": [
+        0.00020429239092514858,
+        0.4761332025566889,
+        1.0357100183331913,
+        1.487963541757523,
+        3.6013168148245343,
+        13.250041212028469
+      ],
+      "d3_gap_mm": 1.5515838457795457e-14,
+      "solver_success": true,
+      "potential_energy_j": -12.313751521345274,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_150_head_down",
+      "tilt_deg": 150.0,
+      "heading_deg": 180.0,
+      "gravity_surface_frame_m_s2": [
+        4.904999999999999,
+        -6.006892549817767e-16,
+        8.495709211125344
+      ],
+      "status": "static_hang_unresolved",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -9.760 mm (convex hull)",
+      "attempts": [
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -9.760 mm (convex hull)",
+          "model_deg": [
+            -0.6982293966167639,
+            -52.772048198987136,
+            43.66883083659418,
+            114.59315036646214,
+            55.026491001783604,
+            -1.362977993131679
+          ]
+        },
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -9.760 mm (convex hull)",
+          "model_deg": [
+            -0.698042572935254,
+            -52.772048198987136,
+            43.668784570138996,
+            114.57799943909319,
+            55.02658775771649,
+            -1.3630428385406645
+          ]
+        }
+      ],
+      "basis": "No clear free equilibrium found by bounded local search; contact-supported rest requires a separate model"
+    },
+    {
+      "name": "tilt_150_right_up",
+      "tilt_deg": 150.0,
+      "heading_deg": 270.0,
+      "gravity_surface_frame_m_s2": [
+        9.010338824726648e-16,
+        4.904999999999999,
+        8.495709211125344
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -114.05032814374361,
+        -53.37886068913082,
+        92.68686576097494,
+        -294.0749122327699,
+        46.48770282864294,
+        65.4998544161477
+      ],
+      "model_deg": [
+        90.3246005521938,
+        -2.5083813706906213,
+        34.040778281993795,
+        109.81274623832056,
+        55.02635504888811,
+        -1.3388058814754373
+      ],
+      "gravity_torque_nm": [
+        -6.065299158992625e-07,
+        4.3194845540062457e-07,
+        -4.873032648025633e-07,
+        4.887270106087812e-08,
+        3.2134754230435813e-07,
+        -3.068050673850651e-08
+      ],
+      "max_gravity_torque_nm": 6.065299158992625e-07,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73147781432993,
+      "energy_hessian_eigenvalues": [
+        0.0002047074852967845,
+        0.47618048386303313,
+        1.0357293268417291,
+        1.4881071746185588,
+        3.601095419654691,
+        13.250431043977553
+      ],
+      "d3_gap_mm": 1.962615573354719e-14,
+      "solver_success": true,
+      "potential_energy_j": -12.313618246111588,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_165_head_up",
+      "tilt_deg": 165.0,
+      "heading_deg": 0.0,
+      "gravity_surface_frame_m_s2": [
+        -2.5390148324557313,
+        -0.0,
+        9.47573235589576
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -24.792724582307283,
+        -38.50801181097177,
+        92.68685114765704,
+        -294.0967202167766,
+        46.48779860155674,
+        65.49996540236465
+      ],
+      "model_deg": [
+        1.0669969907574703,
+        -17.379230248849666,
+        34.0407928953117,
+        109.83455422232723,
+        55.026259275974304,
+        -1.3389168676923902
+      ],
+      "gravity_torque_nm": [
+        -6.313857735686033e-07,
+        -1.5566907381757375e-08,
+        3.241422563849544e-07,
+        4.864545051847266e-09,
+        -2.147100023951071e-07,
+        4.799566342619662e-07
+      ],
+      "max_gravity_torque_nm": 6.313857735686033e-07,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.7314790965746,
+      "energy_hessian_eigenvalues": [
+        0.00020529408424695692,
+        0.36170321460532223,
+        0.5046613873144579,
+        1.450237594994846,
+        2.7195098032472185,
+        13.250363852871086
+      ],
+      "d3_gap_mm": 5.745575946153046e-14,
+      "solver_success": true,
+      "potential_energy_j": -12.304863560835411,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_165_left_up",
+      "tilt_deg": 165.0,
+      "heading_deg": 90.0,
+      "gravity_surface_frame_m_s2": [
+        -1.5546981937772822e-16,
+        -2.5390148324557313,
+        9.47573235589576
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        64.70997223951444,
+        -38.37484930732173,
+        92.68697193498537,
+        -294.0969850410105,
+        46.48781721955296,
+        65.500119654286
+      ],
+      "model_deg": [
+        -88.43569983106426,
+        -17.512392752499707,
+        34.04067210798337,
+        109.83481904656114,
+        55.026240657978086,
+        -1.3390711196137346
+      ],
+      "gravity_torque_nm": [
+        -1.1021074757008718e-06,
+        1.733511230206739e-06,
+        1.8253883032719187e-06,
+        1.2234611134019575e-08,
+        4.4302176108396197e-07,
+        1.3680329456102936e-06
+      ],
+      "max_gravity_torque_nm": 1.8253883032719187e-06,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73147950906318,
+      "energy_hessian_eigenvalues": [
+        0.00020289205398944823,
+        0.35674033256317855,
+        0.5037077266557739,
+        1.450078398760722,
+        2.7155488267915318,
+        13.250366021242321
+      ],
+      "d3_gap_mm": 6.088854689467823e-14,
+      "solver_success": true,
+      "potential_energy_j": -12.74175683127759,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "tilt_165_head_down",
+      "tilt_deg": 165.0,
+      "heading_deg": 180.0,
+      "gravity_surface_frame_m_s2": [
+        2.5390148324557313,
+        -3.1093963875545645e-16,
+        9.47573235589576
+      ],
+      "status": "static_hang_unresolved",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -1.139 mm (convex hull)",
+      "attempts": [
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -1.139 mm (convex hull)",
+          "model_deg": [
+            -1.0839522065100162,
+            -47.37422200722913,
+            34.04073346315606,
+            109.79203679600599,
+            55.026215779579715,
+            -1.3386375168857825
+          ]
+        },
+        {
+          "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -1.139 mm (convex hull)",
+          "model_deg": [
+            -1.083799945007982,
+            -47.37421591472798,
+            34.04074695803756,
+            109.7902651789664,
+            55.026191561618134,
+            -1.3386104600047588
+          ]
+        }
+      ],
+      "basis": "No clear free equilibrium found by bounded local search; contact-supported rest requires a separate model"
+    },
+    {
+      "name": "tilt_165_right_up",
+      "tilt_deg": 165.0,
+      "heading_deg": 270.0,
+      "gravity_surface_frame_m_s2": [
+        4.664094581331846e-16,
+        2.5390148324557313,
+        9.47573235589576
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -114.30308746132302,
+        -38.37765013331692,
+        92.68697633799076,
+        -294.09990074150653,
+        46.487884538718724,
+        65.49959702348153
+      ],
+      "model_deg": [
+        90.5773598697732,
+        -17.50959192650452,
+        34.04066770497798,
+        109.83773474705717,
+        55.02617333881232,
+        -1.3385484888092662
+      ],
+      "gravity_torque_nm": [
+        -1.9676500276164413e-06,
+        3.2745285740496067e-06,
+        6.0707641321468275e-06,
+        3.5484625019488454e-08,
+        2.4757598278886923e-06,
+        -4.947937396717613e-06
+      ],
+      "max_gravity_torque_nm": 6.0707641321468275e-06,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73147718074702,
+      "energy_hessian_eigenvalues": [
+        0.00020344438462037315,
+        0.3568468634611303,
+        0.5037376899236603,
+        1.450079633198412,
+        2.715604878191785,
+        13.250390891341901
+      ],
+      "d3_gap_mm": 6.691626947686431e-14,
+      "solver_success": true,
+      "potential_energy_j": -12.741687805024853,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    },
+    {
+      "name": "ceiling",
+      "tilt_deg": 180.0,
+      "heading_deg": 0.0,
+      "gravity_surface_frame_m_s2": [
+        -1.2013785099635535e-15,
+        -0.0,
+        9.81
+      ],
+      "status": "static_hang_checked",
+      "raw_deg": [
+        -121.23139156481125,
+        -23.362286751094658,
+        92.70491385862303,
+        -283.7480101331306,
+        46.48876361904615,
+        65.46679031242161
+      ],
+      "model_deg": [
+        97.50566397326143,
+        -32.52495530872678,
+        34.022730184345704,
+        99.48584413868124,
+        55.02529425848489,
+        -1.305741777749347
+      ],
+      "gravity_torque_nm": [
+        -4.4950111366022704e-08,
+        -3.320102879135535e-05,
+        4.339053933795356e-05,
+        2.0848410539161238e-07,
+        1.880549028645961e-05,
+        -2.0720762827967475e-05
+      ],
+      "max_gravity_torque_nm": 4.339053933795356e-05,
+      "initial_velocity_deg_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "actuator_effort_nm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "minimum_steel_clearance_mm": 133.73150423040082,
+      "energy_hessian_eigenvalues": [
+        2.6827169360531552e-05,
+        0.00026282803355590203,
+        0.4707873833379312,
+        1.4528182697291372,
+        2.601750150059697,
+        13.17517241977827
+      ],
+      "d3_gap_mm": 6.088854689467823e-14,
+      "solver_success": true,
+      "potential_energy_j": -12.887957498642686,
+      "basis": "Local gravitational potential minimum; static boundary condition, not release playback",
+      "attempts": []
+    }
+  ],
+  "routes": [
+    {
+      "name": "tilt_90_head_up",
+      "start_raw_deg": [
+        -24.00224781115214,
+        -113.51050112897856,
+        92.6868232953963,
+        -294.09623839854174,
+        46.48799565625488,
+        65.49982643375323
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.706008981884358,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.706008981884358
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.605346152984717,
+          8.606709191975842,
+          5.468215881975619,
+          0.8435378143640891,
+          2.62877206283845,
+          1.6239857679177923
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          177.66579575779804,
+          63.9596864728073,
+          63.9596864728073,
+          213.19895490935767,
+          213.19895490935767,
+          213.19895490935767
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.6426150497315686,
+          0.8649553834964642,
+          0.5936183658871081,
+          0.08987645258527174,
+          0.4061339548561067,
+          0.239382067136527
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.3991559090717607,
+            0.003130235245726528,
+            0.0017229251301950617,
+            0.03610927433300187,
+            0.1305805361964413,
+            0.07191616975444316
+          ],
+          [
+            0.003130235245726528,
+            0.39457914543285205,
+            0.2529596642993434,
+            0.013562228192178455,
+            0.12523306706580487,
+            0.07549104326055887
+          ],
+          [
+            0.0017229251301950615,
+            0.2529596642993434,
+            0.19054845856334196,
+            0.008927411149940412,
+            0.08866271689629154,
+            0.050797189847995805
+          ],
+          [
+            0.03610927433300187,
+            0.013562228192178455,
+            0.008927411149940412,
+            0.018914887110856555,
+            0.0006001482179960187,
+            0.01176250358129843
+          ],
+          [
+            0.1305805361964413,
+            0.12523306706580487,
+            0.08866271689629154,
+            0.0006001482179960187,
+            0.06063284083168662,
+            0.0004246456478863568
+          ],
+          [
+            0.07191616975444316,
+            0.07549104326055887,
+            0.050797189847995805,
+            0.01176250358129843,
+            0.0004246456478863568,
+            0.02899051504434435
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          0.06728196309843057,
+          6.9507291366715585,
+          10.559886522050766,
+          26.78571429601104,
+          4.552122661548691,
+          0.40337178676930663
+        ],
+        "peak_raw_accel_deg_s2": [
+          0.027609650998478466,
+          2.852283091985272,
+          4.333327509643726,
+          10.991715903715663,
+          1.8679971905521568,
+          0.16552659499610423
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_90_left_up",
+      "start_raw_deg": [
+        65.99770663619032,
+        -113.37684082680988,
+        92.68679393424128,
+        -294.11550158607577,
+        46.48820859972908,
+        65.49976448263132
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.707357405011739,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.707357405011739
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.60536905650523,
+          8.606709152481905,
+          5.468215841395038,
+          0.8435378143640919,
+          2.628772062846356,
+          1.6239857679177838
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          177.66425594284436,
+          63.95913213942396,
+          63.95913213942396,
+          213.19710713141322,
+          213.19710713141322,
+          213.19710713141322
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.6426417047823563,
+          0.8649714650318547,
+          0.5936256504275025,
+          0.08987961930384128,
+          0.4061363628505227,
+          0.23938046295496723
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.3991629881600382,
+            0.0031427470952377196,
+            0.0017282075889447186,
+            0.036109274333002005,
+            0.13058305757616695,
+            0.0719154300289667
+          ],
+          [
+            0.0031427470952377196,
+            0.39458030679931566,
+            0.25296082452700125,
+            0.013564137962584486,
+            0.12523301188920893,
+            0.07549043675850675
+          ],
+          [
+            0.0017282075889447183,
+            0.2529608245270012,
+            0.1905482639695285,
+            0.008928695966672383,
+            0.08866270651856707,
+            0.05079695185678852
+          ],
+          [
+            0.036109274333002005,
+            0.013564137962584486,
+            0.008928695966672385,
+            0.018914887110856586,
+            0.0006001203494273437,
+            0.011762503581298475
+          ],
+          [
+            0.13058305757616695,
+            0.12523301188920893,
+            0.08866270651856706,
+            0.0006001203494273437,
+            0.060632840832089856,
+            0.00042462568506254275
+          ],
+          [
+            0.0719154300289667,
+            0.07549043675850675,
+            0.05079695185678852,
+            0.011762503581298475,
+            0.00042462568506254275,
+            0.028990515044344217
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          21.827382642498254,
+          6.9169970055497965,
+          10.558046184007026,
+          26.785714296012777,
+          4.551378058936096,
+          0.40328614467886376
+        ],
+        "peak_raw_accel_deg_s2": [
+          8.955460793237846,
+          2.837944269521557,
+          4.331814317939631,
+          10.989792872497286,
+          1.8673648796996047,
+          0.16546249801960758
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_90_head_down",
+      "status": "blocked",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)"
+    },
+    {
+      "name": "tilt_90_right_up",
+      "start_raw_deg": [
+        -114.00192808048074,
+        -113.3798188468918,
+        92.686872820988,
+        -294.04079835064215,
+        46.48756468175395,
+        65.49972108330742
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 24.853922430108913,
+      "route": {
+        "version": 1,
+        "waypoint_times_s": [
+          6.6860316057179014,
+          9.622967546410331,
+          13.201463703504183,
+          15.623625683052024,
+          23.984297625372133,
+          24.853922430108913
+        ],
+        "checked_edges": 8,
+        "clearance_mm": 2.0,
+        "joint_order": [
+          1,
+          2,
+          3,
+          5,
+          4,
+          6
+        ],
+        "route": "checked joint-order recovery"
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.605369058944902,
+          8.60670935589215,
+          5.4702485969986405,
+          0.845001681214118,
+          2.628771854914811,
+          1.6239857679177188
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          182.43973362272166,
+          65.67830410417979,
+          65.67830410417979,
+          218.92768034726598,
+          218.92768034726598,
+          218.92768034726598
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.6426036741983381,
+          0.8809735585316996,
+          0.6116505101682878,
+          0.12320311616198017,
+          0.3986314587557523,
+          0.2333738312119036
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.39904023216431306,
+            0.003968467511980832,
+            0.008348948577601191,
+            0.03616013805291633,
+            0.12328842649197264,
+            0.07179746139955401
+          ],
+          [
+            0.003968467511980832,
+            0.39457595996321726,
+            0.252957918164562,
+            0.032539929288412275,
+            0.12505793605219762,
+            0.07187334755132961
+          ],
+          [
+            0.008348948577601191,
+            0.252957918164562,
+            0.18997206598556968,
+            0.023220150505417918,
+            0.08862755131407939,
+            0.04852387562105756
+          ],
+          [
+            0.03616013805291633,
+            0.032539929288412275,
+            0.023220150505417918,
+            0.018918778654270777,
+            0.000600099765625155,
+            0.011764019895337709
+          ],
+          [
+            0.12328842649197264,
+            0.12505793605219762,
+            0.08862755131407939,
+            0.000600099765625155,
+            0.0606328334315946,
+            0.0004246117002829334
+          ],
+          [
+            0.07179746139955401,
+            0.07187334755132961,
+            0.04852387562105756,
+            0.011764019895337709,
+            0.0004246117002829334,
+            0.02899051504434178
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 1134,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          25.31664312158666,
+          19.565196553239566,
+          24.169032704024893,
+          25.316643109654724,
+          15.870272676811954,
+          4.723591888209621
+        ],
+        "peak_raw_accel_deg_s2": [
+          12.043761350371028,
+          23.894462974318387,
+          23.546508671863553,
+          9.824038102937607,
+          24.307471619674867,
+          29.408881482207534
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 3597
+    },
+    {
+      "name": "tilt_135_head_up",
+      "start_raw_deg": [
+        -24.117430705311005,
+        -68.50984491505417,
+        92.68686617331537,
+        -294.06908024179563,
+        46.48772893153758,
+        65.49984688811975
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.70410791091213,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.70410791091213
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.129950387317995,
+          8.606709257492472,
+          5.468215955525406,
+          0.8435378143640917,
+          2.628772062835838,
+          1.6239857679177914
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          192.47912829658208,
+          69.29248618676954,
+          69.29248618676954,
+          230.97495395589846,
+          230.97495395589846,
+          230.97495395589846
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.584702568195616,
+          0.8696035404616153,
+          0.5966905056330443,
+          0.08987196467013617,
+          0.3844640128546591,
+          0.23926442451827823
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.35530422998720257,
+            0.007783386667420266,
+            0.004797884170064415,
+            0.03610927433300203,
+            0.10891048622053755,
+            0.07179730681738908
+          ],
+          [
+            0.007783386667420266,
+            0.39457751167492905,
+            0.25295803198211586,
+            0.013559539034356376,
+            0.12523314472964714,
+            0.07549192637314646
+          ],
+          [
+            0.004797884170064416,
+            0.25295803198211586,
+            0.19054873388645463,
+            0.008925603454006026,
+            0.08866273167730397,
+            0.050797520463099405
+          ],
+          [
+            0.03610927433300203,
+            0.013559539034356376,
+            0.008925603454006026,
+            0.01891488711085659,
+            0.0006001571566166662,
+            0.011762503581298482
+          ],
+          [
+            0.10891048622053755,
+            0.12523314472964714,
+            0.08866273167730396,
+            0.0006001571566166662,
+            0.06063284083155338,
+            0.0004246522390004245
+          ],
+          [
+            0.07179730681738908,
+            0.07549192637314646,
+            0.05079752046309941,
+            0.011762503581298482,
+            0.0004246522390004245,
+            0.028990515044344342
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          0.0953313929501353,
+          3.9996648063649776,
+          10.56248185143425,
+          26.785714296011164,
+          4.5531810319016905,
+          0.40347630118454425
+        ],
+        "peak_raw_accel_deg_s2": [
+          0.03912959519028132,
+          1.6416970316213237,
+          4.335462079784941,
+          10.99442822651951,
+          1.868892556189162,
+          0.1656103393615511
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_135_left_up",
+      "start_raw_deg": [
+        65.75059313217393,
+        -68.37637119150428,
+        92.68667433476362,
+        -294.12222899275383,
+        46.48823403130625,
+        65.4997177530514
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.707828323479204,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.707828323479204
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.129803458261717,
+          8.606709129526452,
+          5.468215793279941,
+          0.8435378143640913,
+          2.6287720628522946,
+          1.6239857679177214
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          192.54678971548762,
+          69.31684429757554,
+          69.31684429757554,
+          231.05614765858513,
+          231.05614765858513,
+          231.05614765858513
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5846166956665081,
+          0.8696275930640719,
+          0.5967043538331973,
+          0.0898807806962209,
+          0.3843725872468744,
+          0.2392620630139809
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.3552870408781987,
+            0.007797541395605027,
+            0.004806191917530158,
+            0.03610927433300203,
+            0.108819340324783,
+            0.07179730681738913
+          ],
+          [
+            0.007797541395605027,
+            0.39458071583150345,
+            0.25296123264857545,
+            0.013564846664317584,
+            0.1252329935975721,
+            0.07549026292649832
+          ],
+          [
+            0.004806191917530159,
+            0.2529612326485754,
+            0.1905481926728971,
+            0.00892916985933376,
+            0.08866270271756065,
+            0.050796864017300165
+          ],
+          [
+            0.03610927433300203,
+            0.013564846664317584,
+            0.008929169859333758,
+            0.01891488711085661,
+            0.0006000991474124118,
+            0.011762503581298506
+          ],
+          [
+            0.108819340324783,
+            0.1252329935975721,
+            0.08866270271756065,
+            0.0006000991474124118,
+            0.060632840832393294,
+            0.0004246106271529205
+          ],
+          [
+            0.07179730681738913,
+            0.07549026292649832,
+            0.05079686401730017,
+            0.011762503581298506,
+            0.0004246106271529205,
+            0.028990515044341816
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          21.76593644547486,
+          4.03020295779643,
+          10.557430221935274,
+          26.78571429601161,
+          4.551106173823339,
+          0.403250138057553
+        ],
+        "peak_raw_accel_deg_s2": [
+          8.929704699757696,
+          1.653433215851768,
+          4.331296955882044,
+          10.989121438738866,
+          1.8671392471810364,
+          0.16543761683432462
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_135_head_down",
+      "status": "blocked",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -13.561 mm (convex hull)"
+    },
+    {
+      "name": "tilt_135_right_up",
+      "start_raw_deg": [
+        -113.98495912412042,
+        -68.37919344842432,
+        92.68689652645982,
+        -294.1043618095152,
+        46.48799135992991,
+        65.49992163199218
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.7065776206524985,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.7065776206524985
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.12980653433685,
+          8.606709150270246,
+          5.468215834772942,
+          0.843537814364095,
+          2.628772062826215,
+          1.6239857679177208
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          192.54887006889962,
+          69.31759322480386,
+          69.31759322480386,
+          231.05864408267954,
+          231.05864408267954,
+          231.05864408267954
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.584613304926116,
+          0.8696235862484721,
+          0.5967023646814598,
+          0.08987786106155507,
+          0.3843697865097504,
+          0.23926285782302878
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.35528737838858626,
+            0.007796938704506528,
+            0.004806084390853733,
+            0.036109274333002005,
+            0.10881632229177828,
+            0.0717973068173891
+          ],
+          [
+            0.007796938704506528,
+            0.3945796334962472,
+            0.25296015279744855,
+            0.013563046009310884,
+            0.1252330433473142,
+            0.07549077189364475
+          ],
+          [
+            0.0048060843908537335,
+            0.2529601527974485,
+            0.19054837253749862,
+            0.008927958552494866,
+            0.08866271224090576,
+            0.05079708416225831
+          ],
+          [
+            0.036109274333002005,
+            0.013563046009310884,
+            0.008927958552494866,
+            0.018914887110856596,
+            0.0006001914745922404,
+            0.011762503581298482
+          ],
+          [
+            0.10881632229177828,
+            0.1252330433473142,
+            0.08866271224090574,
+            0.0006001914745922404,
+            0.06063284083106361,
+            0.0004246763240963178
+          ],
+          [
+            0.0717973068173891,
+            0.07549077189364475,
+            0.05079708416225831,
+            0.011762503581298482,
+            0.0004246763240963178,
+            0.02899051504434181
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          21.959949995846056,
+          4.030170369336396,
+          10.559089531556223,
+          26.785714296012358,
+          4.5517857326087,
+          0.4033651851186528
+        ],
+        "peak_raw_accel_deg_s2": [
+          9.010762924524098,
+          1.6536881800009386,
+          4.332680743174737,
+          10.99090486677906,
+          1.8677211071573412,
+          0.16551167266066105
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_150_head_up",
+      "start_raw_deg": [
+        -24.279489746310105,
+        -53.509475581245596,
+        92.68688172726965,
+        -294.0446556325742,
+        46.487428808947605,
+        65.49990247678844
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.702398188266629,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.702398188266629
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.122950926894216,
+          8.60670930219417,
+          5.468215993696412,
+          0.8435378143640927,
+          2.628772062828679,
+          1.6239857679177934
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          201.87565420027784,
+          72.67523551210002,
+          72.67523551210002,
+          242.25078504033337,
+          242.25078504033337,
+          242.25078504033337
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5739812586001273,
+          0.8710151549907673,
+          0.5976020106140225,
+          0.08986798251235277,
+          0.37236662266171855,
+          0.2392655111980629
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.35435030895580655,
+            0.009199475598621634,
+            0.00571192286791601,
+            0.03610927433300202,
+            0.09681297002739189,
+            0.07179730681738912
+          ],
+          [
+            0.009199475598621634,
+            0.3945760449190169,
+            0.2529565665901132,
+            0.013557144281147853,
+            0.1252332148849706,
+            0.07549270871689721
+          ],
+          [
+            0.005711922867916011,
+            0.2529565665901131,
+            0.19054897833111903,
+            0.008923991188928962,
+            0.08866274474942994,
+            0.0507978068865155
+          ],
+          [
+            0.03610927433300202,
+            0.013557144281147853,
+            0.008923991188928962,
+            0.018914887110856596,
+            0.0006001820171188323,
+            0.0117625035812985
+          ],
+          [
+            0.09681297002739189,
+            0.1252332148849706,
+            0.08866274474942992,
+            0.0006001820171188323,
+            0.06063284083118906,
+            0.0004246701516182197
+          ],
+          [
+            0.07179730681738912,
+            0.07549270871689721,
+            0.05079780688651551,
+            0.0117625035812985,
+            0.0004246701516182197,
+            0.028990515044344384
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          0.1348026958871625,
+          7.652102675918485,
+          10.564822648457007,
+          26.78571429601144,
+          4.554118655053295,
+          0.40357939392341885
+        ],
+        "peak_raw_accel_deg_s2": [
+          0.05534321503622923,
+          3.141568949930132,
+          4.337385448058774,
+          10.996868690344272,
+          1.869692340411378,
+          0.16568942501467757
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1327
+    },
+    {
+      "name": "tilt_150_left_up",
+      "start_raw_deg": [
+        65.49210363333697,
+        -53.37605068907521,
+        92.68693907081173,
+        -294.0333785043304,
+        46.4871685273335,
+        65.49979605650606
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.701608789289565,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.701608789289565
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.12294265860452,
+          8.606709303236034,
+          5.468215978038512,
+          0.8435378143640908,
+          2.6287720628423417,
+          1.6239857679177203
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          201.96558632145533,
+          72.70761107572392,
+          72.70761107572392,
+          242.35870358574638,
+          242.35870358574638,
+          242.35870358574638
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5738872930418608,
+          0.8710249351494046,
+          0.597608619032768,
+          0.08986628843392472,
+          0.372256319864797,
+          0.23926593813300287
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.3543471800265167,
+            0.009211190717594133,
+            0.005719628709010852,
+            0.03610927433300204,
+            0.0967027124383478,
+            0.07179730681738922
+          ],
+          [
+            0.009211190717594133,
+            0.394575381148077,
+            0.25295590376172356,
+            0.013556163017383258,
+            0.125233247052816,
+            0.07549304945181051
+          ],
+          [
+            0.005719628709010853,
+            0.2529559037617235,
+            0.1905490817230428,
+            0.008923327084504213,
+            0.08866275037559608,
+            0.05079792737889057
+          ],
+          [
+            0.03610927433300204,
+            0.013556163017383258,
+            0.008923327084504214,
+            0.0189148871108566,
+            0.0006001333068800864,
+            0.01176250358129852
+          ],
+          [
+            0.0967027124383478,
+            0.125233247052816,
+            0.08866275037559607,
+            0.0006001333068800864,
+            0.060632840831884874,
+            0.00042463585927222404
+          ],
+          [
+            0.07179730681738922,
+            0.07549304945181051,
+            0.05079792737889057,
+            0.01176250358129852,
+            0.00042463585927222404,
+            0.02899051504434183
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          21.720583086953702,
+          7.685370041471047,
+          10.565891560327474,
+          26.785714296012607,
+          4.5545220757756075,
+          0.40359485136009854
+        ],
+        "peak_raw_accel_deg_s2": [
+          8.918294279604549,
+          3.1555502632807504,
+          4.338268907592484,
+          10.997995846466743,
+          1.8700496212056383,
+          0.16571275457172818
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1327
+    },
+    {
+      "name": "tilt_150_head_down",
+      "status": "blocked",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -9.760 mm (convex hull)"
+    },
+    {
+      "name": "tilt_150_right_up",
+      "start_raw_deg": [
+        -114.05032814374361,
+        -53.37886068913082,
+        92.68686576097494,
+        -294.0749122327699,
+        46.48770282864294,
+        65.4998544161477
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.70451615028033,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.70451615028033
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.122942844908248,
+          8.606709225481733,
+          5.468215908384475,
+          0.843537814364095,
+          2.6287720628348734,
+          1.623985767917721
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          201.9498901071538,
+          72.70196043857537,
+          72.70196043857537,
+          242.33986812858456,
+          242.33986812858456,
+          242.33986812858456
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5739072965888514,
+          0.8710332298087957,
+          0.5976128041976662,
+          0.0898730106066204,
+          0.3722754720246303,
+          0.23926415630035444
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.35434724690568487,
+            0.009211953836143712,
+            0.005719555104477981,
+            0.03610927433300206,
+            0.09672195959215364,
+            0.07179730681738912
+          ],
+          [
+            0.009211953836143712,
+            0.3945778656920211,
+            0.25295838595235626,
+            0.013560164229403352,
+            0.12523312815770493,
+            0.07549173194116643
+          ],
+          [
+            0.00571955510447798,
+            0.2529583859523562,
+            0.19054866984448154,
+            0.008926020809287135,
+            0.08866272823569982,
+            0.050797444251363594
+          ],
+          [
+            0.03610927433300206,
+            0.013560164229403352,
+            0.008926020809287137,
+            0.018914887110856593,
+            0.0006001605427727561,
+            0.011762503581298482
+          ],
+          [
+            0.09672195959215364,
+            0.12523312815770493,
+            0.0886627282356998,
+            0.0006001605427727561,
+            0.06063284083150424,
+            0.00042465466479498453
+          ],
+          [
+            0.07179730681738912,
+            0.07549173194116643,
+            0.050797444251363594,
+            0.011762503581298482,
+            0.00042465466479498453,
+            0.028990515044341837
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          21.981734192913095,
+          7.681786053245555,
+          10.561922277322852,
+          26.785714296011893,
+          4.552933419898999,
+          0.4034567542264072
+        ],
+        "peak_raw_accel_deg_s2": [
+          9.022114941217833,
+          3.1528884899159118,
+          4.335002686715668,
+          10.993845664608532,
+          1.8686918999399185,
+          0.16559354133521195
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_165_head_up",
+      "start_raw_deg": [
+        -24.792724582307283,
+        -38.50801181097177,
+        92.68685114765704,
+        -294.0967202167766,
+        46.48779860155674,
+        65.49996540236465
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.706042709160797,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.706042709160797
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.122880738339694,
+          8.606709142477149,
+          5.468215799893776,
+          0.8435378143640979,
+          2.6287720628205413,
+          1.6239857679177938
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          211.53539859769694,
+          76.1527434951709,
+          76.1527434951709,
+          253.84247831723633,
+          253.84247831723633,
+          253.84247831723633
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5646214097194245,
+          0.8722829291114065,
+          0.5984204180363077,
+          0.08987671192477008,
+          0.36105051822429807,
+          0.23926320477577923
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.3542353073498981,
+            0.010457621369105666,
+            0.006524905931136,
+            0.03610927433300206,
+            0.08549699391889341,
+            0.07179730681738924
+          ],
+          [
+            0.010457621369105666,
+            0.3945791768123845,
+            0.2529596965204404,
+            0.013562350036618504,
+            0.12523306592856423,
+            0.07549101844429315
+          ],
+          [
+            0.006524905931136,
+            0.25295969652044037,
+            0.19054844336002902,
+            0.008927485755033307,
+            0.08866271600965951,
+            0.05079717046000957
+          ],
+          [
+            0.03610927433300206,
+            0.013562350036618504,
+            0.008927485755033307,
+            0.018914887110856593,
+            0.0006002111079610887,
+            0.01176250358129852
+          ],
+          [
+            0.08549699391889341,
+            0.12523306592856423,
+            0.0886627160096595,
+            0.0006002111079610887,
+            0.06063284083077552,
+            0.000424690428444351
+          ],
+          [
+            0.07179730681738924,
+            0.07549101844429315,
+            0.050797170460009575,
+            0.01176250358129852,
+            0.000424690428444351,
+            0.028990515044344384
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          0.2596169569708932,
+          11.298573035936437,
+          10.559833527379837,
+          26.78571429601309,
+          4.5520547916605105,
+          0.4034038345436145
+        ],
+        "peak_raw_accel_deg_s2": [
+          0.10653527151927161,
+          4.636432689547225,
+          4.333286797138111,
+          10.99166779512245,
+          1.8679611641101042,
+          0.16553902156050318
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_165_left_up",
+      "start_raw_deg": [
+        64.70997223951444,
+        -38.37484930732173,
+        92.68697193498537,
+        -294.0969850410105,
+        46.48781721955296,
+        65.500119654286
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.706061246857171,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.706061246857171
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.12288073862555,
+          8.606709138350883,
+          5.468215815017985,
+          0.8435378143640956,
+          2.628772062800375,
+          1.6239857679177838
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          211.6202672450643,
+          76.18329620822314,
+          76.18329620822314,
+          253.94432069407713,
+          253.94432069407713,
+          253.94432069407713
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5645434582445722,
+          0.8722932271466493,
+          0.5984270997846876,
+          0.08987671106857634,
+          0.36095565115713046,
+          0.23926324826605855
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.35423530735144804,
+            0.010467953656124322,
+            0.006531607281000845,
+            0.03610927433300201,
+            0.08540200880560796,
+            0.07179730681738913
+          ],
+          [
+            0.010467953656124322,
+            0.394579184368801,
+            0.2529597050297614,
+            0.013562306736592793,
+            0.12523306421871275,
+            0.07549101313665708
+          ],
+          [
+            0.006531607281000846,
+            0.25295970502976134,
+            0.190548443908925,
+            0.008927458075017936,
+            0.08866271593743034,
+            0.050797169552552104
+          ],
+          [
+            0.03610927433300201,
+            0.013562306736592793,
+            0.008927458075017936,
+            0.018914887110856593,
+            0.0006002812318085303,
+            0.011762503581298479
+          ],
+          [
+            0.08540200880560796,
+            0.12523306421871275,
+            0.08866271593743033,
+            0.0006002812318085303,
+            0.060632840829753266,
+            0.000424740133817557
+          ],
+          [
+            0.07179730681738913,
+            0.07549101313665708,
+            0.050797169552552104,
+            0.011762503581298479,
+            0.000424740133817557,
+            0.028990515044344176
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          21.51772895843739,
+          11.330946285632852,
+          10.559778735285011,
+          26.785714296012998,
+          4.552048371277344,
+          0.40344039591625735
+        ],
+        "peak_raw_accel_deg_s2": [
+          8.829899283342005,
+          4.649706048503279,
+          4.333253888720536,
+          10.991641354566463,
+          1.8679540358334457,
+          0.16555362649714495
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "tilt_165_head_down",
+      "status": "blocked",
+      "reason": "Arm/environment clearance: ['collision_139', 'collision_519'], -1.139 mm (convex hull)"
+    },
+    {
+      "name": "tilt_165_right_up",
+      "start_raw_deg": [
+        -114.30308746132302,
+        -38.37765013331692,
+        92.68697633799076,
+        -294.09990074150653,
+        46.487884538718724,
+        65.49959702348153
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 7.706265345891893,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          7.706265345891893
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.1228807389114,
+          8.606709162356049,
+          5.468215850060775,
+          0.8435378143640935,
+          2.628772062867488,
+          1.6239857679177214
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          211.61762758787998,
+          76.1823459316368,
+          76.1823459316368,
+          253.94115310545598,
+          253.94115310545598,
+          253.94115310545598
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5645468108761974,
+          0.8722939369622108,
+          0.5984274722315726,
+          0.08987724258508491,
+          0.36095867444818247,
+          0.2392629246520176
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.3542353073529983,
+            0.010467931807530613,
+            0.006531542373351631,
+            0.03610927433300206,
+            0.08540544819192561,
+            0.07179730681738912
+          ],
+          [
+            0.010467931807530613,
+            0.39457938530735875,
+            0.25295990477187835,
+            0.013562764695023164,
+            0.1252330554988012,
+            0.07549089488161871
+          ],
+          [
+            0.006531542373351631,
+            0.25295990477187835,
+            0.19054840904764805,
+            0.008927769049822324,
+            0.08866271438535248,
+            0.05079713260351968
+          ],
+          [
+            0.03610927433300206,
+            0.013562764695023164,
+            0.008927769049822324,
+            0.018914887110856614,
+            0.0006000438150822477,
+            0.011762503581298503
+          ],
+          [
+            0.08540544819192561,
+            0.1252330554988012,
+            0.08866271438535248,
+            0.0006000438150822477,
+            0.06063284083317116,
+            0.00042457172384975325
+          ],
+          [
+            0.07179730681738912,
+            0.07549089488161871,
+            0.05079713260351968,
+            0.011762503581298503,
+            0.00042457172384975325,
+            0.02899051504434185
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 387,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          22.038243195408914,
+          11.329964722761561,
+          10.559497990179539,
+          26.785714296011687,
+          4.551944190431585,
+          0.40330255034388673
+        ],
+        "peak_raw_accel_deg_s2": [
+          9.043255184881497,
+          4.649180123647673,
+          4.333023921428894,
+          10.991350242883644,
+          1.8678618135258989,
+          0.1654926777693003
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1329
+    },
+    {
+      "name": "ceiling",
+      "start_raw_deg": [
+        -121.23139156481125,
+        -23.362286751094658,
+        92.70491385862303,
+        -283.7480101331306,
+        46.48876361904615,
+        65.46679031242161
+      ],
+      "status": "sampled_model_pass",
+      "duration_s": 6.9816330033055785,
+      "route": {
+        "version": 1,
+        "route": "direct checked recovery",
+        "waypoint_times_s": [
+          6.9816330033055785
+        ],
+        "checked_edges": 1,
+        "clearance_mm": 2.0,
+        "joint_order": null
+      },
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.122880739196988,
+          8.606744947358356,
+          5.468279962766823,
+          0.8435378143640928,
+          2.6287720633046603,
+          1.6239857679177214
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          225.98339386513754,
+          81.35402179144951,
+          81.35402179144951,
+          271.18007263816503,
+          271.18007263816503,
+          271.18007263816503
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.5504138142393581,
+          0.8710130267784055,
+          0.5978982903077071,
+          0.08801374116510317,
+          0.3459621119997854,
+          0.23965511881324944
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.35423530735454634,
+            0.01092679258750804,
+            0.006951538206340886,
+            0.03610927433300194,
+            0.07039359494057179,
+            0.07179730681738906
+          ],
+          [
+            0.01092679258750804,
+            0.39410929610455747,
+            0.2524899967516613,
+            0.01245186484042877,
+            0.12526718309536058,
+            0.07576789339888929
+          ],
+          [
+            0.006951538206340887,
+            0.2524899967516612,
+            0.19067442312633892,
+            0.008190075403829142,
+            0.08866935702947125,
+            0.05092289979006569
+          ],
+          [
+            0.03610927433300194,
+            0.01245186484042877,
+            0.008190075403829142,
+            0.01891488711085656,
+            0.0005851358956883046,
+            0.011762503581298458
+          ],
+          [
+            0.07039359494057179,
+            0.12526718309536058,
+            0.08866935702947125,
+            0.0005851358956883046,
+            0.06063284085742838,
+            0.0004140001812651032
+          ],
+          [
+            0.07179730681738906,
+            0.07576789339888929,
+            0.05092289979006569,
+            0.011762503581298458,
+            0.0004140001812651032,
+            0.028990515044341837
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 351,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          26.186297670941187,
+          16.53846898458947,
+          11.650664043355995,
+          26.785714300947976,
+          5.024632208055175,
+          0.4363511922615553
+        ],
+        "peak_raw_accel_deg_s2": [
+          11.893046435438169,
+          7.511286325212654,
+          5.291389039114599,
+          12.165283843737626,
+          2.28204020752195,
+          0.19817788127334496
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "geometry_sample_count": 1205
+    }
+  ],
+  "welding": {
+    "tool_id": "apg35f_air",
+    "seam_xy_m": [
+      -0.46,
+      0.0
+    ],
+    "wire_gap_m": 0.002,
+    "wire_to_surface_deg": 80.0,
+    "wire_axis": [
+      -0.17364817766693041,
+      0.0,
+      -0.984807753012208
+    ],
+    "prep_lift_m": 0.03,
+    "weld_start": {
+      "raw_deg": [
+        -23.725727591549813,
+        -90.26249681234603,
+        137.83223704019582,
+        -183.87054880210874,
+        20.716696734588524,
+        63.696779306275246
+      ],
+      "model_deg": [
+        0.0,
+        34.37525475252459,
+        -11.104592997227087,
+        -0.3916171923406182,
+        80.79736114294252,
+        0.4642692283970149
+      ],
+      "tcp_surface_frame_m": [
+        -0.4599999999999812,
+        -3.426078865054194e-17,
+        0.001999999999969443
+      ],
+      "wire_axis_surface_frame": [
+        -0.17364817766685353,
+        1.942890293094024e-16,
+        -0.9848077530122232
+      ],
+      "minimum_steel_clearance_mm": 1.8958101139424643
+    },
+    "prep": {
+      "raw_deg": [
+        -23.725727591549813,
+        -84.94389785578457,
+        136.08659948489824,
+        -184.01039580019378,
+        27.779356667961906,
+        63.84202024138573
+      ],
+      "model_deg": [
+        0.0,
+        29.05665579596313,
+        -9.35895544192951,
+        -0.25177019425558456,
+        73.73470120956914,
+        0.3190282932865287
+      ],
+      "tcp_surface_frame_m": [
+        -0.4599999999999842,
+        1.349831704744453e-17,
+        0.031999999999971385
+      ],
+      "wire_axis_surface_frame": [
+        -0.1736481776668599,
+        5.689893001203927e-16,
+        -0.9848077530122222
+      ],
+      "minimum_steel_clearance_mm": 31.89581011319545
+    },
+    "lowering": {
+      "description": "checked raised-tool approach, 30 mm above weld tip",
+      "dynamics": {
+        "raw_acceleration_deg_s2": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "max_static_torque_nm": [
+          8.136133719403821,
+          8.171770896651749,
+          5.400382561451448,
+          1.1431945880596026,
+          2.6287548801718543,
+          1.6239857679176548
+        ],
+        "gravity_policy": "all_direction_static_envelope",
+        "raw_model_acceleration_deg_s2": [
+          331.6499450003177,
+          119.39398020011436,
+          119.39398020011436,
+          397.9799340003812,
+          397.9799340003812,
+          397.9799340003812
+        ],
+        "commissioning_acceleration_deg_s2": 30.0,
+        "max_reduced_mass_row_sum": [
+          0.4769470338743125,
+          0.7268023750059295,
+          0.5167895298218053,
+          0.0868526872998974,
+          0.2754033013256574,
+          0.11560561053800633
+        ],
+        "reduced_mass_absolute_envelope": [
+          [
+            0.3544613929742458,
+            3.409332259184855e-05,
+            0.00012107434034131989,
+            0.04978898476447678,
+            0.0007441816552677459,
+            0.07179730681738902
+          ],
+          [
+            3.409332259184855e-05,
+            0.36350656206851334,
+            0.2379267880862067,
+            0.0002471973760931249,
+            0.12505705366716116,
+            3.068048536321171e-05
+          ],
+          [
+            0.00012107434034131989,
+            0.23792678808620674,
+            0.18997164141992048,
+            0.00010393183705045786,
+            0.08862704501503346,
+            3.904912325276655e-05
+          ],
+          [
+            0.04978898476447678,
+            0.0002471973760931249,
+            0.00010393183705045784,
+            0.02193464501488193,
+            0.0001863429521062201,
+            0.014591585355288893
+          ],
+          [
+            0.0007441816552677459,
+            0.12505705366716116,
+            0.08862704501503345,
+            0.0001863429521062201,
+            0.06063220432371567,
+            0.00015647371237311784
+          ],
+          [
+            0.07179730681738902,
+            3.068048536321171e-05,
+            3.9049123252766546e-05,
+            0.014591585355288893,
+            0.00015647371237311784,
+            0.028990515044339304
+          ]
+        ],
+        "torque_budget_nm": [
+          25.0,
+          15.0,
+          15.0,
+          4.375,
+          4.375,
+          4.375
+        ],
+        "model_sample_count": 81,
+        "qualification": "provisional CAD inertia; bounded acceleration design estimate"
+      },
+      "retiming_factor": 1.0,
+      "speed": {
+        "peak_raw_speed_deg_s": [
+          0.0,
+          5.0530476245695395,
+          2.044116537390514,
+          0.13451767288354424,
+          6.65630836121701,
+          0.13916815316048584
+        ],
+        "peak_raw_accel_deg_s2": [
+          0.0,
+          9.71264508952464,
+          5.0174230578524295,
+          0.2941739295295485,
+          12.471195479733613,
+          0.3019598183047307
+        ],
+        "additional_time_scale": 1.0,
+        "within_limits": true
+      },
+      "clearance_mm": 0.5
+    },
+    "weave": {
+      "report": {
+        "backend": "MuJoCo closed-chain kinematics + SciPy bounded least squares and cubic retiming",
+        "selected": "free_D1_equal_utilization",
+        "candidates": [
+          {
+            "name": "fixed_D1",
+            "feasible": true,
+            "time_scale": 5.665895047632721,
+            "geometric_path_checked": true,
+            "task_report": {
+              "max_tip_error_mm": 9.961015839854502e-05,
+              "max_wire_angle_error_deg": 2.4148365394514667e-06,
+              "samples": 401
+            },
+            "search_candidate": null,
+            "physical_design_time_scale": 3.614255279149164,
+            "native_mode2_feasibility": {
+              "requested_hz": 2.0,
+              "requested_timing_passes_guarded_model": false,
+              "native_guarded_speed_deg_s": [
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988
+              ],
+              "model_acceleration_deg_s2": [
+                0.07964576635743602,
+                34.98796380999863,
+                75.48134779849534,
+                1596.4960935135507,
+                94.96330896110736,
+                1901.5517000376392
+              ],
+              "requested_speed_fraction": [
+                0.0,
+                0.07648511521512565,
+                0.16503445154461502,
+                4.655705687012253,
+                0.20893806178073732,
+                5.554799066306589
+              ],
+              "requested_acceleration_fraction": [
+                0.0,
+                12.55559517767935,
+                12.555595177679352,
+                12.55559517767935,
+                12.55559517767935,
+                12.55559517767935
+              ],
+              "limiting_speed_joint": 6,
+              "limiting_acceleration_joint": 3,
+              "guarded_model_time_scale": 5.665895047632721,
+              "guarded_model_hz": 0.3529892423326168,
+              "guarded_model_feed_mm_s": 2.1179354539957007,
+              "hardware_qualified": false,
+              "changes_debug_command_limits": false,
+              "scope": "sampled provisional inertia acceleration box; other solutions may exist; no measured tracking or host/CAN timing qualification"
+            },
+            "peak_requested_deg_s": [
+              0.0,
+              5.258729156878245,
+              11.346933057315278,
+              320.102743825029,
+              14.36552294361588,
+              381.9198510510935
+            ],
+            "peak_executable_deg_s": [
+              0.0,
+              0.9281374103594773,
+              2.0026726513503883,
+              56.49641250569441,
+              2.5354375297894807,
+              67.40679942715575
+            ]
+          },
+          {
+            "name": "free_D1_equal_utilization",
+            "feasible": true,
+            "time_scale": 1.6108741004289768,
+            "geometric_path_checked": true,
+            "task_report": {
+              "max_tip_error_mm": 9.965188321689549e-05,
+              "max_wire_angle_error_deg": 2.561320938754782e-06,
+              "samples": 401
+            },
+            "search_candidate": null,
+            "physical_design_time_scale": 1.6108741004289768,
+            "native_mode2_feasibility": {
+              "requested_hz": 2.0,
+              "requested_timing_passes_guarded_model": false,
+              "native_guarded_speed_deg_s": [
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988
+              ],
+              "model_acceleration_deg_s2": [
+                1015.4328473471874,
+                77.47479361787215,
+                161.5782631537525,
+                66.71195417372307,
+                87.40414999548135,
+                167.24704923201512
+              ],
+              "requested_speed_fraction": [
+                0.5949236035785262,
+                0.0332330908033812,
+                0.06939562029362577,
+                0.039067405014926435,
+                0.037602925104729616,
+                0.09788237405213522
+              ],
+              "requested_acceleration_fraction": [
+                2.494151641131166,
+                2.4941516411311655,
+                2.4941516411311655,
+                2.494151641131166,
+                2.4941516411311655,
+                2.4941516411311655
+              ],
+              "limiting_speed_joint": 1,
+              "limiting_acceleration_joint": 1,
+              "guarded_model_time_scale": 1.6108741004289768,
+              "guarded_model_hz": 1.241561956621811,
+              "guarded_model_feed_mm_s": 7.449371739730865,
+              "hardware_qualified": false,
+              "changes_debug_command_limits": false,
+              "scope": "sampled provisional inertia acceleration box; other solutions may exist; no measured tracking or host/CAN timing qualification"
+            },
+            "peak_requested_deg_s": [
+              40.90393394131637,
+              2.284939011850528,
+              4.771291391420596,
+              2.686076908660214,
+              2.585386687017044,
+              6.729896306289829
+            ],
+            "peak_executable_deg_s": [
+              25.39238412885494,
+              1.4184466751573337,
+              2.9619269377724975,
+              1.6674654511764346,
+              1.6049588768784413,
+              4.177791612949549
+            ]
+          },
+          {
+            "name": "free_D1_motor_weighted",
+            "feasible": true,
+            "time_scale": 1.6140432516954686,
+            "geometric_path_checked": true,
+            "task_report": {
+              "max_tip_error_mm": 0.00010000687278727551,
+              "max_wire_angle_error_deg": 2.561320938754782e-06,
+              "samples": 401
+            },
+            "search_candidate": null,
+            "physical_design_time_scale": 1.6140432516954686,
+            "native_mode2_feasibility": {
+              "requested_hz": 2.0,
+              "requested_timing_passes_guarded_model": false,
+              "native_guarded_speed_deg_s": [
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988
+              ],
+              "model_acceleration_deg_s2": [
+                1008.4537831991737,
+                77.20007146643934,
+                161.03577640228775,
+                46.05856194024924,
+                87.1646852053002,
+                194.90340758300854
+              ],
+              "requested_speed_fraction": [
+                0.5931280387325922,
+                0.03324891381203522,
+                0.06944221080786478,
+                0.026189575500852536,
+                0.03765626241937549,
+                0.1144724122388399
+              ],
+              "requested_acceleration_fraction": [
+                2.503975027243062,
+                2.503975027243062,
+                2.503975027243062,
+                2.503975027243062,
+                2.503975027243062,
+                2.503975027243062
+              ],
+              "limiting_speed_joint": 1,
+              "limiting_acceleration_joint": 1,
+              "guarded_model_time_scale": 1.6140432516954686,
+              "guarded_model_hz": 1.2391241671492408,
+              "guarded_model_feed_mm_s": 7.434745002895445,
+              "hardware_qualified": false,
+              "changes_debug_command_limits": false,
+              "scope": "sampled provisional inertia acceleration box; other solutions may exist; no measured tracking or host/CAN timing qualification"
+            },
+            "peak_requested_deg_s": [
+              40.78047999629947,
+              2.2860269217886175,
+              4.774494719218084,
+              1.8006625721256835,
+              2.589053890640767,
+              7.870543310360686
+            ],
+            "peak_executable_deg_s": [
+              25.26603915568042,
+              1.4163356027710288,
+              2.958095896254772,
+              1.1156222550010515,
+              1.6040796229723675,
+              4.876290212231357
+            ]
+          },
+          {
+            "name": "free_D1_speed_weighted",
+            "feasible": true,
+            "time_scale": 1.6108741004289768,
+            "geometric_path_checked": true,
+            "task_report": {
+              "max_tip_error_mm": 9.965188321689549e-05,
+              "max_wire_angle_error_deg": 2.561320938754782e-06,
+              "samples": 401
+            },
+            "search_candidate": null,
+            "physical_design_time_scale": 1.6108741004289768,
+            "native_mode2_feasibility": {
+              "requested_hz": 2.0,
+              "requested_timing_passes_guarded_model": false,
+              "native_guarded_speed_deg_s": [
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988,
+                68.7549354156988
+              ],
+              "model_acceleration_deg_s2": [
+                1015.4328473471874,
+                77.47479361787215,
+                161.5782631537525,
+                66.71195417372307,
+                87.40414999548135,
+                167.24704923201512
+              ],
+              "requested_speed_fraction": [
+                0.5949236035785262,
+                0.0332330908033812,
+                0.06939562029362577,
+                0.039067405014926435,
+                0.037602925104729616,
+                0.09788237405213522
+              ],
+              "requested_acceleration_fraction": [
+                2.494151641131166,
+                2.4941516411311655,
+                2.4941516411311655,
+                2.494151641131166,
+                2.4941516411311655,
+                2.4941516411311655
+              ],
+              "limiting_speed_joint": 1,
+              "limiting_acceleration_joint": 1,
+              "guarded_model_time_scale": 1.6108741004289768,
+              "guarded_model_hz": 1.241561956621811,
+              "guarded_model_feed_mm_s": 7.449371739730865,
+              "hardware_qualified": false,
+              "changes_debug_command_limits": false,
+              "scope": "sampled provisional inertia acceleration box; other solutions may exist; no measured tracking or host/CAN timing qualification"
+            },
+            "peak_requested_deg_s": [
+              40.90393394131637,
+              2.284939011850528,
+              4.771291391420596,
+              2.686076908660214,
+              2.585386687017044,
+              6.729896306289829
+            ],
+            "peak_executable_deg_s": [
+              25.39238412885494,
+              1.4184466751573337,
+              2.9619269377724975,
+              1.6674654511764346,
+              1.6049588768784413,
+              4.177791612949549
+            ],
+            "reused_from": "free_D1_equal_utilization"
+          }
+        ],
+        "constraints": {
+          "joints": [
+            {
+              "joint": "A1",
+              "model": "8009P",
+              "rated_output_deg_s": 600.0,
+              "physical_design_deg_s": 300.0,
+              "deployment_deg_s": 68.7549354156988,
+              "joint_policy_speed_deg_s": null,
+              "native_guarded_speed_deg_s": 68.7549354156988,
+              "rated_output_torque_nm": 20,
+              "requested_torque_budget_nm": 25.0,
+              "torque_trip_nm": 31.25,
+              "torque_budget_nm": 25.0,
+              "internal_reduction": 9,
+              "protocol_vmax_rad_s": 45,
+              "reactive_trip_rad_s": 1.5,
+              "source": "https://github.com/dmBots/DM-J8009P-2EC/blob/42eaaf7f05cccba18d182b51504ee0349e16cff6/manual/DM-J8009P-2EC%20V1.1%20Gear%20Motor%20User%20Manual%20V1.0%202026-09-10.pdf",
+              "manual_page": 7
+            },
+            {
+              "joint": "A2",
+              "model": "4340P",
+              "rated_output_deg_s": 216.0,
+              "physical_design_deg_s": 108.0,
+              "deployment_deg_s": 68.7549354156988,
+              "joint_policy_speed_deg_s": null,
+              "native_guarded_speed_deg_s": 68.7549354156988,
+              "rated_output_torque_nm": 12,
+              "requested_torque_budget_nm": 15.0,
+              "torque_trip_nm": 18.75,
+              "torque_budget_nm": 15.0,
+              "internal_reduction": 40,
+              "protocol_vmax_rad_s": 10,
+              "reactive_trip_rad_s": 1.5,
+              "source": "https://github.com/dmBots/DM-J4340P-2EC/blob/98a29a9df67c83512795f8bb9ca2bdd2423f66dd/manual/DM-J4340P-2EC%20V1.1%20Geared%20Motor%20User%20Manual%20V1.4%202026-09-14.pdf",
+              "manual_page": 7
+            },
+            {
+              "joint": "A3",
+              "model": "4340P",
+              "rated_output_deg_s": 216.0,
+              "physical_design_deg_s": 108.0,
+              "deployment_deg_s": 68.7549354156988,
+              "joint_policy_speed_deg_s": null,
+              "native_guarded_speed_deg_s": 68.7549354156988,
+              "rated_output_torque_nm": 12,
+              "requested_torque_budget_nm": 15.0,
+              "torque_trip_nm": 18.75,
+              "torque_budget_nm": 15.0,
+              "internal_reduction": 40,
+              "protocol_vmax_rad_s": 10,
+              "reactive_trip_rad_s": 1.5,
+              "source": "https://github.com/dmBots/DM-J4340P-2EC/blob/98a29a9df67c83512795f8bb9ca2bdd2423f66dd/manual/DM-J4340P-2EC%20V1.1%20Geared%20Motor%20User%20Manual%20V1.4%202026-09-14.pdf",
+              "manual_page": 7
+            },
+            {
+              "joint": "A4",
+              "model": "4310P",
+              "rated_output_deg_s": 720.0,
+              "physical_design_deg_s": 360.0,
+              "deployment_deg_s": 68.7549354156988,
+              "joint_policy_speed_deg_s": null,
+              "native_guarded_speed_deg_s": 68.7549354156988,
+              "rated_output_torque_nm": 3.5,
+              "requested_torque_budget_nm": 4.375,
+              "torque_trip_nm": 5.46875,
+              "torque_budget_nm": 4.375,
+              "internal_reduction": 10,
+              "protocol_vmax_rad_s": 30,
+              "reactive_trip_rad_s": 1.5,
+              "source": "https://github.com/dmBots/DM-J4310P-2EC/blob/9e728c9a42b498380ae43964636b3d66d01f42c7/manual/DM-J4310P-2EC%20Geared%20Motor%20User%20Manual%20V1.3%202026-09-14.pdf",
+              "manual_page": 7
+            },
+            {
+              "joint": "A5",
+              "model": "4310P",
+              "rated_output_deg_s": 720.0,
+              "physical_design_deg_s": 360.0,
+              "deployment_deg_s": 68.7549354156988,
+              "joint_policy_speed_deg_s": null,
+              "native_guarded_speed_deg_s": 68.7549354156988,
+              "rated_output_torque_nm": 3.5,
+              "requested_torque_budget_nm": 4.375,
+              "torque_trip_nm": 5.46875,
+              "torque_budget_nm": 4.375,
+              "internal_reduction": 10,
+              "protocol_vmax_rad_s": 30,
+              "reactive_trip_rad_s": 1.5,
+              "source": "https://github.com/dmBots/DM-J4310P-2EC/blob/9e728c9a42b498380ae43964636b3d66d01f42c7/manual/DM-J4310P-2EC%20Geared%20Motor%20User%20Manual%20V1.3%202026-09-14.pdf",
+              "manual_page": 7
+            },
+            {
+              "joint": "A6",
+              "model": "4310P",
+              "rated_output_deg_s": 720.0,
+              "physical_design_deg_s": 360.0,
+              "deployment_deg_s": 68.7549354156988,
+              "joint_policy_speed_deg_s": null,
+              "native_guarded_speed_deg_s": 68.7549354156988,
+              "rated_output_torque_nm": 3.5,
+              "requested_torque_budget_nm": 4.375,
+              "torque_trip_nm": 5.46875,
+              "torque_budget_nm": 4.375,
+              "internal_reduction": 10,
+              "protocol_vmax_rad_s": 30,
+              "reactive_trip_rad_s": 1.5,
+              "source": "https://github.com/dmBots/DM-J4310P-2EC/blob/9e728c9a42b498380ae43964636b3d66d01f42c7/manual/DM-J4310P-2EC%20Geared%20Motor%20User%20Manual%20V1.3%202026-09-14.pdf",
+              "manual_page": 7
+            }
+          ],
+          "speed_fraction": 0.5,
+          "torque_fraction": 1.25,
+          "limit_profile": "weld",
+          "joint_motion_policy": {
+            "schema": "forge.arm_motion_policy",
+            "version": 1,
+            "angle_basis": "raw motor output shaft, degrees per second",
+            "max_speed_deg_s": {
+              "A1": null,
+              "A2": null,
+              "A3": null,
+              "A4": null,
+              "A5": null,
+              "A6": null
+            },
+            "basis": "Operator withdrew the temporary per-axis speed caps. All axes are null: no additional joint-specific speed cap. Existing physical, protocol, measured-speed guard and debug/transition limits remain separately applicable. Protocol VMAX is an encoding range, not a manufacturer operating-speed limit.",
+            "gearing": "No additional external ratio has been verified; preserve raw output-shaft units and calibration without dividing by internal gearing again.",
+            "hardware_qualified": false
+          },
+          "command_transport": "native position-velocity mode 2 via USB type 4",
+          "secondary_jog_smoothing": false,
+          "host_commissioning_ceiling_deg_s": 30,
+          "voltage_basis": "24 V specification, conservative across listed variants; not a measured supply voltage",
+          "torque_trip_fraction": 0.8,
+          "policy": "Planning torque may exceed rated output. The trip margin still applies. Continuous holding, overload duration and thermal duty are unqualified.",
+          "dynamics_qualified": false,
+          "hardware_qualified": false
+        },
+        "dynamics": {
+          "raw_acceleration_deg_s2": [
+            1015.4328473471874,
+            77.47479361787215,
+            161.5782631537525,
+            66.71195417372307,
+            87.40414999548135,
+            167.24704923201512
+          ],
+          "max_static_torque_nm": [
+            8.138147957203007,
+            8.144586126409077,
+            5.337119208231798,
+            1.143194588059605,
+            2.6287582102952087,
+            1.6239857679176535
+          ],
+          "gravity_policy": "all_direction_static_envelope",
+          "raw_model_acceleration_deg_s2": [
+            1015.4328473471874,
+            77.47479361787215,
+            161.5782631537525,
+            66.71195417372307,
+            87.40414999548135,
+            167.24704923201512
+          ],
+          "commissioning_acceleration_deg_s2": null,
+          "max_reduced_mass_row_sum": [
+            0.4773102257856364,
+            0.7211760202433065,
+            0.5084586866654192,
+            0.08736146394414107,
+            0.2734093012263359,
+            0.11611540679442234
+          ],
+          "reduced_mass_absolute_envelope": [
+            [
+              0.35462568612741047,
+              5.526580875317551e-05,
+              0.00013810717203060707,
+              0.04978898476447672,
+              0.0008997386728612275,
+              0.07180244324010418
+            ],
+            [
+              5.526580875317551e-05,
+              0.360918886094086,
+              0.2347748638167298,
+              0.0005016823678050335,
+              0.12463973306830914,
+              0.00028558908762331295
+            ],
+            [
+              0.00013810717203060707,
+              0.23477486381672977,
+              0.18625770654027696,
+              0.0002891362257375531,
+              0.08676783508004371,
+              0.0002310378306005488
+            ],
+            [
+              0.04978898476447672,
+              0.0005016823678050335,
+              0.0002891362257375531,
+              0.021934645014881946,
+              0.00025543021595091374,
+              0.01459158535528891
+            ],
+            [
+              0.0008997386728612275,
+              0.12463973306830914,
+              0.08676783508004371,
+              0.00025543021595091374,
+              0.06063232795270478,
+              0.000214236236466092
+            ],
+            [
+              0.07180244324010418,
+              0.00028558908762331295,
+              0.00023103783060054878,
+              0.01459158535528891,
+              0.000214236236466092,
+              0.028990515044339284
+            ]
+          ],
+          "torque_budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "model_sample_count": 9,
+          "qualification": "provisional CAD inertia; bounded acceleration design estimate",
+          "air_weld_acceleration_allocation": {
+            "schema": "forge.air_weld_acceleration_allocation",
+            "version": 1,
+            "policy": "path_proportional",
+            "requested_peak_deg_s2": [
+              2532.64350266948,
+              193.2338836483142,
+              403.0006902160551,
+              166.38972998545853,
+              217.99920415290435,
+              417.13950231637534
+            ],
+            "minimum_requested_acceleration_deg_s2": 1.0,
+            "allocation_weights_deg_s2": [
+              2532.64350266948,
+              193.2338836483142,
+              403.0006902160551,
+              166.38972998545853,
+              217.99920415290435,
+              417.13950231637534
+            ],
+            "common_scale": 0.4009379315631638,
+            "original_speed_weighted_acceleration_deg_s2": [
+              332.7780404040546,
+              119.80009454545966,
+              119.80009454545966,
+              399.3336484848655,
+              399.3336484848655,
+              399.3336484848655
+            ],
+            "acceleration_torque_reserve_fraction": 0.5,
+            "coupled_acceleration_demand_nm": [
+              6.554306064875408,
+              1.342647091630959,
+              0.9785427127135351,
+              0.9524084528561606,
+              0.5225907712053351,
+              1.3755071160411734
+            ],
+            "available_acceleration_torque_nm": [
+              8.430926021398497,
+              3.4277069367954613,
+              4.831440395884101,
+              1.6159027059701976,
+              0.8731208948523956,
+              1.3755071160411734
+            ],
+            "limiting_torque_axis": 6,
+            "hardware_qualified": false
+          }
+        },
+        "total_time_scale": 1.6108741004289768,
+        "automatic_retime": true,
+        "guarantee": "best of evaluated candidates; not a global optimum",
+        "physical_design_scope": "Provisional reduced inertia and trip-limited planning torque. Above-rated duty is unqualified. Native guard feasibility is reported separately.",
+        "switch_policy": "output gating only; inactive counterpart assumed to follow nominal trajectory"
+      },
+      "full_stroke_mm": 20.0,
+      "requested_hz": 2.0,
+      "effective_hz": 1.241561956621811,
+      "scope": "One fixed-chassis transverse cycle; chassis feed and arc are not simulated"
+    },
+    "source_sha256": {
+      "src/robot_description/tool_profiles/apg35f_air/profile.json": "71a8b57aa090b026418df0199c10525812bc0fb09586c3f385f1b97c585ba425",
+      "src/controls/controls/simulation/weave_xy_z.py": "821edc848a38e20b608ebf017ff0dc253b2f185c9ee607269d8397540053eb7c",
+      "src/controls/controls/controller/weld_plan.py": "983ad5fc0f372b2ad906589cdb36a312b136a9797a688985330f53f17261c710",
+      "src/controls/controls/weave_xy_z.py": "c18ad16a1fe41231d2c30db4d892545173d09c7d9378fde36c6dca197903f3ef"
+    }
+  },
+  "playback": {
+    "start": "stationary hanging boundary condition with exactly zero initial velocity",
+    "sequence": [
+      "static hang",
+      "checked recovery",
+      "weld-aligned prep hold",
+      "checked lowering",
+      "original weld-ready pose",
+      "one transverse weave cycle"
+    ],
+    "release_transient_included": false
+  },
+  "scope": [
+    "Static configurations are model-derived local potential minima, not measured encoder poses.",
+    "Unresolved contact-supported rests are not replaced with arbitrary frozen moving states.",
+    "Recovery/lowering/weave use kinematic playback of checked paths, not closed-loop control simulation.",
+    "Original calibration, cable/stop limits and production defaults remain unchanged."
+  ]
+}

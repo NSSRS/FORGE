@@ -468,10 +468,14 @@ class ModelTrackingTests(unittest.TestCase):
         for row in samples["blocked_correction_samples"]:
             reference = np.array(row["requested_raw_deg"])
             correction = np.array(row["tracker"]["target_correction_deg"])
-            # Preserve the historical block as evidence, then exercise the
-            # hardware policy: spatial warnings cannot throttle any correction.
-            with self.assertRaises(ValueError):
-                strict.check(reference + correction, clearance_mm=1.8)
+            # These archived blocks are all against preview_floor, which is
+            # now advisory in simulation too. Keep the recorded samples and
+            # verify the warning rather than reinstating the obsolete block.
+            self.assertTrue(strict.check(reference + correction, clearance_mm=1.8))
+            warnings = [pair for pair in strict.contact_report if pair['warning']]
+            self.assertTrue(warnings)
+            self.assertTrue(all('preview_floor' in pair['geom_names'] for pair in warnings))
+            self.assertFalse(any(pair['blocked'] for pair in warnings))
             self.assertTrue(geometry.check(reference + correction, clearance_mm=1.8))
             control.tracking_projection_scale = 1.0
             wanted = reference + correction * control.weld_correction_mask

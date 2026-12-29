@@ -52,22 +52,23 @@ class SessionOutputTests(unittest.TestCase):
 
     def test_cli_can_run_twice_without_output_argument(self):
         from controls.hardware import weld_app
+        from controls.tools.session_paths import main_output_path
 
         with tempfile.TemporaryDirectory() as directory, \
-                patch.object(weld_app, "new_session_report", side_effect=lambda root: new_session_report(Path(directory))), \
+                patch.object(weld_app, "main_output_path", side_effect=lambda: main_output_path(directory=directory)), \
                 patch.object(weld_app, "audit", return_value=dict(initial_issues=[], speed_report=dict(within_limits=True))), \
                 redirect_stdout(io.StringIO()):
             self.assertEqual(weld_app.main(["--audit"]), 0)
             self.assertEqual(weld_app.main(["--audit"]), 0)
-            root = Path(directory) / "build/weld"
-            self.assertEqual(len(list((root / "sessions").glob("*/session.json"))), 2)
-            self.assertEqual(json.loads((root / "latest/session.json").read_text())["initial_issues"], [])
+            reports = list((Path(directory) / "main3").rglob("session.json"))
+            self.assertEqual(len(reports), 2)
+            self.assertTrue(all(json.loads(p.read_text())["initial_issues"] == [] for p in reports))
 
     def test_explicit_output_keeps_existing_evidence_protected(self):
         from controls.hardware import weld_app
 
         with tempfile.TemporaryDirectory() as directory, \
-                patch.object(weld_app, "new_session_report") as allocate, \
+                patch.object(weld_app, "main_output_path") as allocate, \
                 patch.object(weld_app, "audit", return_value=dict(initial_issues=[], speed_report=dict(within_limits=True))), \
                 redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             path = Path(directory) / "custom.json"

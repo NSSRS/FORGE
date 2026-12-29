@@ -204,14 +204,14 @@ class WallCoordinator:
         self.source = "stopped"
 
     def stage_select(self, stage):
-        if stage not in ("crawl", "arm", "combined"):
+        if stage not in ("standby", "crawl", "arm", "combined"):
             raise ValueError("Unknown wall test stage")
         if stage in ("arm", "combined") and self.c.arm is None:
             raise ValueError("Arm owner unavailable")
         if stage in ("crawl", "combined") and self.c.chassis is None:
             raise ValueError("Chassis owner unavailable")
         self.interrupt()
-        self.c.select(stage != "crawl", stage == "combined")
+        self.c.select(stage in ("arm", "combined"), stage == "combined")
         self.stage = stage
         self.c.event("wall_stage", stage=stage, orientation="head_up_vertical")
 

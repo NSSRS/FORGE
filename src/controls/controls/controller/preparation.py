@@ -4,6 +4,44 @@ import math
 
 import numpy as np
 
+MAIN_PREPARATION_DEADLINE_S = 10.0
+
+
+def preparation_requirement(plan, deadline_s):
+    """Recompute the complete startup duration; never trust a saved pass flag."""
+    from .weld_plan import JointPath
+
+    if (isinstance(deadline_s, bool) or not isinstance(deadline_s, (int, float))
+            or not math.isfinite(deadline_s) or deadline_s <= 0):
+        raise ValueError("Preparation deadline must be finite and positive")
+    home = JointPath.from_document(plan['home'])
+    approach = JointPath.from_document(plan['approach'])
+    stops = plan.get('recovery', {}).get('waypoint_times_s', [home.duration])
+    settling = .2 * (len(stops) + 2)
+    nominal = home.duration + approach.duration + settling
+    endpoint = plan.get('endpoint_recovery')
+    if endpoint is not None:
+        nominal += JointPath.from_document(endpoint['path']).duration + .2
+    torque = None
+    dynamics = plan.get('transition_dynamics', {})
+    if 'reduced_mass_absolute_envelope' in dynamics:
+        peaks = np.maximum(home.peaks()[1], approach.peaks()[1])
+        estimate = (np.asarray(dynamics['max_static_torque_nm'])
+                    + np.asarray(dynamics['reduced_mass_absolute_envelope']) @ np.radians(peaks))
+        budget = np.asarray(dynamics['torque_budget_nm'])
+        torque = dict(model_peak_bound_nm=estimate.tolist(), budget_nm=budget.tolist(),
+                      margin_nm=(budget - estimate).tolist(),
+                      within_budget=bool(np.all(estimate <= budget + 1e-9)),
+                      gravity_policy=dynamics.get('gravity_policy'),
+                      scope='Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque')
+    return dict(deadline_s=float(deadline_s), nominal_total_s=float(nominal),
+                nominal_margin_s=float(deadline_s - nominal),
+                passes=bool(nominal <= deadline_s + 1e-9 and (torque is None or torque['within_budget'])),
+                torque_control=torque,
+                scope='Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding',
+                overrun_action='pause_with_arm_hold; no automatic retry or torque escalation',
+                hardware_qualified=False)
+
 
 def preparation_timing(home, approach, waypoint_times, speed_limits, acceleration_limits, target_s):
     """Report the requested budget separately from achievable/observed timing.

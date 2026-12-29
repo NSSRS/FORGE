@@ -1,6 +1,5 @@
 """FORGE Main Program for arm and chassis control. Default is simulation; hardware is explicit."""
 
-import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -16,9 +15,11 @@ import time
 from motors.arm_calibration import CalibrationMap, digest
 from motors.safety import SafetyLink
 from controls.controller.calibration import select_a1_encoder_branch, nearest_a1_recovery_branch
-from controls.controller.limits import MAX_PREPARATION_SPEED_DEG_S, WELD_RIG, arm_torque_trips
+from controls.controller.limits import WELD_RIG, arm_torque_trips
 from controls.tools.tracking import tracking_settings as selected_tracking_settings
-from controls.tools.session_paths import main2_output_path, main3_output_path
+from controls.tools.session_paths import main_output_path
+from .main_options import main_features
+from .welding_bridge import WelderMotionBridge
 from controls.controller.weld_plan import (
     Settings,
     WeldGeometry,
@@ -27,7 +28,7 @@ from controls.controller.weld_plan import (
 )
 from .weld_control import WeldController
 from controls.tools.planning import build_plan, controller_class, selected_tool_identity
-from .weld_recording import SessionJournal, cached_arm_evidence, cached_chassis_evidence, new_session_report
+from .weld_recording import SessionJournal, cached_arm_evidence, cached_chassis_evidence
 from .weld_dashboard import controller_presentation, state_summary, feedback_live_expected, chassis_summary
 
 
@@ -56,16 +57,17 @@ def make_window(args, mapping, initial, settings, root):
     from .weld_ports import ArmOwner, SimulatedArm, ChassisOwner
     from teleop.arm_telemetry_widgets import TelemetryPanel, AXIS_COLORS
 
-    main2 = getattr(args, "main_2", False)
-    main3 = getattr(args, "main_3", False)
-    if main3:
+    features = main_features(args)
+    simulated_welder, wall_mode = features.simulated_welder, features.wall
+    mounted = getattr(args, "mounted_recovery_context", None)
+    if mounted and args.execute:
+        raise ValueError("Mounted study integration is simulation-only")
+    if wall_mode:
         from dataclasses import replace
         settings = replace(settings, wall_gravity_envelope=True)
         from .wall_control import KeyboardIntent, WallCoordinator, WallChassisOwner
         from .wall_recording import arm_telemetry, export_session
-    session_output_path = main3_output_path if main3 else main2_output_path
-    if main2 and args.execute:
-        raise ValueError("MAIN 2.0 is simulation-only until the physical welder interfaces are commissioned")
+    session_output_path = main_output_path
     a1_trial = getattr(args, "weld_a1_shaper_only", False)
     tracker_settings = (
         selected_tracking_settings(weld_a1_shaper_only=a1_trial)
@@ -102,14 +104,13 @@ def make_window(args, mapping, initial, settings, root):
             self.safety_available = False
             self.controller = None
             self.wall = None
-            self.wall_keys = KeyboardIntent() if main3 else None
+            self.wall_keys = KeyboardIntent() if wall_mode else None
             self.wall_hold_after_reset = False
             self.welder = None
-            self.weld_pending = False
-            self.welder_event_id = 0
-            if main2:
+            if simulated_welder:
                 from welding_machine.cell import WeldingCell
                 self.welder = WeldingCell()
+            self.welding = WelderMotionBridge(self.welder)
             self.mapping, self.initial = mapping, list(initial)
             self.pending = None
             self.planning_started = None
@@ -130,7 +131,7 @@ def make_window(args, mapping, initial, settings, root):
             )
 
         def send(self, action, *values, remote=False):
-            if main3:
+            if wall_mode:
                 if action == "wall_reset_hold":
                     self.wall_hold_after_reset = True
                     action = "reset"
@@ -144,7 +145,7 @@ def make_window(args, mapping, initial, settings, root):
                 if action == "estop":
                     self.welder.stop("Software E-stop", estop=True)
                 elif action in ("pause", "disable", "select", "reset", "calculate", "initial",
-                                "welder_release", "welder_disarm"):
+                                "welder_release", "welder_disarm", "wall_stage", "wall_crawl", "wall_hold", "wall_reset_hold"):
                     self.welder.stop(action)
                 if action in ("welder_release", "welder_disarm"):
                     # A release must invalidate a press still waiting in the queue.
@@ -213,7 +214,7 @@ def make_window(args, mapping, initial, settings, root):
                 return
             if action == "reset":
                 with self.safety_lock:
-                    values = ((self.estop_generation, self.wall_hold_after_reset) if main3
+                    values = ((self.estop_generation, self.wall_hold_after_reset) if wall_mode
                               else (self.estop_generation,))
                     self.wall_hold_after_reset = False
             if action in ("pause", "disable", "select", "reset", "wall_stage"):
@@ -239,7 +240,7 @@ def make_window(args, mapping, initial, settings, root):
                 self.foreground.set()
             else:
                 self.foreground.clear()
-                if main3:
+                if wall_mode:
                     self.wall_keys.clear()
                 if self.welder is not None:
                     self.welder.stop("Window focus lost; explicitly re-arm")
@@ -287,7 +288,7 @@ def make_window(args, mapping, initial, settings, root):
                     return
                 self.resetting.set()
             try:
-                if not c.estopped and (not c.fault or (c.arm is None and not main3)):
+                if not c.estopped and (not c.fault or (c.arm is None and not wall_mode)):
                     raise ValueError("No E-stop or connected arm fault to reset")
                 self.clear_planning()
                 self.record_evidence("before_motor_reset")
@@ -303,7 +304,7 @@ def make_window(args, mapping, initial, settings, root):
                 if args.execute and not self.safety.connected:
                     raise ValueError(self.safety.error or "Safety link unavailable; reconnect is inhibited")
                 reset_started = time.monotonic()
-                if main3 and c.fault and not c.estopped:
+                if wall_mode and c.fault and not c.estopped:
                     c.emergency_stop()  # Close the faulted wheel bridge before query-only reconnect.
                 c.reconnect(evidence)
                 with self.safety_lock:
@@ -315,7 +316,7 @@ def make_window(args, mapping, initial, settings, root):
                 if interrupted:
                     # A new stop arrived during recovery; it wins over reset.
                     c.emergency_stop()
-                elif main3:
+                elif wall_mode:
                     self.wall.interrupt()
                     eligible = (hold_after and c.chassis is not None and self.foreground.is_set()
                                 and not self.focus_stop.is_set() and not self.finish.is_set()
@@ -341,30 +342,7 @@ def make_window(args, mapping, initial, settings, root):
                 self.record_evidence("after_motor_reset")
 
         def sync_welder(self):
-            if self.welder is None:
-                return
-            c = self.controller
-            self.welder.update_motion(c.state, allowed=self.motion_allowed(), fault=bool(c.fault))
-            value = self.welder.snapshot()
-            if self.weld_pending:
-                if value["state"] not in ("starting", "welding") or not self.motion_allowed() or c.state != "ready":
-                    self.weld_pending = False
-                    self.welder.stop("Weld start cancelled; explicitly re-arm")
-                elif value["motion_permitted"]:
-                    self.weld_pending = False
-                    try:
-                        c.start_weld()  # Revalidate the measured start after arc confirmation.
-                    except Exception:
-                        self.welder.stop("Motion start rejected; welding disarmed")
-                        raise
-            if c.state == "welding" and not value["motion_permitted"]:
-                self.welder.stop("Welder permission lost; welding motion paused")
-                c.pause(reason="Welder permission lost: " + value["reason"], cause="welder_interlock")
-            if self.journal is not None:
-                for event in value["events"]:
-                    if event["id"] > self.welder_event_id:
-                        self.journal.record(dict(kind="welder", simulated=True, **event))
-                        self.welder_event_id = event["id"]
+            self.welding.sync(self.controller, self.motion_allowed(), self.wall, self.journal)
 
         def handle_emergency(self):
             if self.estop_pending.is_set():
@@ -392,7 +370,7 @@ def make_window(args, mapping, initial, settings, root):
             self.recorded_events = len(c.events)
             if (
                 kind == "sample"
-                and not main3
+                and not wall_mode
                 and not events
                 and not c.arm_holding
                 and c.state not in c.ACTIVE
@@ -447,11 +425,10 @@ def make_window(args, mapping, initial, settings, root):
                 with self.safety_lock:
                     self.storage_opening = True
                 try:
-                    if main2 or main3:
-                        report_path = Path(getattr(args, "output", None) or
-                                           Path(args.journal_path).with_suffix(".json"))
-                        if report_path.exists():
-                            raise FileExistsError(f"Existing report is protected: {report_path}")
+                    report_path = Path(getattr(args, "output", None) or
+                                       Path(args.journal_path).with_suffix(".json"))
+                    if report_path.exists():
+                        raise FileExistsError(f"Existing report is protected: {report_path}")
                     journal = SessionJournal(args.journal_path)
                     with self.safety_lock:
                         interrupted = (self.finish.is_set() or
@@ -482,8 +459,6 @@ def make_window(args, mapping, initial, settings, root):
                         return False
                     error = "A new E-stop interrupted storage recovery; press R again when ready."
                 except OSError as exc:
-                    if not (main2 or main3):
-                        raise
                     error = str(exc)
                     self.storage_history.append(dict(
                         event="storage_failed", path=str(args.journal_path),
@@ -545,7 +520,8 @@ def make_window(args, mapping, initial, settings, root):
                             runtime_geometry_policy=("explicit mechanical guards; advisory scene in preview"
                                                      if args.execute else "full scene"),
                             spatial_clearance_policy="advisory" if args.execute else "enforced",
-                            preview_floor_policy="advisory",
+                            preview_floor_policy="strict" if mounted else "advisory",
+                            mounted_recovery=mounted,
                             a1_recovery_policy="nearest adjacent equivalent target from fresh stationary feedback" if args.execute else "explicit simulation branch",
                             continuous_weld=not getattr(args, "single_pass", False),
                             settings=asdict(settings),
@@ -561,7 +537,11 @@ def make_window(args, mapping, initial, settings, root):
                         self.journal.record(dict(kind="session_storage", **event))
                 # Load the model before opening hardware. This guard uses only
                 # cached six-axis feedback and never acquires a transport owner.
-                geometry = (WeldGeometry(mapping, enforce_spatial_clearance=not args.execute,
+                geometry_class = WeldGeometry
+                if mounted:
+                    from controls.controller.mounted_geometry import MountedGeometry
+                    geometry_class = MountedGeometry
+                geometry = (geometry_class(mapping, enforce_spatial_clearance=not args.execute,
                                          runtime_guards=bool(args.execute))
                             if args.arm else None)
                 if args.arm:
@@ -615,14 +595,14 @@ def make_window(args, mapping, initial, settings, root):
                     import yaml
 
                     chassis_config = yaml.safe_load(args.chassis_profile.read_text())
-                    if main3 and getattr(args, "wheel_torque_nm", None) is not None:
+                    if wall_mode and getattr(args, "wheel_torque_nm", None) is not None:
                         chassis_config["motor_driver"]["ros__parameters"]["max_torque_nm"] = args.wheel_torque_nm
                     if self.journal is not None:
                         self.journal.record(dict(
                             kind="chassis_configuration", profile=chassis_config,
                             profile_source=str(args.chassis_profile),
                         ))
-                    chassis = (WallChassisOwner if main3 else ChassisOwner)(
+                    chassis = (WallChassisOwner if wall_mode else ChassisOwner)(
                         chassis_config,
                         simulate=not args.execute,
                         execute=args.execute,
@@ -641,8 +621,10 @@ def make_window(args, mapping, initial, settings, root):
                     weld_response_profile=response_profile,
                     intent_pause_cause=self.intent_pause_cause,
                     gun_stop=(None if self.welder is None else self.welder.stop),
+                    preparation_deadline_s=settings.preparation_deadline_s,
+                    surface_departure_check=getattr(geometry, 'check_weld_departure', None),
                 )
-                if main3:
+                if wall_mode:
                     self.wall = WallCoordinator(c, self.wall_keys,
                         speed=getattr(args, "manual_speed_mm_s", 3.0) / 1000,
                         yaw=getattr(args, "manual_yaw_rad_s", .03))
@@ -663,7 +645,7 @@ def make_window(args, mapping, initial, settings, root):
                     self.heartbeat_expired = expired
                     if newly_expired:
                         self.focus_generation += 1
-                        if main3:
+                        if wall_mode:
                             self.wall_keys.clear()
                     if self.cancel.is_set() or newly_expired:
                         interrupted_planning = self.pending is not None
@@ -708,15 +690,17 @@ def make_window(args, mapping, initial, settings, root):
                             self.welder.service_start(*values)
                         elif action == "welder_inject" and self.welder is not None:
                             self.welder.inject(*values)
-                        elif action == "wall_stage" and main3:
+                        elif action == "wall_stage" and wall_mode:
                             self.clear_planning()
                             self.wall.stage_select(*values)
-                        elif action == "wall_crawl" and main3:
+                        elif action == "wall_crawl" and wall_mode:
                             self.wall.start_crawl()
-                        elif action == "wall_resume" and main3:
+                        elif action == "wall_resume" and wall_mode:
                             self.wall.resume_auto()
-                        elif action == "wall_hold" and main3:
+                        elif action == "wall_hold" and wall_mode:
                             self.wall.interrupt()
+                            if simulated_welder:
+                                c.pause(cause="chassis_hold")
                             if chassis is not None:
                                 chassis.request_hold()
                         elif action == "select":
@@ -777,6 +761,8 @@ def make_window(args, mapping, initial, settings, root):
                                     self.request["scene_fingerprint"] = (
                                         args.scene_fingerprint
                                     )
+                                if mounted:
+                                    self.request["mounted_recovery"] = mounted
                                 if response_profile is not None:
                                     self.request["weld_response_profile"] = response_profile
                                 self.pending = self.executor.submit(
@@ -793,12 +779,10 @@ def make_window(args, mapping, initial, settings, root):
                         elif action == "weld":
                             if self.welder is None:
                                 c.start_weld()
-                                if main3:
+                                if wall_mode:
                                     self.wall.start_weave()
                             else:
-                                c.validate_weld_start()
-                                self.welder.start_weld(*values)
-                                self.weld_pending = True
+                                self.welding.request_start(c, self.motion_allowed(), self.wall, *values)
                         if self.pending is not None and self.pending.done():
                             future, self.pending = self.pending, None
                             self.planning_started = None
@@ -834,14 +818,14 @@ def make_window(args, mapping, initial, settings, root):
                         self.sync_welder()
                     except Exception as exc:
                         c.fail(exc)
-                    if main3:
+                    if wall_mode:
                         if self.journal is not None and (self.journal.error or self.journal.dropped):
                             c.fail(RuntimeError("Wall evidence logging failed or dropped records; pause and inspect storage"))
-                        self.wall.tick(self.motion_allowed())
+                        self.wall.tick(self.motion_allowed() and self.welding.allows_wall_motion())
                     else:
                         c.tick()
                     if self.welder is not None:
-                        self.welder.update_motion(c.state, allowed=self.motion_allowed(), fault=bool(c.fault))
+                        self.welding.update_motion(c, self.motion_allowed(), self.wall)
                     self.record_evidence()
                     if c.plan is not displayed_plan:
                         displayed_plan = c.plan
@@ -879,7 +863,7 @@ def make_window(args, mapping, initial, settings, root):
                                 holding=c.arm_holding,
                                 measured_motion=c.motion_frequency.result if c.state == "welding" else None,
                                 planned_travel_deg=c.weld_travel_deg if c.plan is not None else None,
-                                reset_available=c.estopped or (c.fault is not None and (arm is not None or main3)),
+                                reset_available=c.estopped or (c.fault is not None and (arm is not None or wall_mode)),
                                 safety_available=self.safety_available,
                                 safety_error=self.safety.error,
                                 signal_light=c.signal_light,
@@ -966,7 +950,7 @@ def make_window(args, mapping, initial, settings, root):
                 if self.welder is not None:
                     self.welder.close()
                 self.report = dict(
-                    main_version="3.0 wall commissioning" if main3 else "2.0 experimental" if main2 else "1",
+                    main_version="3.0 unified", motion_mode=features.motion_mode, welder_mode=features.welder,
                     storage_recovery=list(self.storage_history),
                     welder=None if self.welder is None else self.welder.snapshot(),
                     schema="forge.weld_motion_session",
@@ -1007,7 +991,7 @@ def make_window(args, mapping, initial, settings, root):
                         dropped_records=self.journal.dropped,
                         error=self.journal.error,
                     )
-                if main3 and self.journal is not None:
+                if wall_mode and self.journal is not None:
                     try:
                         self.report["wall_exports"] = export_session(self.journal.path)
                     except Exception as exc:
@@ -1032,10 +1016,10 @@ def make_window(args, mapping, initial, settings, root):
             self.ui_screen = None
             self.screen_tracking = False
             self.state_severity = None
-            self.setWindowTitle(("FORGE MAIN 3.0 · Wall commissioning" if main3 else "FORGE MAIN 2.0 · Experimental" if main2 else "FORGE Main Program") + " · " + ("Supported hardware" if args.execute else "Offline simulation"))
+            self.setWindowTitle("FORGE MAIN 3.0 · Unified control" + " · " + ("Supported hardware" if args.execute else "Offline simulation"))
             layout = QtWidgets.QVBoxLayout(self)
             header = QtWidgets.QHBoxLayout()
-            title = QtWidgets.QLabel("FORGE  /  MAIN 3.0" if main3 else "FORGE  /  MAIN 2.0" if main2 else "FORGE  /  MAIN PROGRAM")
+            title = QtWidgets.QLabel("FORGE  /  MAIN 3.0")
             title.setObjectName("mainTitle")
             header.addWidget(title)
             header.addStretch()
@@ -1049,22 +1033,21 @@ def make_window(args, mapping, initial, settings, root):
             self.safety_label = QtWidgets.QLabel("Safety link initializing; X stops locally, R reconnects disarmed.")
             self.safety_label.setWordWrap(True)
             layout.addWidget(self.safety_label)
-            self.welder_banner = QtWidgets.QLabel("WELDER SIMULATED · E01 OFF · E02 OFF · Physical E-stop/feedback unconfigured" if main2 else "Welding gun stop: unconfigured (awaiting interface documentation).")
+            self.welder_banner = QtWidgets.QLabel("WELDER SIMULATED · E01 OFF · E02 OFF · Physical E-stop/feedback unconfigured" if simulated_welder else "MOTION ONLY · Actual welding output is not connected")
             self.welder_banner.setWordWrap(True)
             layout.addWidget(self.welder_banner)
             self.storage_controls = None
-            if main2 or main3:
-                self.storage_controls = QtWidgets.QWidget()
-                storage_row = QtWidgets.QHBoxLayout(self.storage_controls)
-                storage_row.setContentsMargins(0, 0, 0, 0)
-                label = QtWidgets.QLabel("R retries with your user log folder. You can also choose another writable folder.")
-                label.setWordWrap(True)
-                storage_row.addWidget(label, 1)
-                self.storage_folder_button = QtWidgets.QPushButton("Choose log folder…")
-                self.storage_folder_button.clicked.connect(self.choose_log_folder)
-                storage_row.addWidget(self.storage_folder_button)
-                self.storage_controls.hide()
-                layout.addWidget(self.storage_controls)
+            self.storage_controls = QtWidgets.QWidget()
+            storage_row = QtWidgets.QHBoxLayout(self.storage_controls)
+            storage_row.setContentsMargins(0, 0, 0, 0)
+            label = QtWidgets.QLabel("R retries with your user log folder. You can also choose another writable folder.")
+            label.setWordWrap(True)
+            storage_row.addWidget(label, 1)
+            self.storage_folder_button = QtWidgets.QPushButton("Choose log folder…")
+            self.storage_folder_button.clicked.connect(self.choose_log_folder)
+            storage_row.addWidget(self.storage_folder_button)
+            self.storage_controls.hide()
+            layout.addWidget(self.storage_controls)
             self.next_action = QtWidgets.QLabel()
             self.next_action.setWordWrap(True)
             self.output_label = QtWidgets.QLabel("Arm output OFF · Chassis output OFF · Arm hold inactive")
@@ -1135,7 +1118,7 @@ def make_window(args, mapping, initial, settings, root):
             self.motion_progress.setRange(0, 1000)
             self.motion_progress.hide()
             layout.addWidget(self.motion_progress)
-            self.preparation_label = QtWidgets.QLabel(f"Preparation goal {settings.preparation_target_s:g} s · No measured run yet")
+            self.preparation_label = QtWidgets.QLabel(f"Preparation requirement ≤{settings.preparation_target_s:g} s · No measured run yet")
             layout.addWidget(self.preparation_label)
             self.content = content = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
             self.preview = None
@@ -1150,25 +1133,32 @@ def make_window(args, mapping, initial, settings, root):
                 self.worker.preview_mapping.connect(self.preview.set_mapping)
             self.tabs = QtWidgets.QTabWidget()
             self.wall_panel = None
-            if main3:
-                from .main3_panel import WallPanel
-                self.wall_panel = WallPanel(self.worker, self)
+            if wall_mode:
+                from .wall_panel import WallPanel
+                self.wall_panel = WallPanel(self.worker, self, mounting_label=(
+                    f"{mounted['tilt_deg']:g}° TILT / {mounted['heading_deg']:g}° HEADING"
+                    if mounted else None))
                 wall_scroll = QtWidgets.QScrollArea()
                 wall_scroll.setWidgetResizable(True)
                 wall_scroll.setWidget(self.wall_panel)
-                self.tabs.addTab(wall_scroll, "Wall tests / MAIN 3.0")
+                self.tabs.addTab(wall_scroll, "Wall motion")
                 self.arm.hide()
                 self.chassis.hide()
                 self.buttons["weld"].setText("3  Start weave")
                 self.welder_banner.setText("MOTION REHEARSAL · Actual arc output is not connected · Head-up vertical wall")
+                if mounted:
+                    self.welder_banner.setText(
+                        f"MOUNTED SIMULATION · Tilt {mounted['tilt_deg']:g}° from upright · "
+                        f"Heading {mounted['heading_deg']:g}° · Static hang → prep → weld · "
+                        "Actual arc output is not connected")
             self.welder_panel = None
-            if main2:
-                from .main2_panel import WeldingPanel
+            if simulated_welder:
+                from .welder_panel import WeldingPanel
                 self.welder_panel = WeldingPanel(self.worker.send)
                 welder_scroll = QtWidgets.QScrollArea()
                 welder_scroll.setWidgetResizable(True)
                 welder_scroll.setWidget(self.welder_panel)
-                self.tabs.addTab(welder_scroll, "Welding / MAIN 2.0")
+                self.tabs.addTab(welder_scroll, "Welding simulator")
             telemetry_page = QtWidgets.QWidget()
             telemetry_layout = QtWidgets.QVBoxLayout(telemetry_page)
             legend = QtWidgets.QLabel("30 s trends · Torque: axis color · Temperature: motor orange / MOS purple")
@@ -1258,6 +1248,12 @@ def make_window(args, mapping, initial, settings, root):
                 self.controller_label.setText("Tracker: PID with A1 weld correction off")
             self.weld_run_label = QtWidgets.QLabel(f"Welding: one planned pass ({settings.cycles} cycles), then hold." if getattr(args, "single_pass", False) else "Welding: continuous until Pause / Hold.")
             self.preparation_route_label = QtWidgets.QLabel("Route: " + ("optimized staging" if settings.optimize_preparation else "saved standby") + f" · request {settings.max_speed_deg_s:g}°/s · lift {settings.approach_lift_m*1000:g} mm · final lowering minimum {settings.lowering_min_s:g} s")
+            if mounted:
+                self.preparation_route_label.setText(
+                    f"Mounted simulation: {mounted['tilt_deg']:g}° / heading {mounted['heading_deg']:g}° · "
+                    "stationary hang → prep → weld. TCP standoff: prep 32 mm, weld 2 mm; "
+                    "minimum modeled clearance: recovery 2 mm, approach/weave 0.5 mm. "
+                    "Distances are along the steel normal; preview uses the chassis frame.")
             self.tracking_label = QtWidgets.QLabel()
             self.message_detail = QtWidgets.QLabel()
             self.fault_detail = QtWidgets.QLabel()
@@ -1288,7 +1284,7 @@ def make_window(args, mapping, initial, settings, root):
             self.evidence_warning.setStyleSheet("color: #a52c35")
             self.evidence_warning.hide()
             layout.addWidget(self.evidence_warning)
-            note = QtWidgets.QLabel(("Simulated welding · Pause clears E01/E02 and retains arm hold · X latches stop" if main2 else "Motion only · Pause retains arm hold · Disable / fault / close removes torque"))
+            note = QtWidgets.QLabel(("Simulated welding · Pause clears E01/E02 and retains arm hold · X latches stop" if simulated_welder else "Motion only · Pause retains arm hold · Disable / fault / close removes torque"))
             note.setProperty("weldTextRole", "caption")
             note.setWordWrap(True)
             layout.addWidget(note)
@@ -1473,11 +1469,11 @@ def make_window(args, mapping, initial, settings, root):
                 measured = value.get("preparation_elapsed_s")
                 self.preparation_label.setText(
                     f"Preparation · {'measured —' if measured is None else f'measured {measured:.2f} s'}"
-                    f" / nominal {preparation['nominal_total_s']:.2f} s / goal {preparation['target_s']:.2f} s"
-                    + (" · nominal goal exceeded" if not preparation["nominal_meets_target"] else "")
+                    f" / nominal {preparation['nominal_total_s']:.2f} s / requirement ≤{preparation['target_s']:.2f} s"
+                    + (" · requirement exceeded" if not preparation["nominal_meets_target"] else "")
                 )
             else:
-                self.preparation_label.setText(f"Preparation goal {settings.preparation_target_s:g} s · No accepted timing")
+                self.preparation_label.setText(f"Preparation requirement ≤{settings.preparation_target_s:g} s · No accepted timing")
             if value.get("journal_error") or value.get("journal_dropped"):
                 self.journal_label.setText(
                     f"Evidence incomplete: {value.get('journal_error') or ''}; "
@@ -1505,7 +1501,7 @@ def make_window(args, mapping, initial, settings, root):
                 title += ": " + (message if len(message) <= 220 else message[:217] + "…")
             self.state_label.setText(title)
             self.state_label.setToolTip(value["message"])
-            if main3 and severity not in ("fault", "blocked"):
+            if wall_mode and severity not in ("fault", "blocked"):
                 stage = (value.get("wall") or {}).get("stage", "standby")
                 if stage == "standby":
                     action = "Choose Crawl only, Arm recovery + weave, or Combined below."
@@ -1600,7 +1596,7 @@ def make_window(args, mapping, initial, settings, root):
                 )
             self.buttons["initial"].setEnabled(value["state"] == "planned")
             self.buttons["weld"].setEnabled(value["state"] == "ready" and (
-                not main2 or value.get("welder", {}).get("state") == "ready"))
+                not simulated_welder or value.get("welder", {}).get("state") == "ready"))
             self.buttons["reset"].setEnabled(bool(value.get("reset_available")))
             if self.storage_controls is not None:
                 storage = bool(value.get("storage_recovery"))
@@ -1733,6 +1729,8 @@ def make_window(args, mapping, initial, settings, root):
                 event.ignore()
             else:
                 self.timer.stop()
+                if self.wall_panel is not None:
+                    self.wall_panel.detach()
                 if self.preview is not None:
                     self.preview.shutdown()
                 event.accept()
@@ -1744,243 +1742,9 @@ def main(argv=None):
     from robot_description.paths import model_directory
 
     root = Path(__file__).resolve().parents[4]
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--main-2", action="store_true", help="experimental MAIN 2.0 with simulated welding; no physical welder output")
-    parser.add_argument("--main-3", action="store_true", help="wall commissioning with WASD chassis override and torque records")
-    parser.add_argument("--wheel-torque-nm", type=float, default=None, help="wall wheel cap, 12-20 Nm; default from wall profile")
-    parser.add_argument("--manual-speed-mm-s", type=float, default=3.0)
-    parser.add_argument("--manual-yaw-rad-s", type=float, default=.03)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--execute", action="store_true")
-    mode.add_argument("--simulate", action="store_true")
-    mode.add_argument(
-        "--audit",
-        action="store_true",
-        help="offline initial-pose and speed audit; opens no hardware",
-    )
-    mode.add_argument(
-        "--plan-only",
-        action="store_true",
-        help="solve and validate complete motion offline, without motor owners",
-    )
-    parser.add_argument(
-        "--arm",
-        action="store_true",
-        help="make the arm owner available; UI motion starts OFF",
-    )
-    parser.add_argument(
-        "--chassis",
-        action="store_true",
-        help="make the chassis owner available; UI feed starts OFF",
-    )
-    parser.add_argument("--supported", action="store_true")
-    parser.add_argument("--a2-rest-recovery", action="store_true",
-                        help="explicit supported retreat from the recorded mounted A2 CW rest stop, inward only at <=1 deg/s")
-    parser.add_argument("--mapping-confirmed", action="store_true")
-    parser.add_argument("--port", default="/dev/ttyACM0")
-    parser.add_argument(
-        "--mapping",
-        type=Path,
-        default=None,
-    )
-    parser.add_argument(
-        "--initial-pose",
-        type=Path,
-        default=None,
-    )
-    parser.add_argument(
-        "--a1-encoder-turns",
-        type=int,
-        choices=(-1, 0, 1),
-        default=0,
-        help="initial A1 branch relative to the saved mapping; hardware Calculate selects the nearest equivalent target from fresh feedback; simulation keeps this branch",
-    )
-    start_mode = parser.add_mutually_exclusive_group()
-    start_mode.add_argument(
-        "--demo-initial",
-        action="store_true",
-        help="simulation-only interior pose; never a hardware substitute",
-    )
-    start_mode.add_argument(
-        "--start-report",
-        type=Path,
-        help="offline only: initialize fake shafts from a saved six-axis disabled diagnostic",
-    )
-    parser.add_argument(
-        "--no-preview", action="store_true", help="disable the embedded 3D renderer"
-    )
-    parser.add_argument(
-        "--arm-profile",
-        type=Path,
-        help="arm rig file (default: 125%% rated-torque welding profile for planning and hardware)",
-    )
-    parser.add_argument(
-        "--chassis-profile", type=Path,
-        default=None,
-        help="wheel mapping and limits; default is the commissioned four-motor split-bus profile",
-    )
-    parser.add_argument(
-        "--profile",
-        choices=("debug", "weld"),
-        default="debug",
-        help="weld uses the original 2 Hz target and native guarded model limits; debug retains low-speed policy",
-    )
-    parser.add_argument("--hz", type=float)
-    parser.add_argument("--amplitude-mm", type=float, default=10.0)
-    parser.add_argument("--feed-mm-s", type=float)
-    parser.add_argument(
-        "--cycles", type=int, default=6,
-        help="cycles in the checked plan/preview block; the panel repeats it until Pause unless --single-pass is set",
-    )
-    parser.add_argument(
-        "--tracker", choices=("pid", "paced"), default="pid",
-        help="PID position tracking with bounded velocity feedforward (default), or legacy feedback-paced preparation",
-    )
-    parser.add_argument(
-        "--weld-a1-shaper-only", action="store_true",
-        help="Arm-only PID trial: omit A1 host correction during welding and retain command shaping",
-    )
-    parser.add_argument(
-        "--weld-response-profile", type=Path,
-        help="Explicit provisional A1/A6 periodic response profile for continuous arm-only welding",
-    )
-    parser.add_argument(
-        "--single-pass", action="store_true",
-        help="stop and hold after the planned --cycles; by default welding repeats until Pause / Hold",
-    )
-    parser.add_argument(
-        "--optimize-preparation",
-        action="store_true",
-        help="compare shorter checked staging poses within selected limits; explicitly permits them on hardware",
-    )
-    parser.add_argument("--preparation-planner", choices=("direct-first", "staged"),
-                        default="direct-first", help="prefer a checked direct raised approach, or compare all staging candidates")
-    parser.add_argument(
-        "--approach-lift-mm",
-        type=float,
-        default=0.0,
-        help="require a checked raised-tool approach at this height above the weld point (0–150 mm); 0 retains automatic route selection",
-    )
-    parser.add_argument(
-        "--lowering-seconds",
-        type=float,
-        default=0.0,
-        help="minimum duration of the final lowering move; requires --approach-lift-mm, leaves earlier moves unchanged (0 keeps existing timing)",
-    )
-    parser.add_argument(
-        "--prep-seconds",
-        type=float,
-        help="total preparation timing goal: Main 1.0 weld profile 10 s, otherwise 5 s; does not override limits",
-    )
-    parser.add_argument(
-        "--time-scale",
-        type=float,
-        default=1.0,
-        help="explicit common slowdown of arm frequency and chassis feed",
-    )
-    parser.add_argument(
-        "--strict-timing",
-        action="store_true",
-        help="reject infeasible timing instead of automatically slowing it",
-    )
-    parser.add_argument(
-        "--lock-base-yaw",
-        action="store_true",
-        help="retain the old fixed-D1 experiment instead of using D1 redundancy",
-    )
-    parser.add_argument(
-        "--max-speed-deg-s",
-        type=float,
-        help=f"preparation speed request: Main 1.0 weld profile 30 deg/s, otherwise 5 deg/s; maximum {MAX_PREPARATION_SPEED_DEG_S:g}; motor guards still apply",
-    )
-    parser.add_argument(
-        "--solution",
-        type=Path,
-        help="reuse a CMA-ES candidate; revalidate fingerprints and the complete route",
-    )
-    parser.add_argument(
-        "--output", type=Path,
-        help="optional new report path (default under build/weld/apg35f_air/sessions/ for air or build/weld/sessions/ for water)",
-    )
-    args = parser.parse_args(argv)
-    if args.main_2 and args.main_3:
-        parser.error("Select one Main version")
-    if args.main_3:
-        if not args.execute:
-            os.environ["ROS_DOMAIN_ID"] = "97"
-        if args.execute and not args.supported:
-            parser.error("Wall hardware requires --supported, including chassis-only operation")
-        if not 0 < args.manual_speed_mm_s <= 12 or not 0 < args.manual_yaw_rad_s <= .07:
-            parser.error("Manual wall speed must be 0-12 mm/s and yaw 0-0.07 rad/s")
-        if args.wheel_torque_nm is not None and not 12 <= args.wheel_torque_nm <= 20:
-            parser.error("Wheel torque selection must be 12-20 Nm")
-        if args.feed_mm_s is None:
-            args.feed_mm_s = 3.0
-    if args.chassis_profile is None:
-        args.chassis_profile = root / "src/bringup/config" / (
-            "chassis_wall_test.yaml" if args.main_3 else "chassis_four_motor_bench.yaml")
-    if args.main_2:
-        os.environ["ROS_DOMAIN_ID"] = "96"
-    if args.main_2 and args.execute:
-        parser.error("MAIN 2.0 currently supports simulation only; use the existing Main Program for commissioned motion")
-    from controls.tools.context import current_tool_id
-    if current_tool_id() == "apg35f_air" and args.weld_response_profile is not None:
-        parser.error("APG35F has no measured response profile; APW503 compensation belongs to the water-cooled gun only")
-    # Operator-selected Main 1.0 preparation speed; debug and MAIN 2.0 retain
-    # their previous commissioning defaults. Explicit CLI values always win.
-    faster_preparation = not (args.main_2 or args.main_3) and args.profile == "weld"
-    if args.max_speed_deg_s is None:
-        args.max_speed_deg_s = 30.0 if faster_preparation else 5.0
-    if args.prep_seconds is None:
-        args.prep_seconds = 10.0 if faster_preparation else 5.0
-    experiment = json.loads(
-        (root / "src/controls/config/weld_experiment.json").read_text()
-    )
-    if args.hz is None:
-        args.hz = experiment["frequency_hz"] if args.profile == "weld" else 2.0
-    if args.feed_mm_s is None:
-        args.feed_mm_s = (
-            args.hz * experiment["feed_distance_per_cycle_mm"]
-            if args.profile == "weld"
-            else 12.0
-        )
-    if args.optimize_preparation and args.audit:
-        parser.error("--optimize-preparation requires planning; it is unavailable with --audit")
-    if args.weld_a1_shaper_only and (
-        args.tracker != "pid" or not args.arm or args.chassis or args.plan_only or args.audit
-    ):
-        parser.error("--weld-a1-shaper-only requires a live panel with --arm alone and --tracker pid")
-    args.weld_response_document = None
-    if args.weld_response_profile is not None:
-        if (args.tracker != "pid" or not args.arm or args.chassis or args.plan_only
-                or args.audit or args.single_pass or args.weld_a1_shaper_only):
-            parser.error("--weld-response-profile requires continuous --arm alone, --tracker pid, and no A1 isolation switch")
-        try:
-            args.weld_response_document = json.loads(args.weld_response_profile.read_text())
-            if not isinstance(args.weld_response_document, dict):
-                raise ValueError("Expected a response profile object")
-        except (OSError, ValueError) as exc:
-            parser.error(f"Cannot read weld response profile: {exc}")
-    if args.a2_rest_recovery and not (args.execute and args.arm and args.supported):
-        parser.error("--a2-rest-recovery requires --execute --arm --supported")
-    if args.execute:
-        if not (args.arm or args.chassis):
-            parser.error("Select --arm and/or --chassis explicitly for hardware")
-        if args.arm and not args.supported:
-            parser.error("Arm hardware requires --supported")
-        if args.chassis and not args.mapping_confirmed:
-            parser.error("Chassis hardware requires --mapping-confirmed")
-        if args.demo_initial:
-            parser.error("--demo-initial is simulation-only")
-        if args.start_report:
-            parser.error(
-                "--start-report is offline-only; hardware always uses fresh feedback"
-            )
-    else:
-        if not (args.arm or args.chassis):
-            args.arm = args.chassis = True
-    if args.start_report and args.audit:
-        parser.error("--start-report requires simulation or --plan-only")
+    from .main_options import parse_main_options
+    args = parse_main_options(argv, root)
+    features = main_features(args)
     output = args.output
     try:
         from motors.arm_calibration import CHASSIS_MAPPING, CHASSIS_STANDBY
@@ -1988,17 +1752,17 @@ def main(argv=None):
         if args.arm_profile is None:
             args.arm_profile = config / WELD_RIG
         if args.mapping is None:
-            args.mapping = config / (CHASSIS_MAPPING if args.main_3 or (args.execute and args.arm) else "arm_calibration_measured.json")
+            args.mapping = config / (CHASSIS_MAPPING if features.wall or args.mounted_recovery_report or (args.execute and args.arm) else "arm_calibration_measured.json")
         if args.initial_pose is None:
             args.initial_pose = config / (CHASSIS_STANDBY if args.mapping.name == CHASSIS_MAPPING else "arm_initial_measured.json")
-        from controls.tools.context import uses_tool_profile
+        from controls.tools.context import uses_tool_profile, current_tool_id
         validate_tool = uses_tool_profile(current_tool_id()) or (args.execute and args.arm)
         tool_identity = selected_tool_identity() if validate_tool else None
         if (tool_identity is not None and args.weld_response_document is not None
                 and args.weld_response_document.get("scene_fingerprint") != tool_identity["scene_fingerprint"]):
             raise ValueError("Response profile belongs to a different model. "
                              "The archived v7 response cannot be applied to the corrected gun mass.")
-        if output is not None and not (args.main_2 and not args.audit and not args.plan_only) and output.exists():
+        if output is not None and (args.audit or args.plan_only) and output.exists():
             raise ValueError("Output already exists; omit --output to save a new session automatically")
         mapping = CalibrationMap(json.loads(args.mapping.read_text()))
         if args.execute and args.arm:
@@ -2018,7 +1782,7 @@ def main(argv=None):
         if args.demo_initial:
             initial = list(mapping.simulation_pose().values())
         settings = Settings(
-            wall_gravity_envelope=args.main_3,
+            wall_gravity_envelope=features.wall,
             hz=args.hz,
             amplitude_m=args.amplitude_mm / 1000,
             feed_m_s=args.feed_mm_s / 1000,
@@ -2033,15 +1797,16 @@ def main(argv=None):
                 json.loads(args.solution.read_text()) if args.solution else None
             ),
             preparation_target_s=args.prep_seconds,
+            preparation_deadline_s=args.prep_seconds,
             optimize_preparation=args.optimize_preparation,
             approach_lift_m=args.approach_lift_mm / 1000,
             lowering_min_s=args.lowering_seconds,
             preparation_planner=args.preparation_planner,
         )
+        from controls.tools.mounted_session import apply_main_options
+        initial, settings = apply_main_options(args, mapping, settings, initial)
         if output is None:
-            output = main3_output_path() if args.main_3 else main2_output_path() if args.main_2 else new_session_report(root)
-            if not (args.main_2 or args.main_3):
-                print(f"Latest session: {root / 'build/weld/latest'}", flush=True)
+            output = main_output_path()
         if args.audit:
             result = audit(
                 dict(
@@ -2071,6 +1836,8 @@ def main(argv=None):
                     settings=asdict(settings),
                     arm_enabled=args.arm,
                     chassis_enabled=args.chassis,
+                    **({"mounted_recovery": args.mounted_recovery_context}
+                       if getattr(args, "mounted_recovery_context", None) else {}),
                 )
             )
             print(
@@ -2078,6 +1845,7 @@ def main(argv=None):
                     dict(
                         initial_raw_deg=result["initial_raw_deg"],
                         preparation_timing=result["preparation_timing"],
+                        preparation_requirement=result.get("preparation_requirement"),
                         weld_start_check=result["weld_start_check"],
                         effective_hz=result["effective_hz"],
                         feed_mm_s=result["feed_m_s"] * 1000,
@@ -2086,7 +1854,7 @@ def main(argv=None):
                     indent=2,
                 )
             )
-            exit_code = 0
+            exit_code = 0 if result.get("preparation_requirement", {}).get("passes", True) else 2
         else:
             from simulation.arm_calibration import scene_fingerprint
 
@@ -2111,6 +1879,8 @@ def main(argv=None):
             output = Path(args.output)  # Storage recovery may select a fresh report location.
             exit_code = (128 + shutdown_signal if shutdown_signal is not None
                          else 2 if window.worker.failed else 0)
+        result["application"] = dict(name="FORGE MAIN 3", primary=True,
+                                     motion_mode=features.motion_mode, welder=features.welder)
         if tool_identity is not None:
             result["welding_gun"] = tool_identity
         result.setdefault("encoder_branch_selection", mapping.document.get("encoder_branch_selection"))

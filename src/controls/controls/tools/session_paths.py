@@ -1,4 +1,4 @@
-"""Per-user MAIN 2.0 session paths; path selection does not create files."""
+"""Per-user primary Main 3 session paths; path selection does not create files."""
 
 from datetime import datetime, timezone
 import os
@@ -11,7 +11,7 @@ def _output_path(namespace, *, tool_id=None, directory=None):
 
     Actual directory creation/open belongs to the owner so storage errors can
     be recovered in the interface before any motion owner is initialized.
-    A selected directory receives a separate main2 subtree; no evidence is moved.
+    A selected directory receives a separate main3 subtree; no evidence is moved.
     """
     if tool_id is None:
         from .context import current_tool_id
@@ -28,9 +28,10 @@ def _output_path(namespace, *, tool_id=None, directory=None):
     return base / tool_id / "sessions" / (stamp + "-" + uuid.uuid4().hex[:8]) / "session.json"
 
 
-def main2_output_path(**kwargs):
-    return _output_path("main2", **kwargs)
-
-
-def main3_output_path(**kwargs):
+def main_output_path(**kwargs):
     return _output_path("main3", **kwargs)
+
+
+# Historical imports remain compatible; all new sessions use one namespace.
+main3_output_path = main_output_path
+main2_output_path = main_output_path

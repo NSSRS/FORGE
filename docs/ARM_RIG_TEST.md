@@ -361,18 +361,21 @@ fixed cable reference and every other joint remain unchanged. An unexpected
 branch change during motion is still rejected; planning selection does not clear
 faults, change motor zero or qualify encoder retention across power cycles.
 
-Both profiles default to 5 deg/s preparation. The panel names the active waypoint
-or weld-start/end goal, reports reference tracking separately, and continues
-reporting fixed-target hold error after arrival. The 3 deg tracking trip and
-0.25 deg stationary arrival threshold remain. `--prep-seconds` is a total
-preparation goal, not a timeout or playback speed. The operator accepted the
-Nov 23 8.22 s run under its 10 s goal; the earlier five-second goal is retired.
+The primary Main 3 now requests 100 deg/s preparation within the existing
+68.7549 deg/s per-axis and 30 deg/s² limits. The panel reports waypoint/goal,
+tracking and fixed-target hold error; 3 deg tracking and 0.25 deg arrival guards
+remain. `--prep-seconds` is now a hard total preparation deadline, at most 10 s,
+from Start recovery through settled weld-ready; late execution pauses in hold.
+See [the current contract](MAIN_PROGRAM.md#required-preparation-time-at-most-10-seconds).
+The Nov 23 8.22 s result remains historical loaded evidence under its old trial
+goal; it does not qualify new mounted poses or their physical timing.
 Add `--optimize-preparation` to explicitly
 enable checked staging on hardware. It can replace the saved standby with a
 shorter intermediate pose, while retaining the full weld target and all path/
 motion checks. Diagnostics show **Route: optimized staging**.
-Use `--max-speed-deg-s 10 --prep-seconds 5` for the speed and goal of the recorded
-five-second comparison; other starts and physical tracking may take longer.
+The recorded five-second comparison used `--max-speed-deg-s 10 --prep-seconds 5`.
+Reproducing that setting in current Main imposes a five-second deadline and may
+reject the plan or pause late execution; it is not the current default.
 See [route comparison](WELD_MOTION.md#checked-preparation-route-comparison).
 The preparation request now accepts up to `--max-speed-deg-s 100`; the existing
 motor guard still limits actual commands to 68.7549 deg/s. This changes the

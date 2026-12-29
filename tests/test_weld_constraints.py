@@ -37,15 +37,28 @@ class MeasuredAlignmentTests(unittest.TestCase):
         self.assertEqual(fit["offset_deg"], 10)
 
     def test_generated_files_match_preserved_measurement_sources(self):
+        def compare(expected, actual, location):
+            # LAPACK versions differ at ~1e-14 in the diagnostic affine fit.
+            # Keep metadata, hashes, structure and calibration flags exact;
+            # tolerate only 1e-11 numerical roundoff.
+            if isinstance(expected, dict):
+                self.assertEqual(set(expected), set(actual), location)
+                for key in expected:compare(expected[key], actual[key], f"{location}.{key}")
+            elif isinstance(expected, list):
+                self.assertEqual(len(expected), len(actual), location)
+                for i, (left, right) in enumerate(zip(expected, actual)):
+                    compare(left, right, f"{location}[{i}]")
+            elif isinstance(expected, float):
+                self.assertAlmostEqual(expected, actual, delta=1e-11, msg=location)
+            else:
+                self.assertEqual(expected, actual, location)
         mapping, pose, report = derive_measured_configuration(ROOT)
         for name, data in (
             ("arm_calibration_measured", mapping),
             ("arm_initial_measured", pose),
             ("arm_alignment_report", report),
         ):
-            self.assertEqual(
-                json.loads((ROOT / f"src/robot_description/config/{name}.json").read_text()), data
-            )
+            compare(json.loads((ROOT / f"src/robot_description/config/{name}.json").read_text()), data, name)
         self.assertFalse(mapping["production_qualified"])
         self.assertEqual([r["model_per_raw"] for r in mapping["joints"].values()], [-1] * 6)
         raw = initial_from_model(pose, CalibrationMap(mapping))

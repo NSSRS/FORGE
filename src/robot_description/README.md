@@ -10,7 +10,7 @@ model remains in `mujoco/`, with its historical scene identity unchanged.
 | `tool_profiles/apw503_water/profile.json` | 1.96 kg water assembly and the source mass for inertia scaling |
 | `tool_profiles/apg35f_air/` | Corrected D6 bracket, authoritative STEP cap, APG35F gun, TCP, inertia and separate demo standby |
 | `robot_description/tool_profiles.py` | Profile validation, source identity and complete model materialization |
-| `config/` | Existing motor inventories, calibration candidates, bounds and cable policies |
+| `config/` | Motor inventories, calibration candidates, bounds/cable policies and sourced electronics-platform clearance manifest |
 | `urdf/` | Motor visual macros; not a calibrated full-robot URDF |
 
 Each tool uses its own cache. The water model keeps the CAD center of mass,
@@ -40,10 +40,32 @@ The weld panel and arm mirror default to APG35F. Use `--gun apw503_water` to
 select the corrected water model. To open the air panel offline, run
 
 ```bash
-.venv/bin/python scripts/control_weld.py --simulate --arm --profile weld
+.venv/bin/python scripts/main_program.py --simulate --arm --profile weld
 ```
 
 See [selection, assumptions and comparison](../../docs/WELDING_GUN_SELECTION.md),
 [model/viewer behavior](../../docs/ONSHAPE_ARM_PREVIEW.md),
 [calibration boundaries](ARM_COMMISSIONING.md) and
 [offline checks](../../tests/README.md#welding-gun-selection-2026-12-07).
+
+## Mounted recovery and latest electronics overlay
+
+[RECOVERY-02](../../docs/MOUNTED_RECOVERY.md) adds an opt-in separate MJCF cache
+with 20 sourced electronics/platform component bounds from
+`config/electronics_platform_20261229.json`. Final 50 mm platform assembly mating
+is unfinished: the overlay contains the saved stack and a conservative +15 mm
+upper envelope with 3 mm padding per side. These zero-added-mass collision/visual
+boxes do not identify electronics inertia or final as-built surfaces. Original
+source models and tool mass remain intact.
+
+Thirteen stationary-hang starts have checked paths to the original APG35F weld
+pose through a 32 mm raised prep; four head-down starts remain unresolved.
+The all-case maximum nominal outward envelope is 731.242 mm, before actual
+cables, connectors, shields and physical allowances. Main 3 consumes this model
+only in the explicit offline mounted workflow; old native preview poses are not
+reclassified as valid dynamic starts.
+
+Camera mounting (SEAM-02), spark shields (SPATTER-01), and IMU mount selection/
+calibration (IMU-01) are tracked in [the registry](../../docs/ARM_LAYER_TODOS.md).
+The IMU is connected but its mounting location is undecided and deferred; no
+camera/IMU extrinsics or final protective-cover geometry are claimed here.

@@ -1,0 +1,74 @@
+{
+  "schema": "forge.gun_dropdown_fix",
+  "recorded_utc": "2026-12-29T09:33:20.592939+00:00",
+  "cause": [
+    "APG35F mounted report/case was forwarded to APW503 and rejected after closing the previous panel.",
+    "Wall mode hid the output checkboxes required to unlock the selector and had no standby/deselect control.",
+    "Fixed export filenames collided between reports in the same review folder, marking shutdown failed and cancelling restart."
+  ],
+  "changes": [
+    "Mounted report/case remembered separately per gun.",
+    "Visible standby/deselect clears output selections, plan and WASD intent while preserving arm hold.",
+    "Dropdown commits only explicit user activation.",
+    "CSV/torque exports use the journal stem; old files are preserved and duplicate export still fails."
+  ],
+  "tests": {
+    "regression_passed": 68,
+    "real_gui_switches": 3,
+    "real_gui_backend": "xcb / WSLg",
+    "real_rendered_sessions": [
+      {
+        "step": 0,
+        "gun": "apg35f_air",
+        "mounted": true,
+        "real_preview_frame": true,
+        "outputs_off": true,
+        "plan": null
+      },
+      {
+        "step": 1,
+        "gun": "apw503_water",
+        "mounted": false,
+        "real_preview_frame": true,
+        "outputs_off": true,
+        "plan": null
+      },
+      {
+        "step": 2,
+        "gun": "apg35f_air",
+        "mounted": true,
+        "real_preview_frame": true,
+        "outputs_off": true,
+        "plan": null
+      },
+      {
+        "step": 3,
+        "gun": "apw503_water",
+        "mounted": false,
+        "real_preview_frame": true,
+        "outputs_off": true,
+        "plan": null
+      }
+    ],
+    "legacy_export_collision_reproduced_and_fixed": true,
+    "logs": [
+      "build/gun-dropdown/regression-final.log",
+      "build/gun-dropdown/unified.log",
+      "build/gun-dropdown/xcb-final.log"
+    ]
+  },
+  "source_sha256": {
+    "src/controls/controls/hardware/main_app.py": "dbc842b938ec46c1488d7f347ae421eff499fafacab7f85292a0f235127f32e5",
+    "src/controls/controls/hardware/wall_control.py": "ea0fb7c3fa09b37bfea451cc180511b0cd104db607cb6ea85b0558571f8a15c0",
+    "src/controls/controls/hardware/wall_panel.py": "2ce7cae7a9a9bb8688b1bb269f3335c9b8c2588beb98b9b35e194eff1e1c9009",
+    "src/controls/controls/hardware/wall_recording.py": "d2fdbfa4fc9898d5f02434a4d35ae2f924d10a25af464a9a3917460bd59bddb8",
+    "src/controls/controls/tools/runtime.py": "a56555c94fb12df2db02a6e61b4c25a83d065c4021338de4f45bcba23995492c",
+    "src/controls/controls/tools/selection.py": "d2ae01fda0e99f2abdc3fa3c57abfe65cf074c478807e30437946b00ecc5667f",
+    "tests/test_gun_switch_smoke.py": "8c7d15f04d45aa1799d84b6a7e3912644e7c3898eef9b49df80cc8ba7eaf8dae",
+    "tests/test_main3_panel.py": "64c7a92d4d0ad1d4f4967d805dfc41b561bacaff32af35a37f40a23feee19d2d",
+    "tests/test_main3_wall.py": "e713ebe3e0345657905f8c7e1fe5d5a14c37c4e45dd3f5d695c8fca8390eac3c",
+    "tests/test_tool_runtime.py": "e2745d40ec861ea34cb3cf84ab5a34cbcb2678db0a2e4361be6f5afcd1b693b6",
+    "tests/test_tool_selection.py": "08c3c4e310c5678aa36ab28d651729e1e52010d3e2d57523f48dc228b3bc0e1d"
+  },
+  "hardware_operated": false
+}

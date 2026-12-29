@@ -1,3 +1,8 @@
+> Main 3 is now the primary application, including standard/wall motion and the
+> simulated welding sequencer. Main 1/2 are archived. Use the
+> [current Main guide](../../docs/MAIN_PROGRAM.md); historical version-specific
+> launch defaults are superseded.
+
 # Main Program and coordinated controls
 
 Start with [Main Program](../../docs/MAIN_PROGRAM.md) for combined arm/chassis launch and output selection.
@@ -28,8 +33,12 @@ The current flow is measured pose -> verified hold -> optional checked A3
 endpoint retreat or explicit supported A2 rest retreat -> recovery/staging -> approach/lowering -> Ready -> explicit
 continuous weld -> Pause / Hold. The checked `--cycles` block repeats; add
 `--single-pass` only for an explicitly requested finite run and endpoint hold.
-Preparation defaults to 5 deg/s; optimized staging requires explicit
-`--optimize-preparation` on hardware.
+Main preparation requests 100 deg/s subject to the existing 68.7549 deg/s axis
+ceiling, <=30 deg/s² acceleration and torque-aware retiming. Start recovery to
+settled weld-ready must fit within 10 s; a late run pauses in hold. See the
+[current contract](../../docs/MAIN_PROGRAM.md#required-preparation-time-at-most-10-seconds).
+Optimized staging still requires explicit `--optimize-preparation` on hardware.
+Mounted static-hang recovery is opt-in and offline-only.
 Offline and hardware welding default to `arm_rig_weld_125_percent.json`, with
 125% of rated torque available on every axis and 20% planning headroom to its
 trip. A1 requires updated MC02 capability `0x08000000`; see
@@ -40,7 +49,7 @@ leg and the existing correction envelope. Welding retains nominal timing and the
 nominal axis motions while omitting host correction below 0.3 deg peak-to-peak.
 Frequency, measured/planned travel and torque/temperature evidence use cached
 feedback. `--lowering-seconds` stretches only the final raised-approach lowering
-leg. The latest loaded preparation took 8.22 s, within the explicit 10 s trial
+leg. The historical Nov 23 loaded preparation took 8.22 s, within its explicit 10 s trial
 goal, and was accepted by the operator; the earlier five-second goal is retired. HOLD-01 was
 [resolved by operator confirmation on Nov 23](../../docs/ARM_SESSION_HANDOFF.md#hold-01-resolution).
 The mounted Dec 18 setup uses the [combined arm/chassis procedure](../../docs/WELD_MOTION.md#driving-the-installed-chassis-during-welding).

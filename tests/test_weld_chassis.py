@@ -59,7 +59,7 @@ class ChassisTests(unittest.TestCase):
             ChassisOwner(config, simulate=False, execute=True, mapping_confirmed=True)
         factory.assert_not_called()
 
-    def test_cli_defaults_to_commissioned_split_bus_profile(self):
+    def test_standard_motion_retains_commissioned_split_bus_profile(self):
         # Stop at window creation: no owner is constructed by this CLI check.
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(weld_app, "make_window") as window, \
@@ -69,7 +69,7 @@ class ChassisTests(unittest.TestCase):
             window.return_value.worker.report = {}
             window.return_value.worker.failed = False
             self.assertEqual(weld_app.main([
-                "--simulate", "--arm", "--chassis", "--output", str(Path(directory)/"session.json")
+                "--simulate", "--motion-mode", "standard", "--arm", "--chassis", "--output", str(Path(directory)/"session.json")
             ]), 0)
             args = window.call_args.args[0]
             self.assertEqual(args.chassis_profile, PROFILE)

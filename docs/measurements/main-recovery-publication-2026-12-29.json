@@ -1,0 +1,253 @@
+{
+  "schema": "forge.main_recovery_publication",
+  "version": 1,
+  "date": "2026-12-29",
+  "branch": "nathan",
+  "base_commit": "f18738cad028fbf748c1a7dfe3249acb00a1bdce",
+  "scope": "Offline Main 3 consolidation, mounted static-hang recovery, UI fixes and documentation publication",
+  "hardware_operated": false,
+  "hardware_qualified": false,
+  "imu": {
+    "connections_established": "operator confirmed",
+    "mount_location": null,
+    "mounting_completed": false,
+    "mount_calibration_completed": false,
+    "status": "IMU-01 deferred to another day; location selection remains open"
+  },
+  "documentation": {
+    "updated": "TODO registry, handoff, IMU setup, Main/weld/rig guides, robot-description/model notes, source/test guides and package metadata",
+    "local_markdown_links": "pass; current first-party Markdown excludes archived/measurement documents",
+    "historical_measurements": "preserved; old defaults explicitly labeled historical",
+    "source_syntax": {
+      "python": 68,
+      "json": 9,
+      "shell": 4,
+      "xml": 3,
+      "archive_hashes": 26
+    },
+    "diff_check": "pass",
+    "archived_source_hashes_verified": 26
+  },
+  "regressions": {
+    "command": "PYTHONPATH=tests QT_QPA_PLATFORM=offscreen OPENBLAS_NUM_THREADS=1 .venv/bin/python -X faulthandler -m unittest <module> -v; one fresh process per module",
+    "native_test_library": "build/encos_driver/libencos_driver_test.so",
+    "tests": 317,
+    "skipped": 0,
+    "suites": [
+      {
+        "module": "test_tool_runtime",
+        "exit_code": 0,
+        "tests": 18,
+        "skipped": 0,
+        "seconds": 0.52,
+        "log": "build/publication-20261229/test_tool_runtime.log"
+      },
+      {
+        "module": "test_tool_selection",
+        "exit_code": 0,
+        "tests": 17,
+        "skipped": 0,
+        "seconds": 1.27,
+        "log": "build/publication-20261229/test_tool_selection.log"
+      },
+      {
+        "module": "test_main_launchers",
+        "exit_code": 0,
+        "tests": 7,
+        "skipped": 0,
+        "seconds": 0.17,
+        "log": "build/publication-20261229/test_main_launchers.log"
+      },
+      {
+        "module": "test_main_storage",
+        "exit_code": 0,
+        "tests": 12,
+        "skipped": 0,
+        "seconds": 1.32,
+        "log": "build/publication-20261229/test_main_storage.log"
+      },
+      {
+        "module": "test_welding_cell",
+        "exit_code": 0,
+        "tests": 13,
+        "skipped": 0,
+        "seconds": 2.12,
+        "log": "build/publication-20261229/test_welding_cell.log"
+      },
+      {
+        "module": "test_welder_panel",
+        "exit_code": 0,
+        "tests": 7,
+        "skipped": 0,
+        "seconds": 5.23,
+        "log": "build/publication-20261229/test_welder_panel.log"
+      },
+      {
+        "module": "test_main_unified",
+        "exit_code": 0,
+        "tests": 11,
+        "skipped": 0,
+        "seconds": 11.05,
+        "log": "build/publication-20261229/test_main_unified.log"
+      },
+      {
+        "module": "test_main3_panel.Main3PanelTests",
+        "exit_code": 0,
+        "tests": 10,
+        "skipped": 0,
+        "seconds": 4.83,
+        "log": "build/publication-20261229/test_main3_panel.Main3PanelTests.log"
+      },
+      {
+        "module": "test_main3_wall",
+        "exit_code": 0,
+        "tests": 12,
+        "skipped": 0,
+        "seconds": 0.32,
+        "log": "build/publication-20261229/test_main3_wall.log"
+      },
+      {
+        "module": "test_main3_gravity",
+        "exit_code": 0,
+        "tests": 2,
+        "skipped": 0,
+        "seconds": 2.32,
+        "log": "build/publication-20261229/test_main3_gravity.log"
+      },
+      {
+        "module": "test_main3_startup",
+        "exit_code": 0,
+        "tests": 1,
+        "skipped": 0,
+        "seconds": 1.02,
+        "log": "build/publication-20261229/test_main3_startup.log"
+      },
+      {
+        "module": "test_weld_hardware",
+        "exit_code": 0,
+        "tests": 59,
+        "skipped": 0,
+        "seconds": 2.17,
+        "log": "build/publication-20261229/test_weld_hardware.log"
+      },
+      {
+        "module": "test_weld_chassis",
+        "exit_code": 0,
+        "tests": 12,
+        "skipped": 0,
+        "seconds": 5.33,
+        "log": "build/publication-20261229/test_weld_chassis.log"
+      },
+      {
+        "module": "test_weld_constraints",
+        "exit_code": 0,
+        "tests": 15,
+        "skipped": 0,
+        "seconds": 0.32,
+        "log": "build/publication-20261229/test_weld_constraints.log"
+      },
+      {
+        "module": "test_weld_panel",
+        "exit_code": 0,
+        "tests": 42,
+        "skipped": 0,
+        "seconds": 24.55,
+        "log": "build/publication-20261229/test_weld_panel.log"
+      },
+      {
+        "module": "test_weld_preparation",
+        "exit_code": 0,
+        "tests": 16,
+        "skipped": 0,
+        "seconds": 1.17,
+        "log": "build/publication-20261229/test_weld_preparation.log"
+      },
+      {
+        "module": "test_weld_recording",
+        "exit_code": 0,
+        "tests": 8,
+        "skipped": 0,
+        "seconds": 0.47,
+        "log": "build/publication-20261229/test_weld_recording.log"
+      },
+      {
+        "module": "test_weld_tracking",
+        "exit_code": 0,
+        "tests": 20,
+        "skipped": 0,
+        "seconds": 22.84,
+        "log": "build/publication-20261229/test_weld_tracking.log"
+      },
+      {
+        "module": "test_preparation_deadline",
+        "exit_code": 0,
+        "tests": 6,
+        "skipped": 0,
+        "seconds": 0.42,
+        "log": "build/publication-20261229/test_preparation_deadline.log"
+      },
+      {
+        "module": "test_preview_transport",
+        "exit_code": 0,
+        "tests": 2,
+        "skipped": 0,
+        "seconds": 0.06,
+        "log": "build/publication-20261229/test_preview_transport.log"
+      },
+      {
+        "module": "test_weld_departure",
+        "exit_code": 0,
+        "tests": 5,
+        "skipped": 0,
+        "seconds": 0.27,
+        "log": "build/publication-20261229/test_weld_departure.log"
+      },
+      {
+        "module": "test_static_hanging_weld",
+        "exit_code": 0,
+        "tests": 6,
+        "skipped": 0,
+        "seconds": 3.78,
+        "log": "build/publication-20261229/test_static_hanging_weld.log"
+      },
+      {
+        "module": "test_passive_recovery",
+        "exit_code": 0,
+        "tests": 4,
+        "skipped": 0,
+        "seconds": 4.88,
+        "log": "build/publication-20261229/test_passive_recovery.log"
+      },
+      {
+        "module": "test_mounted_recovery",
+        "exit_code": 0,
+        "tests": 5,
+        "skipped": 0,
+        "seconds": 5.23,
+        "log": "build/publication-20261229/test_mounted_recovery.log"
+      },
+      {
+        "module": "test_mounted_main",
+        "exit_code": 0,
+        "tests": 7,
+        "skipped": 0,
+        "seconds": 57.6,
+        "log": "build/publication-20261229/test_mounted_main.log"
+      }
+    ]
+  },
+  "previous_full_workflow_evidence": [
+    "docs/measurements/main-consolidation-2026-12-29.json",
+    "docs/measurements/gun-dropdown-fix-2026-12-29.json",
+    "docs/measurements/preparation-deadline-2026-12-29.json",
+    "docs/measurements/weld-recalculation-2026-12-29.json"
+  ],
+  "remaining": [
+    "Four contact-supported head-down mounting cases remain blocked.",
+    "Final 50 mm electronics platform mating and actual cable/shield geometry remain open.",
+    "Mounted mode remains offline-only; measured starts, inertia/torque and physical <=10 s motion are unqualified.",
+    "Clearer disabled Start weave feedback and remaining desktop control-timing pauses need work.",
+    "Camera/seam detection and spatter-protection implementation/procurement remain queued.",
+    "IMU mounting position is undecided; choose/mount/record/calibrate another day."
+  ]
+}

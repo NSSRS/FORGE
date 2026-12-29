@@ -80,6 +80,7 @@ class WeldPanelTests(unittest.TestCase):
         self.preview_patch = patch.object(weld_preview, "PreviewProcess", FakePreview)
         self.preview_patch.start()
         args = SimpleNamespace(
+            motion_mode="standard", welder="off",
             arm=True,
             chassis=True,
             execute=False,
@@ -108,6 +109,10 @@ class WeldPanelTests(unittest.TestCase):
         self.window.close()
         self.wait(lambda: not self.window.worker.isRunning())
         self.window.close()
+        # close() only hides a QWidget. Destroy fixtures after the owner joins,
+        # so the shared QApplication does not retain old windows and children.
+        self.window.deleteLater()
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
         self.patch.stop()
         self.safety_patch.stop()
         self.geometry_patch.stop()
@@ -679,7 +684,7 @@ class WeldPanelTests(unittest.TestCase):
     def test_main_program_name_and_legacy_module_share_one_application(self):
         from controls.hardware import main_app
         self.assertIs(weld_app, main_app)
-        self.assertIn("FORGE Main Program", self.window.windowTitle())
+        self.assertIn("FORGE MAIN 3.0", self.window.windowTitle())
         self.assertTrue(self.window.chassis.isEnabled())
         self.assertFalse(self.window.availability_label.isVisible())
 

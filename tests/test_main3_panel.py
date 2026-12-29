@@ -18,8 +18,8 @@ class Main3PanelTests(unittest.TestCase):
     def setUp(self):
         original = weld_app.make_window
         def main3_window(args, *rest):
-            args.main_3 = True
-            args.no_preview = True
+            args.motion_mode = "wall"
+            args.no_preview = self._testMethodName != "test_standby_preserves_hold_and_selector_waits_for_explicit_disable"
             if self._testMethodName == "test_chassis_only_fault_reset_and_new_hold":
                 args.arm = False
             args.chassis_profile = ROOT / "src/bringup/config/chassis_wall_test.yaml"
@@ -63,6 +63,42 @@ class Main3PanelTests(unittest.TestCase):
         self.set_foreground(True)
         QtTest.QTest.qWait(200)
         self.assertEqual(self.c.chassis.last_feed, 0)
+
+    def test_standby_unlocks_gun_selection_after_combined_and_invalidates_wasd(self):
+        self.panel.buttons["combined"].click()
+        self.wait(lambda: self.c.arm_on and self.c.chassis_on)
+        self.wait(lambda: not self.window.gun_selector.combo.isEnabled())
+        self.assertIn("Standby", self.window.gun_selector.hint.text())
+        QtTest.QTest.keyPress(self.panel.table, QtCore.Qt.Key_W)
+        self.wait(lambda: self.c.chassis.last_feed > 0)
+        self.panel.buttons["standby"].click()
+        self.wait(lambda: self.wall.stage == "standby" and self.c.chassis.last_feed == 0)
+        self.wait(lambda: self.window.gun_selector.combo.isEnabled())
+        self.assertFalse(self.c.arm_on or self.c.chassis_on or self.c.arm.enabled)
+        self.assertIsNone(self.c.plan)
+        self.assertFalse(self.window.worker.wall_keys.read()[1])
+        QtTest.QTest.keyRelease(self.panel.table, QtCore.Qt.Key_W)
+        QtTest.QTest.keyPress(self.panel.table, QtCore.Qt.Key_W)
+        QtTest.QTest.qWait(100)
+        self.assertEqual(self.c.chassis.last_feed, 0)
+        QtTest.QTest.keyRelease(self.panel.table, QtCore.Qt.Key_W)
+
+    def test_standby_preserves_hold_and_selector_waits_for_explicit_disable(self):
+        self.panel.buttons["arm"].click()
+        self.wait(lambda: self.c.arm_on)
+        self.window.worker.send("calculate")
+        self.wait(lambda: self.executor.future is not None)
+        WeldPanelTests.finish_arm_plan(self)
+        self.window.worker.send("initial")
+        self.wait(lambda: self.c.state == "ready")
+        self.assertTrue(self.c.arm_holding)
+        self.panel.buttons["standby"].click()
+        self.wait(lambda: self.wall.stage == "standby")
+        self.assertTrue(self.c.arm_holding and self.c.arm.enabled)
+        self.assertFalse(self.window.gun_selector.combo.isEnabled())
+        self.window.buttons["disable"].click()
+        self.wait(lambda: self.window.gun_selector.combo.isEnabled())
+        self.assertFalse(self.c.arm_holding or self.c.arm.enabled)
 
     def test_explicit_reset_hold_leaves_arm_disarmed_and_plain_r_does_not_hold(self):
         self.window.worker.send("estop")

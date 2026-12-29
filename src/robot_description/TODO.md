@@ -19,3 +19,12 @@ The reference captures, return round and A5 visual comparison are already
 recorded. Only investigate a new discrepancy or needed range; do not repeat
 those rounds. Support/stop evidence belongs to BASE-07, deployment identity to
 BASE-06. Existing unknown fields and production flags remain unchanged.
+
+## December 29 selected work
+
+See the [central TODO registry](../../docs/ARM_LAYER_TODOS.md) for status and acceptance.
+
+- RECOVERY-02 / SPATTER-01: latest electronics CAD clearance overlay; finish 50 mm support assembly registration before physical qualification.
+- SEAM-02: measured camera mount, optical transforms and protective housing.
+- IMU-01: future location selection and measured sensor-to-chassis mount/TF;
+  connections exist, but the location is undecided and work is deferred.

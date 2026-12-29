@@ -21,7 +21,11 @@ to implement or test these changes.
 
 ## Switching sessions
 
-Turn both outputs off and disable any retained arm hold before changing guns.
+In Main 3 wall mode, choose **Standby / deselect outputs** in **Wall motion**.
+This stops feed, clears queued WASD intent, deselects both outputs and invalidates
+the plan. It preserves any retained arm hold; use **Disable arm torque** explicitly
+before changing guns. In standard mode, turn both output checkboxes off and
+disable any retained arm hold. The dropdown hint identifies these controls.
 The selector waits for a fresh disabled, idle owner status with no queued command
 or pending planning. Selection closes the current panel through its existing
 shutdown path, waits for the owner thread and report, then starts a fresh process.
@@ -31,9 +35,15 @@ The new panel starts with outputs off and no accepted plan. Geometry, caches,
 planner workers and embedded preview all load the selected model before their
 modules initialize. The user-supplied response-profile, optimization-solution and
 starting-pose arguments stay with their gun during switching, including
-`--demo-initial` and `--start-report`. An explicit report filename is
-not reused. Air-cooled sessions use `build/weld/apg35f_air/sessions/` by default;
-the old water-cooled report locations remain unchanged.
+`--demo-initial` and `--start-report`. The mounted-recovery report and mount case
+also stay with their gun: APW503 opens its own ordinary session; returning to
+APG35F restores the selected mounted case. No air-only mounted model or saved
+plan is applied to the water-cooled tool. An explicit report filename is not
+reused. All new sessions use per-user `forge/main3/<tool>/sessions/` state storage.
+The dropdown commits a user selection, not a programmatic index update.
+Loading the replacement model and preview can take several seconds.
+
+Exports use the journal name (`<session>.motors.csv` and `<session>.torque-summary.json`), so different reports in one directory do not collide. Existing exports remain unchanged; exporting the same session twice still refuses overwrite.
 
 ## Independent tool data
 

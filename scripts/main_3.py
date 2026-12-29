@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the experimental FORGE MAIN 3.0 wall commissioning panel."""
+"""Run the experimental FORGE MAIN 3.0 primary unified control panel."""
 from pathlib import Path
 import sys
 

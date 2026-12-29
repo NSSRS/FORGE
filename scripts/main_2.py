@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the experimental FORGE MAIN 2.0 simulator."""
+"""Run the archived compatibility FORGE Main 3 simulated welding simulator."""
 from pathlib import Path
 import sys
 

@@ -178,7 +178,7 @@ class WeldingCell:
         if not self.connected or self.feedback_at is None or now - self.feedback_at >= self.FEEDBACK_S:
             raise ValueError("Fresh simulated welder feedback is required")
         if not self.intent or now - self.heartbeat >= self.LEASE_S:
-            raise ValueError("Return focus to MAIN 2.0 before arming or service commands")
+            raise ValueError("Return focus to MAIN 3 before arming or service commands")
         if self.feedback["fault"] or not self.feedback["ready"]:
             raise ValueError("Simulated welder is not ready")
 
@@ -258,7 +258,7 @@ class WeldingCell:
                         desired=list(self.desired), acknowledged=(None if self.acknowledged is None else list(self.acknowledged)),
                         command_acknowledged=self.ack_revision == self.revision,
                         feedback=dict(self.feedback), feedback_age_s=age, feedback_fresh=fresh,
-                        motion_permitted=bool(permit), service=self.service,
+                        motion_permitted=bool(permit), motion_allowed=self.intent, service=self.service,
                         simulated=True, physical_estop_configured=False,
                         physical_feedback_configured=False, events=list(self.events))
 
@@ -354,7 +354,7 @@ class WeldingCell:
                 self.connected = False
 
     def close(self):
-        self.stop("Closing MAIN 2.0")
+        self.stop("Closing MAIN 3")
         self.finish.set()
         self.wake.set()
         if self._thread.is_alive():

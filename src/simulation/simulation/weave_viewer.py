@@ -67,6 +67,10 @@ def weave_viewer(model, lookat, distance, azimuth, elevation):
                 glfw.swap_buffers(window)
             return True
 
+        # Offline review callers may install their own keys and fit the camera.
+        render.window = window
+        render.camera = camera
+        render.option = option
         yield render
     finally:
         if context is not None:

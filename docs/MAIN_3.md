@@ -1,10 +1,16 @@
-# MAIN 3.0 — wall motion commissioning
+# Main 3 — primary application and wall commissioning
 
-MAIN 3.0 rehearses a head-up vertical crawl, arm recovery and continuous weave,
-then combined motion. It uses the Main Program's existing arm owner, planner,
-fault guards and safety link, with one ENCOS owner for all chassis commands.
-It does not connect actual arc output. MAIN 2.0 remains the simulation-only
-welder sequencer (E02 arming, E01 start and simulated arc/feedback).
+Main 3 now includes the former Main 1 motion workflow and Main 2 simulated-welder
+sequencing. Use the [primary guide](MAIN_PROGRAM.md) for capability selection,
+combined arc/motion sequencing and archives. The commands and historical
+wall-commissioning evidence below remain relevant. Actual arc output remains
+disconnected; explicit hardware sessions use the motion-only welder mode.
+
+Current preparation contract: **at most 10 seconds from Start recovery to settled
+weld-ready** in all modes. Historical slow presets below are superseded by the
+[primary timing/torque contract](MAIN_PROGRAM.md#required-preparation-time-at-most-10-seconds).
+Field measurements below remain historical evidence, not qualification of this
+new speed setting.
 
 ## Open the panel
 
@@ -153,7 +159,8 @@ forces, wall clearance and chassis acceleration remain physically unqualified.
 The existing half-reserve acceleration margin, selected rig torque trips,
 fixed A4/A6 cable bounds, raw encoder branches and mechanical-stop checks remain.
 An over-budget route is rejected; no limit is raised to make it pass. The new
-setting partitions the existing plan cache. Main 1/2 default behavior is unchanged.
+setting partitions the existing plan cache. Main 1/2 are archived; wall and
+standard motion are now modes in the primary Main 3 application.
 
 ## Evidence
 
@@ -169,9 +176,9 @@ Runtime logging errors/dropped records latch a commissioning fault.
   diagnostics, cancellation, and before/after reset evidence and elapsed time.
 - `session.json`: final owner reports and export paths. A power cut can prevent
   finalization; the incremental journal retains only records already flushed.
-- `motors.csv`: one row per motor per sample, including stale values marked as
+- `<session>.motors.csv`: one row per motor per sample, including stale values marked as
   such. Enable and brake status remain blank for wheels.
-- `torque-summary.json`: stage/state/motor peak absolute, mean and RMS torque,
+- `<session>.torque-summary.json`: stage/state/motor peak absolute, mean and RMS torque,
   valid/excluded sample counts, observation span and first fault. Statistics are
   sample-weighted. Simulation, stale feedback and unavailable torque are excluded.
 
@@ -187,7 +194,7 @@ remains the prerequisite for physical A/V commands, with arc ignition last.
 ```bash
 QT_QPA_PLATFORM=offscreen PYTHONPATH=tests .venv/bin/python -m unittest \
   test_main3_wall test_main3_panel.Main3PanelTests test_main3_gravity \
-  test_main2_panel test_main2_storage test_weld_panel test_weld_hardware \
+  test_welder_panel test_main_storage test_weld_panel test_weld_hardware \
   test_weld_chassis test_weld_safety test_weld_constraints test_tool_runtime -q
 ```
 
@@ -292,3 +299,9 @@ during this offline review.
 
 The focused startup/shutdown/runtime suite passed **26 tests**; exact output is
 in the published evidence folder. Future work and limits are listed in its README.
+## Mounted stationary-hang recovery (simulation)
+
+The shared Main planner accepts `--mounted-recovery-report` and `--mount-case`
+for the reviewed APG35F stationary-hang → prep → original-weld workflow.
+See [mounted recovery, clearance heights and launch options](MOUNTED_RECOVERY.md#main-program-integration).
+This opt-in mode is simulation/plan-only and rejects hardware execution.

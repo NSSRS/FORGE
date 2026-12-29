@@ -23,5 +23,5 @@ setup(name='robot_description', version='0.1.0', packages=find_packages(),
                   ('share/robot_description/config', glob('config/*.json')),
                   ('share/robot_description/urdf', glob('urdf/*.xacro'))] + model_files + profile_files, install_requires=['setuptools'], zip_safe=False,
       maintainer='FORGE developers', maintainer_email='forge@example.invalid',
-      description='Shared MJCF assets, independent welding-tool profiles, motor inventories and visual macros', license='Proprietary',
+      description='Shared MJCF assets, welding-tool profiles, electronics clearance bounds and motor inventories', license='Proprietary',
       entry_points={'console_scripts': []})

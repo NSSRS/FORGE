@@ -1,0 +1,146 @@
+{
+  "schema": "forge.main_consolidation",
+  "version": 1,
+  "recorded_utc": "2026-12-29T09:11:52.247562+00:00",
+  "branch": "nathan",
+  "base_commit": "f18738cad028fbf748c1a7dfe3249acb00a1bdce",
+  "primary": "Main 3",
+  "entrypoint": "bash scripts/main_program.sh --simulate",
+  "defaults": {
+    "motion_mode": "wall",
+    "welder": "simulated",
+    "outputs": "off",
+    "ros_domain": 97
+  },
+  "retained_capabilities": {
+    "Main 1": "standard motion mode, arm/chassis planning, PID control, preview and records",
+    "Main 2": "simulated welder sequence, arc permission, services and faults",
+    "Main 3": "wall stages, WASD arbitration, powered wheel hold and torque records"
+  },
+  "archive": {
+    "path": "docs/archive/main_1_main_2/2026-12-29",
+    "files_verified": 26
+  },
+  "regression": {
+    "total": 273,
+    "passed": true,
+    "groups": [
+      {
+        "group": "core/planning/ports/welding cell",
+        "tests": 169,
+        "passed": true,
+        "log": "build/main_consolidation/core-final.log"
+      },
+      {
+        "group": "mounted integration and native Qt startup",
+        "tests": 8,
+        "passed": true,
+        "log": "build/main_consolidation/mounted-final.log"
+      }
+    ],
+    "qt_process_isolation": [
+      {
+        "suite": "test_weld_panel",
+        "passed": true,
+        "tests": 42,
+        "log": "build/main_consolidation/qt-isolated-test_weld_panel.log"
+      },
+      {
+        "suite": "test_welder_panel",
+        "passed": true,
+        "tests": 7,
+        "log": "build/main_consolidation/qt-isolated-test_welder_panel.log"
+      },
+      {
+        "suite": "test_main3_panel.Main3PanelTests",
+        "passed": true,
+        "tests": 8,
+        "log": "build/main_consolidation/qt-isolated-test_main3_panel.Main3PanelTests.log"
+      },
+      {
+        "suite": "test_main_unified",
+        "passed": true,
+        "tests": 11,
+        "log": "build/main_consolidation/qt-isolated-test_main_unified.log"
+      },
+      {
+        "suite": "test_main_storage",
+        "passed": true,
+        "tests": 12,
+        "log": "build/main_consolidation/qt-isolated-test_main_storage.log"
+      },
+      {
+        "suite": "test_tool_selection",
+        "passed": true,
+        "tests": 16,
+        "log": "build/main_consolidation/qt-isolated-test_tool_selection.log"
+      }
+    ]
+  },
+  "full_simulation": {
+    "passed": true,
+    "scope": "Real Main/Qt/planner with simulated hardware and arc",
+    "stages": [
+      "fresh_spawned_plan_accepted",
+      "static_hang_recovered_and_lowered_to_original_weld_pose",
+      "simulated_arc_permitted_arm_and_chassis",
+      "pause_cleared_arc_stopped_feed_and_retained_arm_hold"
+    ],
+    "hardware_qualified": false
+  },
+  "checks": [
+    "Python AST",
+    "bash syntax",
+    "git diff --check",
+    "archive SHA-256"
+  ],
+  "source_sha256": {
+    "scripts/main_1.sh": "8ff46cb071a39303134ed37e4eee67ddff1089290e92fb61e34f79b922ee1691",
+    "scripts/main_2.py": "99fb2950c742b05095a3e21c7cf297fe9a96c02a247bfd5f33ca83982ee1f5a6",
+    "scripts/main_2.sh": "efb2de5fd57aa3d65abd5c85b84f92d2771bae537924b2d7bdf47bd08c041bc1",
+    "scripts/main_3.py": "d1ebb68fd36ba8d19969ffb88879f4ccce27324199de8909b1d1a215c87229f9",
+    "scripts/main_3.sh": "0b63e052723f867e769cb02336c7be21b1b6fcaeaaf1ea20b60bbb402a14f857",
+    "scripts/main_program.py": "cc19712d9e1fd2077990b748e18ba36ebcc03ccdac98ab5a70961c40e93e6d79",
+    "scripts/main_program.sh": "e6838b99a4ebb5e362fc584b8f232e50a61cee2cc994d5a3bd00af85bceb8223",
+    "src/controls/controls/hardware/main2_panel.py": "bab8e650d9f32961b7c82f84366cf964819f671c8f743a783612b53fa1d57942",
+    "src/controls/controls/hardware/main3_panel.py": "0afe6a68a74f25739c955e414b59baf09f520fe91baa6d904319a21acfa6809c",
+    "src/controls/controls/hardware/main_app.py": "dbc842b938ec46c1488d7f347ae421eff499fafacab7f85292a0f235127f32e5",
+    "src/controls/controls/hardware/main_options.py": "149b0e2acff23142fa8ac0955a7ab1898713b556a947e1adbfe9e60d466d6182",
+    "src/controls/controls/hardware/wall_control.py": "3fd8779c8bba623c5ff7bdd9dc6954cec16dc034359ed714829240b5fed517d3",
+    "src/controls/controls/hardware/wall_panel.py": "b62cdfc3fb3c1b0f0a932c55065d76874e75351cfa375ab220603a62a3c4113e",
+    "src/controls/controls/hardware/welder_panel.py": "85bf49a73915f32f13e4029a9d83780592d1b5b4fb8310e88caf50fac2d5fb10",
+    "src/controls/controls/hardware/welding_bridge.py": "c386460efcf5d7c498492dd2ca960d2e05108ab7f73d0a7f1d138ce6e1281eb7",
+    "src/controls/controls/tools/main_entry.py": "e1591559044e3555c67db2ba26a3a78312260769d244a0b445424d24cb87441a",
+    "src/controls/controls/tools/runtime.py": "70d2c484e61e463d30d7d26765847edeff9d8b7e8e28879c0bd5f4280d9e1abc",
+    "src/controls/controls/tools/session_paths.py": "1f87c6fab74b79ca0978f8b7808898033fa67d975807f3dde27771efaed8a170",
+    "src/controls/setup.py": "34927fd68c8234c07f0631378d73939888717bf248a27ce1360cba57a76f2e91",
+    "src/welding_machine/cell.py": "dc7144985795ea9dbae6973801491a9129521969c66de76a76739a26236bea9d",
+    "tests/test_main3_panel.py": "cd7f714e1bcc9a10b6031fdf20d18a55c530f338dc7122c5cdb6211df95881c0",
+    "tests/test_main_launchers.py": "ce8bb1fd92e681ef931cf23c7acf8b10783fe59ae64fe4fbdfe90130e27e9619",
+    "tests/test_main_smoke.py": "11c13bfd86320b4d832b5ed734f54573593dbe4c2043fafb97cdac2b1f6b94fd",
+    "tests/test_main_storage.py": "c1c593b1b058b13c91023dd9b435b52da2f7c3fa86c6099a7b41f0da4b6c023f",
+    "tests/test_main_unified.py": "11de40eeac6253021983ef15c0392c4567611d91d5f941bb51380ba592b12075",
+    "tests/test_mounted_main.py": "ea7606c297eebfebc235dc24e2a24fb15f5629bdc204bf68bc0953d5560a320c",
+    "tests/test_tool_runtime.py": "9419419376b8d6e9d76b152e7828d921bde9a5707d45b25e5120dd82a691b84a",
+    "tests/test_weld_chassis.py": "a140b56ed2f324f995b512c1ca39ffdcf8748e4e7e611661d0cdef9ebc431365",
+    "tests/test_weld_constraints.py": "5112850611e604c69a1ec634c2cd48289ff37ae8926be4f4a2bae4ffaa12a824",
+    "tests/test_weld_panel.py": "c0a7c19301b3123924b19147bd30833952630e06fbb37b353f5f8363c6dc4d7d",
+    "tests/test_weld_preparation.py": "a3eefdd08750dc4a448f3639cc519faab61e5d0a7bd8626878e532691aa853b5",
+    "tests/test_weld_recording.py": "73d5111bd4ab7808e7ea313a378de572a4ac830d84a1b683e736afb44af060f7",
+    "tests/test_welder_panel.py": "83c9ab0ab67b9bfb2a56941ac210b96c5f011347ce2e6462acd5f6dbe5a793a0",
+    "tests/test_welding_cell.py": "27ea58c429f7bb9c75167f6f4d670800587ffa671fcf3e73d3de49447f4cd056"
+  },
+  "test_notes": [
+    "Initial combined Qt runs hit timing/heartbeat guards under a shared QApplication; those failed logs are retained.",
+    "The final GUI suites ran in fresh processes. Fixtures now delete closed windows after the worker joins.",
+    "Production heartbeat, control-timing, arc-feedback and focus limits were not relaxed.",
+    "A pre-existing exact-float diagnostic comparison now permits 1e-11 numerical roundoff; metadata and fingerprints remain exact."
+  ],
+  "hardware_operated": false,
+  "hardware_qualified": false,
+  "limitations": [
+    "Actual welder integration remains separate; hardware mode rejects simulated arc permission.",
+    "Mounted synthetic starts remain offline_only; four head-down contact-supported starts remain unresolved.",
+    "Clearance omits final cable, connector and spark-shield envelopes and physical tracking allowances."
+  ]
+}

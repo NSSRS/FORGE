@@ -9,6 +9,12 @@ adapters; `controls/simulation/` is its sibling. Rendering lives in the separate
 
 Start the combined application using [Main Program](MAIN_PROGRAM.md).
 
+The primary UI is [Main 3](MAIN_PROGRAM.md); Main 1/2 launch names are aliases.
+The [mounted recovery study](MOUNTED_RECOVERY.md) adds stationary hangs, raised
+weld-aligned prep, per-stage clearance and checked near-weld withdrawal offline.
+Its current ten-second requirement supersedes historical preparation defaults;
+recorded historical measurements remain unchanged.
+
 ## Select the welding gun
 
 The existing panel has a **Welding gun** dropdown in both simulation and physical
@@ -220,7 +226,7 @@ pose as hardware home. See [operator procedure](ARM_RIG_TEST.md#weld-panel-with-
 
 | Preparation policy | Value / behavior |
 | --- | --- |
-| Speed | Main 1.0 weld profile: 30 deg/s default; debug and MAIN 2.0: 5 deg/s. Explicit request <=100 deg/s, bounded by the existing motor guards (currently 68.7549 deg/s) |
+| Speed | Primary Main 3: 100 deg/s requested for every mode/gun, bounded by the existing per-axis guard (68.7549 deg/s) and torque-aware retiming |
 | Acceleration | <=30 deg/s² and the sampled model envelope |
 | Tracking | Pause above 3 deg reference error |
 | Arrival | <=0.25 deg and speed <0.03 rad/s for 0.2 s |
@@ -228,7 +234,7 @@ pose as hardware home. See [operator procedure](ARM_RIG_TEST.md#weld-panel-with-
 | Motion control gap | >100 ms pauses without catching up |
 | Paced-motion progress | Each lagging axis must advance >=0.1 deg in 10 s |
 | Endpoint settling | Separate 10 s timer after reference reaches the endpoint |
-| Total time target | Main 1.0 weld profile: 10 s; otherwise 5 s. Override with `--prep-seconds`; includes hold/waypoint/approach settling, never overrides guards |
+| Preparation deadline | Primary Main 3: <=10 s from Start recovery through settled weld-ready, including hold/waypoint/approach settling. `--prep-seconds` may only tighten it; late execution pauses in hold. Calculation and continuous weave are separate |
 
 The panel defaults to `--tracker pid`. Preparation runs the planned clock at
 100% while tracking permits; increasing shaft error slows the common clock
@@ -454,7 +460,7 @@ requires explicit `--optimize-preparation`; the controller otherwise rejects
 staging-search plans. Historical plans marked `offline_only` remain rejected
 even with the option. The panel identifies optimized staging and reports the
 actual nominal time against the goal; enabling it does not guarantee five seconds
-from another start or at the default 5 deg/s. A synthetic lag
+from another start or at that historical 5 deg/s setting. A synthetic lag
 plant takes 14.44 s; ideal replay does not qualify five-second physical execution.
 `preparation_search` retains the original standby, candidate failures and timing.
 The preview displays the selected staging pose and minimum stationary intervals.

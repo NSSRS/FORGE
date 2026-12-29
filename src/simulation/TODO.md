@@ -22,3 +22,19 @@ For selected integration work, follow the
 are future features, not automatic follow-up tests after a successful weld.
 Keep session jog bounds, sampled model intervals and calibrated physical
 limits distinct; coordinated gravity holding remains a separate controller.
+
+## December 29 selected work
+
+See the [central TODO registry](../../docs/ARM_LAYER_TODOS.md) for status and acceptance.
+
+- RECOVERY-02: static hanging start -> weld-aligned prep -> original welding pose; refine four unresolved head-down rests (active).
+## RECOVERY-02 Main integration follow-up
+
+Primary Main 3 simulation now uses the checked mounted model, stationary start,
+weld-aligned prep and fresh standard planning/controller path. Clearance and
+maximum outward height are recorded per stage; see [mounted recovery](../../docs/MOUNTED_RECOVERY.md).
+
+- [ ] Measure physical hanging starts/contact states and validate departures before enabling mounted hardware mode.
+- [ ] Resolve the four head-down contact-supported rests.
+- [ ] Include actual hose/connector/spark-shield envelopes, tracking tolerance and nearby ship structure in clearance checks.
+- [ ] Validate inertia, torque and hold behavior through restrained commissioning.

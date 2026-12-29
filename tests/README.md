@@ -29,16 +29,16 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH=tests .venv/bin/python -m unittest \
 These are simulated-motor/Qt/MuJoCo tests, not wall-holding qualification.
 See [MAIN 3.0](../docs/MAIN_3.md) for controls, records and manual findings.
 
-## MAIN 2.0 experiment
+## Main 3 simulated welder and session storage
 
-`PYTHONPATH=tests .venv/bin/python -m unittest test_main2 test_main2_panel test_main2_storage -v`
+`PYTHONPATH=tests .venv/bin/python -m unittest test_welding_cell test_welder_panel test_main_storage -v`
 checks the simulated welder lifecycle, E02/E01/arc handshake, raw/JOB map,
 bounded service commands, heartbeat/focus stops, stale/uncertain replies,
 E-stop/reset and the real Qt owner path with fake arm/chassis outputs.
-`test_main2_storage` covers per-user log selection, startup permission/read-only/
+`test_main_storage` covers per-user log selection, startup permission/read-only/
 full-disk failures, R and folder-based recovery, newer E-stops, queued-command
 cancellation, close during retry, evidence preservation and final report paths.
-No physical transport is opened. See [MAIN 2.0](../docs/MAIN_2.md).
+No physical transport is opened. See [Main 3](../docs/MAIN_PROGRAM.md).
 
 ## Wall-drive preparation
 
@@ -324,7 +324,7 @@ native build alone does not establish ROS/model coverage; report optional skips.
   inactive wheels through arm recovery, continuous feed, Pause and cross-owner
   faults, explicit disarmed reconnect, cached telemetry and profile validation.
   Use `ENCOS_TEST_LIBRARY` as above; it never opens a physical transport.
-- `test_weld_launcher.py`: shell launch with stripped ROS paths, environment
+- `test_main_launchers.py`: shell launch with stripped ROS paths, environment
   restoration before Python, exact argument forwarding, import-only checks,
   missing setup/virtualenv failures and preserved Qt/domain settings. Stub
   Python commands never open a GUI or motor owner.
@@ -819,3 +819,97 @@ PYTHONPATH=tests .venv/bin/python -m unittest test_welding_machine \
   test_welder_commands test_welder_feedback test_welder_ready_probe \
   test_welder_ready_console test_welder_linearization -v
 ```
+
+## Mounted recovery scenarios
+
+`PYTHONPATH=tests .venv/bin/python -m unittest test_static_hanging_weld test_passive_recovery test_mounted_recovery -v`
+runs 14 focused checks: static hanging balance/clearance, zero starting velocity,
+phase joins, original welding pose and raised prep, steel-plane regressions,
+passive diagnostic model, frame conventions, CAD preservation and gravity loads.
+Use `scripts/study_mounted_weld_recovery.py` for the current static-start review;
+`study_passive_recovery.py` retains the earlier diagnostic release sweep.
+See [the recovery study](../docs/MOUNTED_RECOVERY.md).
+## Mounted Main integration
+
+`test_mounted_main` exercises real Qt owners and spawned planners through the
+primary application and retained Main 1/2/3 compatibility argument forms,
+then the simulated APG35F controller through recovery, lowering and weave. It
+rejects physical output and unresolved starts. Generate the v3 study and a
+mounted Main plan at `build/simulation/mounted-main-plan.json` first; artifact-
+dependent integration cases explicitly skip if those files are absent.
+`test_static_hanging_weld` additionally checks nominal TCP, nearest CAD surface,
+and maximum whole-robot outward envelope as distinct quantities.
+
+Run Qt test modules in separate Python processes when measuring timing to
+isolate application/filter lifetimes. The earlier WallPanel event-filter teardown
+error was repaired during consolidation; preserve the failed historical run as
+evidence rather than treating it as the current implementation.
+
+## Primary Main 3 consolidation
+
+`test_main_unified` covers both wall and welding tabs, E02/E01/arc-gated arm and
+chassis start, WASD takeover/release, arc-loss cancellation, pending-start
+invalidation, crawling/service exclusion, pause/E-stop/reset and primary options.
+`test_main_launchers` uses fake Python/sudo to check every supported launch name,
+explicit hardware arguments, ROS sourcing and absence of implicit elevation.
+The old Main 2 feature tests are maintained as `test_welding_cell`,
+`test_welder_panel` and `test_main_storage`. `test_weld_panel` explicitly covers
+standard motion with the welder off; `test_main3_panel` covers motion-only wall
+control. WallPanel detaches its application event filter during close, allowing
+these suites to run together. Existing native chassis cases use only
+`ENCOS_TEST_LIBRARY=build/encos_driver/libencos_driver_test.so`.
+
+End-to-end real Qt/spawned planning check, with simulated endpoints and the
+generated mounted report available (use a fresh destination):
+
+```bash
+OPENBLAS_NUM_THREADS=1 QT_QPA_PLATFORM=offscreen .venv/bin/python \
+  tests/test_main_smoke.py build/main_consolidation/new-run/session.json
+```
+
+This check completes static recovery and lowering, explicitly arms/starts the
+simulated welder, observes combined weave/feed, then pauses and closes. No
+physical transport is opened. Numerical calibration comparisons retain exact
+metadata and identities with 1e-11 tolerance for LAPACK fit roundoff; saved
+calibrations and production flags are unchanged.
+
+## Gun-switch dropdown regression
+
+`test_tool_runtime`, `test_tool_selection`, `test_main3_panel.Main3PanelTests`,
+`test_main3_wall` and `test_main_unified` cover per-gun option isolation, explicit
+selection, standby deselection, held-key invalidation, retained hold and existing
+combined control. `test_gun_switch_smoke.py` is a standalone process-replacement
+test using the real Main/Qt/renderer and simulated endpoints. With the mounted
+v3 report present, run it with `FORGE_GUN_SWITCH_TEST_DIR` pointing to a fresh
+evidence directory and `QT_QPA_PLATFORM=offscreen`. It drives the actual dropdown
+through air mounted → water → air mounted → water, checking fresh previews,
+startup outputs off, no accepted plan and restored mounted identity.
+
+
+## Ten-second Main preparation and nonblocking preview
+
+`test_preparation_deadline` checks default deadlines/speed requests, rejection of
+slow or over-torque plans, measured completion, deadline pause with hold, and
+continuous welding beyond ten seconds. `test_preview_transport` checks stalled
+renderer sends and partial receives without blocking Qt or accumulating poses.
+
+```bash
+PYTHONPATH=tests .venv/bin/python -m unittest test_preparation_deadline test_preview_transport -v
+# Full real Qt + spawned planner + embedded renderer; only motors/arc are simulated:
+OPENBLAS_NUM_THREADS=1 QT_QPA_PLATFORM=xcb .venv/bin/python tests/test_main_smoke.py \
+  build/preparation-review/new-run/session.json tilt_135_head_up --preview
+```
+
+Use a new session path for each smoke run. The mount report must already exist.
+The test checks Start recovery to settled weld-ready ≤10 s, then arc-gated arm
+and chassis motion and Pause. It never opens a physical motor or welder owner.
+
+
+`test_weld_departure` checks the wire-only withdrawal exception, retained body,
+corridor and mechanical guards, blocked unguarded plan loading, truthful A3
+diagnostics and current-pose fallback after plan loss. The real Main regression
+supports `--preview --recalculate` after its mount-case argument to repeat
+Calculate/Start at the settled weld pose and check the rendered robot remains
+visible during recalculation, before simulated arc/feed/pause.
+
+The [December 29 publication check](../docs/measurements/main-recovery-publication-2026-12-29.json) lists the final separately executed regression modules and results. Historical GUI/timing evidence remains in its original records.

@@ -158,6 +158,11 @@ def prepare_retreat(geometry, raw, settings, *, allow_a2_rest=False):
         geometry.check(raw, clearance_mm=2.0)
         return None
     except ValueError as original:
+        if not allow_a2_rest and not A3_BACKOFF_DEG < raw[2] <= A3_UPPER_DEG + ALLOWANCE_DEG:
+            # An ordinary surface-clearance failure is not evidence of an A3
+            # endpoint fault. Preserve its actual cause instead of appending a
+            # misleading endpoint diagnostic for an unrelated joint position.
+            raise
         try:
             policy = A3Retreat(tuple(raw), geometry.mapping.fingerprint)
             policy.check_mapping(geometry.mapping)

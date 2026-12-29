@@ -1,11 +1,66 @@
 # Arm and chassis session handoff
 
-Updated 2026-12-24 on `nathan`. This file describes the current baseline;
+Updated 2026-12-29 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
 
 ## Current status and next session
+
+**Dec 29 Main consolidation:** Main 3 is primary and includes the former Main 1
+motion and Main 2 simulated-welder workflows. Old versions are archived and
+their launch names redirect to the primary app. Read [MAIN_PROGRAM.md](MAIN_PROGRAM.md).
+Historical Main 1 automatic hardware/sudo and Main 2 domain-96 notes below are
+superseded. No physical welder integration or hardware operation occurred.
+
+
+**Dec 29 mounted recovery and pose status:** RECOVERY-02 remains the active task.
+All six joints start at a stationary unpowered model equilibrium, without a
+release transient. Of 17 vertical/overhang/ceiling cases, 13 have checked paths;
+the four head-down contact-supported rests remain blocked. The earlier colliding
+overhang target is withdrawn. Current sequence: static hang -> raised weld-aligned
+prep at (-460, 0, 32) mm -> original APG35F weld TCP at (-460, 0, 2) mm.
+The steel-relative torch inclination remains 80 degrees with the original 20 mm
+full transverse stroke. See [pose definitions and case table](MOUNTED_RECOVERY.md).
+
+Main 3 accepts a selected report/case only offline, obtains fresh simulated
+feedback and replans through the shared controller. Ten-second preparation is
+enforced from Start recovery through settled weld-ready, excluding calculation
+and continuous weaving. All 13 cases took 8.74–9.60 s in deterministic simulation;
+real-clock animated preparation passed at 9.179 s. Recalculation at the weld pose
+uses a bounded outward withdrawal; a later animated initial/repeated run took
+9.092/4.747 s. The measured maximum nominal outward envelope is 731.242 mm:
+reserve 732 mm plus actual hoses, shields, tracking and installation allowance.
+This is outward from steel, not always world-vertical height or a lateral envelope.
+
+Main 1/2 functionality is consolidated and archived. Gun selection preserves
+per-tool mounted options and uses distinct report exports. Plan loss falls back
+to Current pose, and renderer pipe I/O no longer blocks the Qt thread on partial
+frames. Simulated arc/feed/pause passed. A subsequent interactive control-timing
+gap still caused a protective pause; desktop timing stability and clearer
+disabled Start weave explanations remain open. See the current
+[start sequence and recovery instructions](MAIN_PROGRAM.md#combined-wall-and-simulated-welder-workflow).
+
+The electronics overlay has sourced CAD bounds and 3 mm padding, but final
+50 mm platform mating, real cable/shield geometry and physical qualification
+remain open. Camera/seam detection (SEAM-02) and protection design/procurement
+(SPATTER-01) remain queued. **IMU-01 is deferred to another day:** connections
+are established, but the operator has not chosen a mounting location. Future
+work is location selection, physical mounting, recording measured extrinsics,
+and robot-frame calibration. No sensor settings or hardware were changed today.
+
+Evidence: [case review](measurements/mounted-recovery-review-2026-12-29.json),
+[timing/clearance](measurements/preparation-deadline-2026-12-29.json),
+[repeat recovery](measurements/weld-recalculation-2026-12-29.json),
+[Main consolidation](measurements/main-consolidation-2026-12-29.json), and
+[gun switching](measurements/gun-dropdown-fix-2026-12-29.json).
+
+Publication verification: [December 29 checks](measurements/main-recovery-publication-2026-12-29.json) records the final offline regression run and documentation/archive audit.
+
+## Earlier session history
+
+The dated Main 1/2 defaults below describe the archived versions. Current
+launch, storage and speed rules are in [Main Program](MAIN_PROGRAM.md).
 
 **Dec 24 MAIN 2.0 session-storage recovery.** The operator's screenshot showed
 EACCES creating an air-tool session below root-owned
@@ -18,7 +73,7 @@ pending retry. Existing files/permissions and Main 1.0 logging remain intact.
 All 128 affected checks passed, including 12 new storage/path tests. A real
 normal-user GUI simulation reproduced EACCES, recovered using R, and saved its
 report at the recovered path without opening hardware. The operator's old
-window needs one normal-user relaunch to load the fix. See [recovery steps](MAIN_2.md#recovering-a-startup-log-permission-failure).
+window needs one normal-user relaunch to load the fix. See [recovery steps](MAIN_PROGRAM.md#session-evidence-and-storage-recovery).
 
 **Dec 24 Main 1.0 quick start and faster recovery.** `scripts/main_1.sh` selects
 the combined welding profile. The operator subsequently requested hardware
@@ -31,7 +86,7 @@ using fake sudo/Python; the agent did not launch hardware. Main 1.0's weld-profi
 <=30 deg/s² acceleration ceiling, original standby/route and separate welding
 timing remain. Debug and MAIN 2.0 retain 5 deg/s. The 62 targeted launcher,
 preparation/constraint and MAIN 2.0 checks passed; no hardware was operated.
-See [quick start](MAIN_PROGRAM.md#main-10-quick-start).
+See [quick start](MAIN_PROGRAM.md#open-the-primary-application).
 
 **Dec 24 MAIN 2.0 experiment.** `bash scripts/main_2.sh` opens a separate
 simulation-only interface in ROS domain 96. The existing planner/motion owners
@@ -490,3 +545,8 @@ selected dated archives are explicitly versioned. Normal host updates need no fl
 See the [publication record](measurements/publication-review-2026-11-24.json)
 for final offline checks and the archived source hashes. Physical v7 and ENCOS
 results above are operator evidence, separate from fake-motor/model tests.
+
+Mounted recovery correction (Dec 29): earlier overhang target/route passes are withdrawn after a 274.452 mm steel intersection. See `docs/MOUNTED_RECOVERY.md` for the all-six-unpowered v2 study and blocked cases.
+
+Static hanging update (Dec 29): the current mounted review begins stationary and checks the complete route into the original APG35F welding pose. See `docs/MOUNTED_RECOVERY.md`; v2 release oscillations are excluded.
+Mounted Main integration (Dec 29): Main 1/2/3 now accept the reviewed static-hang report in simulation/plan-only mode. Fresh planning uses the strict steel/CAD overlay and existing APG35F controller. Each plan records minimum gaps and maximum outward height; worst checked extent is 731.242 mm. See `docs/MOUNTED_RECOVERY.md` and `docs/measurements/mounted-main-validation-2026-12-29.json`. Live hardware mode and four contact-supported head-down starts remain pending.

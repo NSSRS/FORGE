@@ -1,5 +1,58 @@
 # Workspace guidance
 
+## Ten-second recovery requirement — December 29
+
+The operator now requires Start recovery through settled weld-ready in at most
+10 seconds, including initial powered hold, recovery and lowering. This supersedes
+the historical 5/30 deg/s Main presets and advisory preparation goals below.
+All Main modes/guns request 100 deg/s; existing native guards cap axes at 68.7549
+deg/s, with at most 30 deg/s² and unchanged torque/cable/stop protections. The
+existing 125%-rated/80%-trip torque budget and half-reserve acceleration policy
+remain. Plans above the deadline or modeled torque budget are rejected. Runtime
+overrun pauses in hold, stops feed and invalidates the plan; never raise limits or
+truncate motion to claim success. Planning and continuous welding are outside
+this deadline. A checked independent-axis candidate avoids the former slow
+sequential side-mounted route. Thirteen accepted mounted cases passed simulation
+in 8.74–9.60 s; two real-clock Main/Qt simulations completed in 9.106/9.533 s.
+An embedded-preview Main run also passed in 9.179 s after moving renderer pipe
+I/O off the Qt thread; one bounded frame exchange avoids partial-image UI stalls.
+The 150 ms heartbeat stays unchanged. The initial heartbeat-paused run remains
+recorded as incomplete. Four head-down contact-supported starts remain blocked. No physical timing/torque
+qualification was performed. See `docs/MAIN_PROGRAM.md`, `docs/MOUNTED_RECOVERY.md`
+and `docs/measurements/preparation-deadline-2026-12-29.json`.
+
+Mounted weld-pose recalculation now uses a bounded outward wire withdrawal:
+arm clearance stays 2 mm, wire-to-steel 0.5 mm only inside the checked near-weld
+corridor, with full 2 mm handoff at raised prep. This remains offline-only.
+An invalidated Checked path switches the preview to Current pose. Do not restore
+the irrelevant A3 fallback message or blank the valid current robot on plan loss.
+See `docs/measurements/weld-recalculation-2026-12-29.json`.
+
+## Primary Main application — December 29 consolidation
+
+The user explicitly requested merging Main 1/2 into Main 3 and archiving 1/2.
+This supersedes the historical Main 1 auto-hardware/sudo defaults and separate
+Main 2 domain/application instructions below. `main_program` and `main_3` now
+open the same primary Main 3 application. Default is wall motion + simulated
+welder, ROS domain 97 offline, all outputs initially off. `--motion-mode standard`
+retains the former Main 1 workflow; `--welder off` selects motion-only operation.
+Hardware is always explicit and cannot use simulated arc permission. Actual
+welder integration remains separate; no hardware was operated in the merge.
+Read `docs/MAIN_PROGRAM.md`. Archived sources/hashes are under
+`docs/archive/main_1_main_2/2026-12-29/`. Old launch names are compatibility shims.
+New code belongs in the feature modules `main_options`, `welding_bridge`,
+`welder_panel`, and `wall_panel`; do not reintroduce parallel version branches.
+
+
+## IMU mounting TODO — December 29
+
+The operator confirms connections are established but has not decided the mount
+location. IMU-01 is explicitly for another day: choose the location, mount the
+sensor, record measured chassis-frame XYZ/orientation, and calibrate/verify tilt.
+Do not choose a location, write sensor settings or invent extrinsics during the
+documentation/publication task. See `docs/IMU_SETUP.md`, `src/imu/TODO.md` and the
+central registry. Recovery remains active; camera and spatter work stay queued.
+
 ## Language
 
 Keep first-party code, comments, GUI text, logs and documentation in English.
@@ -197,22 +250,14 @@ The operator calls the combined arm/chassis application the **Main Program**
 and `controls/hardware/main_app.py`. Old `control_weld` launchers and the
 `weld_app` import remain compatibility aliases. See `docs/MAIN_PROGRAM.md`.
 
-Experimental **MAIN 2.0** is `scripts/main_2.sh` / `.py`, ROS `main_2`, and
-`docs/MAIN_2.md`. It reuses the same motion owners with a simulated welding
-sequencer; `--execute` is rejected and launchers isolate ROS domain 96.
-E02 requires explicit arming at checked Ready; E01 additionally requires Start.
-Pause/focus loss/fault/E-stop clear both and require fresh arming. Physical
-welder and E-stop feedback remain unconfigured. The operator's power cut also
-removes NUC power, so software cannot send a final stop after that cut.
-The simulation hook is not a verified physical gun stop. No live transport or
-incoming status addresses may be inferred from the simulator.
-MAIN 2.0 logs now use per-user `XDG_STATE_HOME` / `~/.local/state/forge/main2/`,
-separate from sudo-owned Main 1.0 logs. Startup journal failures keep the owner
-thread alive before creating motion owners. R retries at a fresh user-state
-path; Choose log folder selects another location. Recovery stays disarmed,
-preserves the first fault/evidence, rejects stale commands and honors newer
-E-stops. Do not use sudo/chown/chmod as the MAIN 2.0 log-permission workaround.
-See `docs/MAIN_2.md` and `tests/test_main2_storage.py`.
+Main 2 is archived. Its simulated welding sequencer and recoverable per-user
+storage now belong to primary Main 3: `docs/MAIN_PROGRAM.md`. Current offline
+launches use domain 97 and `~/.local/state/forge/main3/`; old main2 logs remain
+historical. E02 requires explicit arming at checked Ready, E01 requires Start
+weave, and pause/focus loss/fault/E-stop clear both. Physical welder and E-stop
+feedback remain unconfigured. Storage recovery stays disarmed and preserves
+first-fault evidence; never use sudo/chown/chmod to hide a logging failure.
+Use `tests/test_main_storage.py`, `test_welding_cell.py` and `test_welder_panel.py`.
 
 An arm-only launch intentionally has no chassis owner; use `--arm --chassis`
 and hardware `--mapping-confirmed` for selectable chassis feed. Both output
@@ -569,22 +614,12 @@ spacing for acceleration checks on irregular ticks; existing ceilings remain.
 Preparation retains its previous pursuit/braking. ILC is later future work under
 ILC-01, after command timing and the loaded tracking baseline are qualified.
 
-Main 1.0 with `--profile weld` now defaults to 30 deg/s preparation and a 10 s
-goal by the Dec 24 operator request for faster recovery. `scripts/main_1.sh`
-is the combined quick launcher. The operator explicitly requested hardware and
-sudo defaults: no-argument startup supplies `--execute --supported
---mapping-confirmed` and elevates with DISPLAY/XAUTHORITY/ROS_DOMAIN_ID preserved.
-`--simulate`, audit/plan-only/help and environment checks bypass auto-elevation
-and hardware defaults. Do not execute this launcher without offline flags during
-agent checks; test its hardware path with fake sudo/Python only. Debug and MAIN 2.0 retain 5 deg/s and
-a 5 s goal; explicit CLI values win. Keep <=30 deg/s², all original guards,
-and the existing route/standby unless optimized staging is explicitly requested.
-The previously documented explicit loaded trial uses 30 deg/s, a 10 s goal, `--optimize-preparation`, 30 mm approach lift
-and `--lowering-seconds 2.3`. Final-lowering stretching preserves earlier timing
-and path geometry. The CLI accepts explicit settings up to 100 deg/s, bounded by
-68.7549 deg/s motor command caps; measured-speed trips remain 1.5 rad/s. Planning
-latency (~40 s in the offline comparison) is distinct from physical motion time.
-A duration goal never overrides guards or truncates motion.
+Primary Main 3 replaces the historical Main 1 quick launcher and Main 2
+experiment. All aliases use the current offline defaults without automatic
+sudo or hardware flags. The hard <=10 s preparation contract and guarded
+100 deg/s request at the top of this file supersede old 5/30 deg/s presets.
+Historical loaded-trial timing and command records remain evidence only;
+planning latency is separate and guards cannot be bypassed to meet a deadline.
 
 Hardware accepts fresh measured starting poses independently of saved pose
 windows and simulator joint ranges. The plan records a session-local recovery

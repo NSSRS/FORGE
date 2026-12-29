@@ -1,6 +1,6 @@
 # Software E-stop and explicit motor reconnect
 
-The experimental [MAIN 2.0](MAIN_2.md) simulator also clears E01/E02 and all
+The [primary Main 3](MAIN_PROGRAM.md) simulated welder clears E01/E02 and all
 service flags on X, with disarmed explicit recovery. This is a simulated gun
 hook only; the physical hook described below remains unconfigured. The
 operator's robot power cut includes the NUC: software cannot send a final

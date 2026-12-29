@@ -1,122 +1,225 @@
-# FORGE Main Program
+# FORGE Main Program — primary Main 3
 
-For wall crawl/arm commissioning and WASD override, see [MAIN 3.0](MAIN_3.md).
+Main 3 is the single maintained application. It combines Main 1's arm/chassis
+planning and control, Main 2's simulated welding sequence, and Main 3's wall
+commissioning, WASD arbitration, powered wheel hold and torque records.
+Main 1 and Main 2 are archived; their old launch names redirect here.
 
-For the experimental welding controller interface, see [MAIN 2.0](MAIN_2.md).
-It is a separate simulation-only entry point; this guide retains the existing
-physical motion launch and ownership procedures.
-
-The combined arm/chassis application is called **Main Program** from December
-24, 2026. Its window title is **FORGE Main Program**. It includes the existing
-weld planning, arm recovery, chassis feed, tool selection, preview and software
-stop/reconnect controls. Welding remains the name of the motion operation.
-
-Use `scripts/main_program.sh` (sources ROS), `scripts/main_program.py`, or
-`ros2 run controls main_program`. The implementation is
-`src/controls/controls/hardware/main_app.py`. The former `control_weld` launchers,
-ROS entry point and `weld_app` module remain compatibility aliases.
-
-## Main 1.0 quick start
-
-The combined Main Program is also referred to as **Main 1.0**. Its quick launcher
-is `scripts/main_1.sh`; it selects both subsystems and the welding profile.
-At the operator's request, this launcher now defaults to **hardware execution**
-with `--execute --supported --mapping-confirmed`. When not already root, it
-uses sudo with `DISPLAY,XAUTHORITY,ROS_DOMAIN_ID` preserved; enter the normal
-sudo password if prompted. Both output selections still start off.
-
-Physical mounted rig, after supporting the arm and closing the previous owner:
+## Open the primary application
 
 ```bash
-cd /home/forge2/forge2_ws && bash scripts/main_1.sh
+bash scripts/main_program.sh --simulate
+# Equivalent primary name:
+bash scripts/main_3.sh --simulate
+# Python and ROS entry points:
+.venv/bin/python scripts/main_program.py --simulate
+ros2 run controls main_program --simulate
 ```
 
-Simulation, without motor connections or sudo:
+Default: wall motion, simulated welder, both available motor subsystems but
+both output selections OFF. The welder starts disconnected/disarmed. Offline
+sessions use ROS domain 97 and can run without ROS installed; the banner then
+states that only the local panel stop is available. Nothing automatically moves.
+
+`main_program` and `main_3` are the same application. `main_1.sh`, `main_2.sh`,
+`main_2.py`, ROS `main_2`, and `control_weld` are compatibility aliases only.
+Main 1 no longer adds hardware flags or invokes sudo. The Main 2 alias forces
+the simulated welder and therefore cannot authorize physical motor motion.
+Legacy `--main-2` selects that simulated workflow; `--main-3` is a no-op alias.
+
+## Choose capabilities within Main 3
+
+| Option | Behavior |
+| --- | --- |
+| `--motion-mode wall` | Default: crawl/arm/combined stages, WASD, wall Nm limits, all-direction gravity and wall telemetry |
+| `--motion-mode standard` | Retains the former Main 1 arm/chassis workflow and commissioned bench profile within this application |
+| `--welder simulated` | Default offline: E02 arming, E01 start, acknowledged simulated arc permission, services and injected faults |
+| `--welder off` | Motion-only rehearsal; default with explicit hardware execution |
+| `--arm` / `--chassis` | Make only the requested owners available; UI selections still start off |
+| `--no-preview` | Omit the embedded renderer |
+| `--audit` / `--plan-only` | Calculate offline without motion owners |
+
+For the former motion-only workflow:
 
 ```bash
-cd /home/forge2/forge2_ws && bash scripts/main_1.sh --simulate
+bash scripts/main_program.sh --simulate --motion-mode standard --welder off --profile weld
 ```
 
-`--audit`, `--plan-only`, `--help` and `--check-environment` also bypass
-automatic hardware flags and sudo. The generic `main_program.sh` and MAIN 2.0
-retain their previous startup policies. The Main 1.0 preset assumes the mounted
-rig is supported and its wheel mapping is confirmed, as requested by the operator.
+## Required preparation time: at most 10 seconds
 
-On the operator's December 24 request, **Main 1.0 with `--profile weld` now
-defaults to a 30 deg/s preparation request**, up from 5 deg/s. This applies to
-recovery and approach, with a 10-second preparation goal. The goal is advisory,
-not a timeout or a promise of completion in ten seconds. Acceleration remains
-at most 30 deg/s², with the existing torque, tracking, feedback and mechanical
-guards. Model limits and tracking can reduce the actual speed. The special
-resting-stop retreat retains its independent 1 deg/s limit.
+All modes and gun selections now enforce **Start recovery → settled weld-ready
+within 10 seconds**, including initial hold, recovery waypoints and final lowering.
+The previous 5/30°/s presets and advisory goals are superseded. The default speed
+request is 100°/s, capped per axis by the existing 68.7549°/s native guard. Maximum
+acceleration remains 30°/s². Torque-aware retiming retains the 125%-rated budget,
+80%-trip ceiling and half-reserve policy; budgets A1–A6 are
+25/15/15/4.375/4.375/4.375 Nm. A gravity-plus-acceleration bound and remaining
+margin are stored in each plan. These are provisional model values, not measured
+torque or a new hardware torque-feedforward loop.
 
-The existing standby/recovery targets and route policy are retained; faster
-preparation does not enable optimized staging automatically. Welding-profile
-weave/feed settings remain separate. Main 2.0 and the debug profile keep their
-5 deg/s defaults. Explicit `--max-speed-deg-s` and `--prep-seconds` values take
-precedence. Both output checkboxes still start off.
+The planner uses a fully collision-checked independent-axis candidate when the
+direct recovery is blocked, before trying the existing stopped routes. It does
+not shorten a path by skipping geometry checks or settled arrival. Main recomputes
+the full duration and torque bound when accepting a plan; a saved pass flag is
+insufficient. `--prep-seconds` may request a stricter limit, never more than 10.
+An explicit slower speed may make the plan unacceptable. `--plan-only` saves the
+diagnostic plan and exits 2 when it misses this requirement.
 
-The launch/configuration, preparation/constraint and Main 2.0 regression checks
-passed (62 tests). All 14 launcher tests subsequently passed for the new hardware
-defaults, offline overrides, sudo environment preservation/failure, root startup
-and custom speed arguments. Tests use fake sudo/Python and open no hardware.
-No physical faster-recovery trial was performed by the agent.
+The controller records elapsed wall time from Start recovery and pauses in arm
+hold if it exceeds the deadline, stops feed and requires recalculation. It does
+not automatically increase torque or retry. The dashboard shows nominal and
+observed duration. Planning time is separate. `--cycles` sets the checked preview
+block; normal welding repeats until Pause. `--single-pass` is only for an explicitly
+requested finite run.
 
-## Start with both subsystems available
+All 13 accepted mounted cases completed in 8.74–9.60 s in deterministic simulation.
+Full Main/Qt runs with simulated motors measured 9.106 s (135° head up) and 9.533 s
+(90° right up), including settled weld-ready and the arc/feed/pause sequence.
+Physical loaded timing remains unqualified; four head-down starts remain blocked.
+See [timing and torque evidence](measurements/preparation-deadline-2026-12-29.json).
 
-Simulation, with no hardware connection:
+## Combined wall and simulated-welder workflow
+
+1. Select **Arm recovery + weave** or **Combined** in the Wall motion tab.
+2. **Calculate path**, review it, then **Start recovery**. Wait at the checked
+   weld-ready pose; the simulated welding output stays off during recovery.
+3. In **Welding simulator**, explicitly Connect / Reset, then **Arm welding / E02**.
+4. After E02 acknowledgement, click **3 Start weave** at the upper right. It requests E01. The arm and
+   automatic chassis feed start only after acknowledged, fresh simulated arc
+   permission. The measured arm start is checked again at that handoff.
+5. **Pause / Hold** clears E01/E02, stops feed and retains the existing arm hold.
+   A new explicit arm/start sequence is required. X latches the software E-stop;
+   R reconnects disarmed and never replays motion. Close removes motor torque.
+
+If **3 Start weave** is gray, keep Main focused and check the actual state:
+the arm must be Ready with an accepted plan and selected arm output. In the
+Welding simulator tab, clear any deliberately injected fault (**Simulated fault:
+None**), use **Connect / Reset**, then **Arm welding / E02** and wait for its
+acknowledgement. Reset alone does not arm welding. Focus loss/pause clears
+permission and requires explicit re-arming. If recovery was paused mid-motion,
+recalculate and complete recovery before arming; inspect any reported guard fault.
+`--welder off` omits this simulated E02/arc handshake.
+
+The workflow has passed offline, but disabled-button explanations and occasional
+desktop control-timing gaps remain open in RECOVERY-02. The preview transport
+fix below does not establish deterministic WSL scheduling or physical timing.
+
+WASD overrides chassis feed while weaving continues. Releasing keys stops the
+chassis and does not restore automatic feed; use **Resume auto feed** explicitly.
+Arc loss/fault invalidates held keys and pauses the arm and chassis. Clearing a
+simulated failure does not restart motion. Changing wall stages cancels pending
+arc requests. **Stop chassis + hold** also clears simulated welding and pauses
+arm motion when the sequencer is enabled. Gas/wire services are blocked while
+crawling or manually moving the chassis; they remain bounded and clear on release.
+
+The standard motion mode exposes the same simulated welding tab when selected.
+It retains explicit arm/chassis output selection instead of wall stages.
+
+## Mounted stationary-hang recovery and clearance
 
 ```bash
-cd /home/forge2/forge2_ws
-bash scripts/main_program.sh --simulate --arm --chassis --profile weld
+.venv/bin/python scripts/main_program.py --simulate --arm --profile weld \
+  --mounted-recovery-report build/simulation/mounted_recovery_v3/report.json \
+  --mount-case tilt_135_head_up
 ```
 
-For the mounted rig, support the arm before disabling and closing any current
-owner. Close standalone chassis drivers/viewers as well. Then launch one Main
-Program instance:
+The selected stationary start and prep target go through fresh normal planning,
+the same APG35F controller and the strict steel/CAD model. The embedded view uses
+chassis coordinates; separate mounted review windows show world orientation.
+Prep TCP is 32 mm and weld TCP 2 mm outward from steel. The largest checked
+robot envelope is 731.242 mm outward, before physical cable/shield allowances.
+See [per-case clearance and modeling scope](MOUNTED_RECOVERY.md).
 
-```bash
-cd /home/forge2/forge2_ws
-sudo --preserve-env=DISPLAY,XAUTHORITY,ROS_DOMAIN_ID bash scripts/main_program.sh \
-  --execute --supported --arm --chassis --mapping-confirmed --profile weld
-```
+Mounted study plans remain simulation/plan-only and `offline_only`; their synthetic
+starts cannot drive hardware. Four head-down contact-supported rests remain open.
 
-The defaults select the 1.75 kg APG35F air tool, Dec 18 mounted calibration and
-its derived air standby, `arm_rig_weld_125_percent.json`, and the commissioned
-four-wheel split-bus profile. The wheel profile retains slots 0/1/3/4, forward
-signs +,+,-,- and the 5 RPM / 2 A limits. The already deployed MC02
-`1629f1d3` supports the arm profile; this launch requires no further flash.
-`sudo` supplies the EtherCAT raw-socket permission; the shell launcher sources
-ROS after elevation. `--check-environment` checks imports without opening owners.
+## Change welding guns
 
-Append `--a2-rest-recovery` only when the supported arm is still resting at the
-recorded A2 clockwise stop and the bounded inward retreat is needed. See
-[the resting-stop procedure](ARM_RIG_TEST.md#supported-a2-resting-stop-recovery).
+In **Wall motion**, choose **Standby / deselect outputs**, then use **Disable arm
+torque** if a hold remains. Once the selector unlocks, choose APG35F or APW503.
+Standby stops feed and clears selections but preserves arm hold until explicitly
+disabled. The current owner shuts down and saves its report before the new
+session opens, disarmed, with no accepted path. Mounted report/case and other
+tool-specific options stay with their gun and return when that gun is reselected.
+The replacement model and preview may take several seconds to load.
+See [gun selection details](WELDING_GUN_SELECTION.md).
 
-Both **Arm output** and **Chassis feed** begin unchecked. Select the desired
-outputs, **Calculate path**, inspect the preview, then **Start recovery**.
-The wheels stay inactive through recovery and Ready. **Start welding** begins
-the selected feed at the accepted plan's rate. Motion repeats until
-**Pause / Hold**; pause requests zero wheel speed and retains the arm-hold
-behavior. **Disable arm torque** and closing remove arm torque, so mechanical
-support must carry the load.
+## Hardware boundary
 
-## Why chassis feed can be unavailable
+Hardware remains explicitly selected with `--execute`; no launcher elevates
+automatically. Wall hardware requires `--supported`; chassis hardware additionally
+requires `--mapping-confirmed`. ROS must be sourced on the deployment host after
+any explicit elevation. Tool, calibration, startup, stop and single-owner checks
+remain in force. Use the [wall commissioning guide](MAIN_3.md) for its existing
+operator-run commands and field evidence.
 
-`--arm` and `--chassis` choose the subsystem owners available in that session;
-the checkboxes choose which available outputs participate. A session started
-with `--arm` alone has no chassis connection, so its feed checkbox is disabled.
-The Main Program displays this reason and identifies the combined launch above.
-It cannot add a hardware owner to an already running arm-only session.
+**Actual welder output is not integrated.** Hardware uses `--welder off` and
+rejects a simulated-welder permission source. The standalone physical V6/V7
+welder tools and archived successful arc evidence are unchanged; merging the
+application does not qualify them as an integrated physical welding system.
 
-Fault, reset and E-stop states also disable selection. Their displayed cause
-must be resolved through the existing reconnect procedure, which stays
-disarmed. Do not bypass these states by forcing a checkbox enabled.
+## Session evidence and storage recovery
 
-The December 24 missing-checkbox report came from the arm-only test launcher.
-The combined launch above fixes that configuration error. Offline Qt checks
-cover selectable combined output, arm-only explanations, disarmed startup and
-retained stop behavior; a physical combined run remains operator verification.
+All new sessions use `$XDG_STATE_HOME/forge/main3/<tool>/sessions/` or
+`~/.local/state/forge/main3/<tool>/sessions/`. Explicit `--output` must name a new
+report. Old build logs and main2 logs are retained untouched.
 
-See [weld planning and execution](WELD_MOTION.md), [gun selection](WELDING_GUN_SELECTION.md),
-and [the current handoff](ARM_SESSION_HANDOFF.md) for the detailed behavior.
+Startup log failures are recoverable before creating either motor owner. Use R
+or Choose log folder; successful recovery starts disarmed with no accepted plan.
+Existing reports are never overwritten, newer E-stops cancel pending recovery,
+and storage failures during wall motion latch the existing fault path.
+Reports record the selected motion/welder modes, accepted plan, arm/chassis
+telemetry and simulated-welder events. Wall sessions export `<session>.motors.csv` and `<session>.torque-summary.json`; separate reports may share a directory without export collisions.
+
+## Code ownership and archived versions
+
+| Module | Responsibility |
+| --- | --- |
+| `controls.tools.runtime` / `main_entry` | One tool-aware startup path and compatibility spelling normalization |
+| `controls.hardware.main_options` | Validated workflow options and presets; no motor owners |
+| `controls.hardware.main_app` | Qt application and the existing single motion-owner thread |
+| `controls.hardware.welding_bridge` | Simulated arc-permission handoff, cancellation and wall-motion coordination |
+| `controls.hardware.welder_panel` / `wall_panel` | Feature panels using queued commands and cached telemetry |
+| `controls.hardware.wall_control` | Sole chassis-command arbitration and powered hold |
+| `welding_machine.cell` | Existing simulated welding sequencer and feedback/acknowledgement rules |
+| `controls.controller` / `controls.tools.planning` | Shared path planning, calibration, guards and APG35F routing |
+
+The old numbered panel modules are import shims. The wall panel now removes its
+application-wide keyboard filter during close, preventing stale callbacks into
+a destroyed panel. Source snapshots and hashes are in the
+[Main 1/2 archive](archive/main_1_main_2/2026-12-29/README.md).
+
+
+Embedded-preview validation: an initial animated run paused on UI heartbeat loss
+at 0.46 s. Renderer pipe reads/writes now use one bounded background exchange;
+Qt polling never waits for a partial image. The full animated Main/Qt workflow
+then completed preparation in **9.179 s**, continued through simulated arc/feed,
+and paused with arm hold. Two transport regression tests cover stalled send/receive,
+bounded queueing, failure reporting and shutdown. The 150 ms UI heartbeat and
+all motion protections remain unchanged. This is offline simulation evidence.
+
+
+## Recalculate at the mounted weld pose
+
+The wire mesh at the original welding pose is 1.896 mm from steel. That is a
+positive gap accepted by the 0.5 mm near-weld policy. Previously, calculating
+again incorrectly required the general 2 mm recovery gap and then reported an
+unrelated A3 retreat failure. A missing accepted path also blanked Checked path.
+
+Main now plans a bounded outward withdrawal to the 32 mm raised prep. The arm
+retains 2 mm clearance; only wire-to-steel may use 0.5 mm while departing inside
+a 25 mm lateral radius and 35 mm maximum TCP-height corridor. The complete path
+is checked, its TCP must move outward, and the handoff restores 2 mm for all parts.
+Planner, runtime, tracking projection and preview use this same guard. This is
+restricted to the existing mounted offline workflow; physical operation remains
+unsupported. The ten-second deadline and motor/cable/stop limits are unchanged.
+
+If a plan is cleared/rejected, the view switches to **Current pose**, so valid
+feedback still displays the robot. Checked path remains unavailable until planning
+passes. Missing feedback is never replaced by a falsely labeled current pose.
+
+Validation: 26 focused tests passed. Real Main/Qt with the embedded renderer and
+simulated endpoints completed the initial recovery in **9.092 s** and, after
+recalculation at the weld pose, withdrawal and return in **4.747 s**. The robot
+remained visible during recalculation; simulated arc/feed and pause also passed.
+Evidence: `docs/measurements/weld-recalculation-2026-12-29.json`.

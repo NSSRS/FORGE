@@ -135,6 +135,25 @@ class ToolRuntimeTests(unittest.TestCase):
         self.assertEqual(calls[0].count("--initial-pose"), 1)
         self.assertEqual(calls[0][calls[0].index("--initial-pose") + 1], "reviewed-air.json")
 
+    def test_mounted_report_and_case_follow_air_through_round_trip(self):
+        from controls.tools.mounted_session import configure_runtime, ENVIRONMENT
+        for report_args in (
+            ["--mounted-recovery-report", "air-study.json", "--mount-case", "tilt_150_head_up"],
+            ["--mounted-recovery-report=air-study.json", "--mount-case=tilt_150_head_up"],
+        ):
+            with self.subTest(report_args=report_args):
+                os.environ.pop("FORGE_GUN_SESSION_OPTIONS", None)
+                air = ["--gun", "apg35f_air", "--simulate", "--arm", "--chassis", *report_args]
+                water = runtime.arguments_for_switch(air, "apw503_water")
+                self.assertEqual(water, ["--gun", "apw503_water", "--simulate", "--arm", "--chassis"])
+                os.environ[ENVIRONMENT] = "stale air context"
+                self.assertIsNone(configure_runtime("apw503_water", water))
+                self.assertNotIn(ENVIRONMENT, os.environ)
+                restored = runtime.arguments_for_switch(water, "apg35f_air")
+                self.assertIn("air-study.json", restored)
+                self.assertIn("tilt_150_head_up", restored)
+                self.assertEqual(restored.count("--mounted-recovery-report"), 1)
+
     def test_air_default_standby_uses_selected_operator_mapping(self):
         for mapping_args in (["--mapping", "operator-mapping.json"],
                              ["--mapping=operator-mapping.json"]):
@@ -174,7 +193,9 @@ class ToolRuntimeTests(unittest.TestCase):
         with patch.object(runtime, "configure"), \
              patch.object(runtime.importlib, "import_module", return_value=module):
             runtime._run_selected("controls.hardware.weld_app", ["--gun", "apw503_water", "--simulate"])
-        self.assertEqual(calls, [["--simulate"]])
+        self.assertEqual(calls[0][0], "--simulate")
+        self.assertNotIn("--initial-pose", calls[0])
+        self.assertIn("/forge/main3/apw503_water/", calls[0][calls[0].index("--output") + 1])
 
     def test_failed_cleanup_never_restarts(self):
         with patch.object(runtime, "_run_selected", return_value=2), \

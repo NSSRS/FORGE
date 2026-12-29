@@ -1,0 +1,1863 @@
+{
+  "schema": "forge.preparation-deadline",
+  "version": 1,
+  "date": "2026-12-29",
+  "requirement": {
+    "deadline_s": 10,
+    "scope": "Start recovery through settled weld-ready, including initial hold, recovery and lowering; excludes planning and continuous welding",
+    "plan_action": "Reject plans above deadline or modeled torque budget",
+    "runtime_action": "Pause in arm hold, stop chassis feed, invalidate plan; no automatic retry or torque escalation"
+  },
+  "controls": {
+    "requested_speed_deg_s": 100,
+    "native_axis_speed_cap_deg_s": 68.75493541569878,
+    "acceleration_cap_deg_s2": 30,
+    "torque_policy": "125% rated, capped at 80% trip; existing half-reserve acceleration policy",
+    "torque_budget_nm": [
+      25,
+      15,
+      15,
+      4.375,
+      4.375,
+      4.375
+    ],
+    "gravity_policy": "All-direction envelope for mounted/wall recovery",
+    "model_scope": "Provisional gravity plus acceleration bound; not measured motor torque or new torque feedforward"
+  },
+  "geometry": {
+    "maximum_outward_robot_height_mm": 731.2422697263189,
+    "nominal_space_rounded_up_mm": 732,
+    "minimum_recovery_arm_steel_gap_mm": 29.07592185742952,
+    "minimum_approach_weave_arm_steel_gap_mm": 1.8958101139723016,
+    "required_recovery_clearance_mm": 2,
+    "required_approach_weave_clearance_mm": 0.5,
+    "scope": "Sampled nominal CAD plus 3 mm padded electronics boxes; cables, hoses, shields, deflection, installation error and ship obstacles need additional allowance"
+  },
+  "accepted_case_count": 13,
+  "cases": [
+    {
+      "case": "tilt_90_head_up",
+      "passed": true,
+      "nominal_s": 8.422204475579216,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.422204475579216,
+        "nominal_margin_s": 1.5777955244207842,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.65650066658274,
+            8.748453674191694,
+            5.565899959193786,
+            1.157005537011042,
+            2.6779561722468466,
+            1.6520722373178471
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.34349933341726,
+            6.251546325808306,
+            9.434100040806214,
+            3.2179944629889583,
+            1.6970438277531534,
+            2.722927762682153
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 29.231505286820532,
+            "maximum_tcp_standoff_mm": 238.64170925363504,
+            "minimum_tcp_time_s": 3.755260166551214,
+            "minimum_arm_mesh_steel_clearance_mm": 29.07592185742952,
+            "maximum_arm_mesh_standoff_mm": 314.60620152112335,
+            "maximum_arm_mesh_time_s": 5.068204475579216,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.60620152112335,
+            "minimum_arm_mesh_time_s": 3.747278742180223,
+            "nearest_arm_geom": "body_20_l6_arm_linkage_d6",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.0000000000003624,
+            "maximum_tcp_standoff_mm": 31.999999999898527,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139733285,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211233,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211233,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027403268,
+            "maximum_tcp_standoff_mm": 2.000000000023344,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095731008429,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        0.08454972602525139,
+        8.811273368504395,
+        13.386023480160235,
+        27.893307896388794,
+        6.5618188956909025,
+        0.5068962391582938
+      ],
+      "planned_peak_speed_deg_s": [
+        0.10229962412062973,
+        10.568314973307048,
+        16.055899266542426,
+        40.7266431908255,
+        6.921326545522655,
+        0.6133112095298845
+      ],
+      "planned_peak_accel_deg_s2": [
+        0.0647020122578735,
+        9.335491244917389,
+        10.154963913533061,
+        25.758606544427714,
+        11.986923758871185,
+        0.38790435202944495
+      ]
+    },
+    {
+      "case": "tilt_90_left_up",
+      "passed": true,
+      "nominal_s": 8.422647881835859,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.422647881835859,
+        "nominal_margin_s": 1.577352118164141,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.802262458065421,
+            8.74949354361085,
+            5.566525777039965,
+            1.175189756672274,
+            2.7251986118887066,
+            1.6782917464732743
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.19773754193458,
+            6.25050645638915,
+            9.433474222960035,
+            3.1998102433277262,
+            1.6498013881112934,
+            2.696708253526726
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 29.36056352441163,
+            "maximum_tcp_standoff_mm": 239.12444865124024,
+            "minimum_tcp_time_s": 3.7675618901205117,
+            "minimum_arm_mesh_steel_clearance_mm": 29.206765260776702,
+            "maximum_arm_mesh_standoff_mm": 314.60620152112335,
+            "maximum_arm_mesh_time_s": 5.068647881835858,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.60620152112335,
+            "minimum_arm_mesh_time_s": 3.7595797674719513,
+            "nearest_arm_geom": "body_20_l6_arm_linkage_d6",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.000000000001001,
+            "maximum_tcp_standoff_mm": 31.999999999898193,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895810113973967,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211233,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211233,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027407987,
+            "maximum_tcp_standoff_mm": 2.0000000000245652,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095731009539,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.31814760744727244,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        25.945368118416546,
+        8.768577905483703,
+        13.38379129721402,
+        27.893305686262668,
+        6.561818895678468,
+        0.506791890869351
+      ],
+      "planned_peak_speed_deg_s": [
+        33.19059509435921,
+        10.51794668377177,
+        16.054505554808593,
+        40.73020627682349,
+        6.920799838885661,
+        0.6132346399221128
+      ],
+      "planned_peak_accel_deg_s2": [
+        20.99040388349135,
+        9.335491242782835,
+        10.153194143824614,
+        25.758606544670915,
+        11.986923759347912,
+        0.38782199403444356
+      ]
+    },
+    {
+      "case": "tilt_90_right_up",
+      "passed": true,
+      "nominal_s": 9.099347545379734,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 9.099347545379734,
+        "nominal_margin_s": 0.9006524546202659,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.844658972044318,
+            8.93116031340393,
+            5.69053159496841,
+            1.1917420275958988,
+            2.773296810387085,
+            1.7116739690605605
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.155341027955682,
+            6.068839686596069,
+            9.309468405031591,
+            3.1832579724041015,
+            1.6017031896129148,
+            2.6633260309394395
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.99883981203963,
+            "maximum_tcp_standoff_mm": 238.20452711631822,
+            "minimum_tcp_time_s": 5.374679961806847,
+            "minimum_arm_mesh_steel_clearance_mm": 31.894658187518495,
+            "maximum_arm_mesh_standoff_mm": 314.6062657675953,
+            "maximum_arm_mesh_time_s": 4.415577589312004,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062657675953,
+            "minimum_arm_mesh_time_s": 5.374679961806847,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1282,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999999999998908,
+            "maximum_tcp_standoff_mm": 32.00000000000017,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139728845,
+            "maximum_arm_mesh_standoff_mm": 314.60620152112347,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.60620152112347,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027503466,
+            "maximum_tcp_standoff_mm": 2.000000000031976,
+            "minimum_tcp_time_s": 0.47923493691069813,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895809573170093,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383385,
+            "maximum_arm_mesh_time_s": 0.004027184343787379,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383385,
+            "minimum_arm_mesh_time_s": 0.30203882578405344,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.599999999999884,
+      "observed_joint_speed_deg_s": [
+        27.444085955529804,
+        18.307169607292888,
+        22.59397947518307,
+        27.82112866555335,
+        14.876223937651277,
+        4.639884553775171
+      ],
+      "planned_peak_speed_deg_s": [
+        32.52654395429268,
+        18.254932877320364,
+        22.55252244710834,
+        35.908533577463395,
+        14.80752911706771,
+        4.4118986811026595
+      ],
+      "planned_peak_accel_deg_s2": [
+        20.1385553283884,
+        20.839022308867257,
+        20.535938735154836,
+        20.05335436786818,
+        21.21259057803391,
+        25.95155710279748
+      ]
+    },
+    {
+      "case": "tilt_135_head_up",
+      "passed": true,
+      "nominal_s": 8.421579274470252,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.421579274470252,
+        "nominal_margin_s": 1.5784207255297478,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.182488160504661,
+            8.748472544437744,
+            5.565913250042769,
+            1.1570287296438022,
+            2.6779730171798146,
+            1.6521095114547732
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.81751183949534,
+            6.251527455562256,
+            9.434086749957231,
+            3.217971270356198,
+            1.6970269828201854,
+            2.722890488545227
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999899416,
+            "maximum_tcp_standoff_mm": 606.1953127157249,
+            "minimum_tcp_time_s": 5.067579274470251,
+            "minimum_arm_mesh_steel_clearance_mm": 31.89581011312359,
+            "maximum_arm_mesh_standoff_mm": 607.5948181770251,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 607.5948181770251,
+            "minimum_arm_mesh_time_s": 5.067579274470251,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.0000000000009175,
+            "maximum_tcp_standoff_mm": 31.999999999900858,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139739114,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211235,
+            "maximum_arm_mesh_time_s": 0.3264,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211235,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027405489,
+            "maximum_tcp_standoff_mm": 2.0000000000245652,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095731005653,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        0.11979688411347655,
+        5.070679697885789,
+        13.389171009832511,
+        27.893300563161436,
+        6.561818895684508,
+        0.5070229459548155
+      ],
+      "planned_peak_speed_deg_s": [
+        0.14492981757758494,
+        6.080585553397183,
+        16.057864261935677,
+        40.721619253331525,
+        6.922081760582493,
+        0.6133944435087275
+      ],
+      "planned_peak_accel_deg_s2": [
+        0.09167587678667505,
+        9.335491242455046,
+        10.157459724100796,
+        25.75860654444725,
+        11.986923760687807,
+        0.38800485875905943
+      ]
+    },
+    {
+      "case": "tilt_135_left_up",
+      "passed": true,
+      "nominal_s": 8.42280272631161,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.42280272631161,
+        "nominal_margin_s": 1.5771972736883892,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.311623055124645,
+            8.751289947553829,
+            5.567645060496788,
+            1.1751384811379184,
+            2.714055791402083,
+            1.67821685237101
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.688376944875355,
+            6.248710052446171,
+            9.432354939503213,
+            3.1998615188620816,
+            1.660944208597917,
+            2.69678314762899
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999900304,
+            "maximum_tcp_standoff_mm": 606.7368809477789,
+            "minimum_tcp_time_s": 5.068802726311611,
+            "minimum_arm_mesh_steel_clearance_mm": 31.89581011312445,
+            "maximum_arm_mesh_standoff_mm": 608.0558212009175,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 608.0558212009175,
+            "minimum_arm_mesh_time_s": 5.068802726311611,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.0000000000010845,
+            "maximum_tcp_standoff_mm": 31.999999999900247,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895810113974078,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211233,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211233,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027400493,
+            "maximum_tcp_standoff_mm": 2.0000000000247873,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895809573099344,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        25.933139501096726,
+        5.109501359203956,
+        13.383045587725194,
+        27.893301793355338,
+        6.561818895682554,
+        0.5067477842480623
+      ],
+      "planned_peak_speed_deg_s": [
+        33.09817145379296,
+        6.128491132227369,
+        16.054059354276436,
+        40.731450562790826,
+        6.92059782600997,
+        0.6131986207730368
+      ],
+      "planned_peak_accel_deg_s2": [
+        20.931313862718966,
+        9.3354912453434,
+        10.152601801098447,
+        25.758606544105106,
+        11.986923759035168,
+        0.3877873678037288
+      ]
+    },
+    {
+      "case": "tilt_135_right_up",
+      "passed": true,
+      "nominal_s": 8.422391467600116,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.422391467600116,
+        "nominal_margin_s": 1.5776085323998839,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.31278151928378,
+            8.751321277103804,
+            5.567665510025081,
+            1.1753004656544943,
+            2.7143843749103427,
+            1.6784529349732253
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.68721848071622,
+            6.248678722896196,
+            9.43233448997492,
+            3.1996995343455055,
+            1.6606156250896573,
+            2.696547065026775
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999898442,
+            "maximum_tcp_standoff_mm": 605.8496903384876,
+            "minimum_tcp_time_s": 5.068391467600116,
+            "minimum_arm_mesh_steel_clearance_mm": 31.895810113122618,
+            "maximum_arm_mesh_standoff_mm": 607.3003979312065,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 607.3003979312065,
+            "minimum_arm_mesh_time_s": 5.068391467600116,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999999999996132,
+            "maximum_tcp_standoff_mm": 31.99999999989908,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895810113972607,
+            "maximum_arm_mesh_standoff_mm": 314.60620152112335,
+            "maximum_arm_mesh_time_s": 0.2652,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.60620152112335,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.999999202738717,
+            "maximum_tcp_standoff_mm": 2.0000000000229,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095730994828,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        25.973177705503737,
+        5.10942444087092,
+        13.385055681825252,
+        27.893312049565086,
+        6.561818895670474,
+        0.5068893249656976
+      ],
+      "planned_peak_speed_deg_s": [
+        33.390487011976056,
+        6.1279443440819445,
+        16.05527981295071,
+        40.72814580528226,
+        6.921069602376768,
+        0.6133237997957479
+      ],
+      "planned_peak_accel_deg_s2": [
+        21.11788789449395,
+        9.335491241816149,
+        10.15419748387013,
+        25.758606544345188,
+        11.986923758410098,
+        0.3878980034249566
+      ]
+    },
+    {
+      "case": "tilt_150_head_up",
+      "passed": true,
+      "nominal_s": 8.42101693578731,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.42101693578731,
+        "nominal_margin_s": 1.5789830642126894,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.181490832191743,
+            8.748489605638976,
+            5.56592531839096,
+            1.1570615084288898,
+            2.67802481395904,
+            1.6521602095302177
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.81850916780826,
+            6.2515103943610235,
+            9.43407468160904,
+            3.2179384915711102,
+            1.69697518604096,
+            2.7228397904697825
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999900165,
+            "maximum_tcp_standoff_mm": 680.4043294164829,
+            "minimum_tcp_time_s": 5.0670169357873105,
+            "minimum_arm_mesh_steel_clearance_mm": 31.895810113124313,
+            "maximum_arm_mesh_standoff_mm": 683.1345554693406,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 683.1345554693406,
+            "minimum_arm_mesh_time_s": 5.0670169357873105,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1249,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.0000000000013896,
+            "maximum_tcp_standoff_mm": 31.999999999900414,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139743833,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211233,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211233,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027400493,
+            "maximum_tcp_standoff_mm": 2.0000000000245377,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895809573099566,
+            "maximum_arm_mesh_standoff_mm": 302.0162889538331,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.0162889538331,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        0.16939655819854224,
+        9.700089320341112,
+        13.39200978019831,
+        27.893301522169597,
+        6.5618188956777574,
+        0.5071483165863806
+      ],
+      "planned_peak_speed_deg_s": [
+        0.20491426325640366,
+        11.63200017535173,
+        16.05964061174639,
+        40.71710046033528,
+        6.922738917352873,
+        0.6134830882049905
+      ],
+      "planned_peak_accel_deg_s2": [
+        0.1296336385588029,
+        9.335491244959918,
+        10.159710762477985,
+        25.758606544261365,
+        11.986923758710303,
+        0.38810399839850745
+      ]
+    },
+    {
+      "case": "tilt_150_left_up",
+      "passed": true,
+      "nominal_s": 8.420757276368375,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.420757276368375,
+        "nominal_margin_s": 1.5792427236316247,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.309900841321811,
+            8.751829667578706,
+            5.567998677664813,
+            1.175099812872588,
+            2.7112082097110437,
+            1.678173532769898
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.690099158678187,
+            6.248170332421294,
+            9.432001322335186,
+            3.1999001871274118,
+            1.6637917902889563,
+            2.6968264672301023
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999899497,
+            "maximum_tcp_standoff_mm": 680.8090326532464,
+            "minimum_tcp_time_s": 5.066757276368375,
+            "minimum_arm_mesh_steel_clearance_mm": 31.895810113123673,
+            "maximum_arm_mesh_standoff_mm": 683.4805043001087,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 683.4805043001087,
+            "minimum_arm_mesh_time_s": 5.066757276368375,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1249,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.0000000000015836,
+            "maximum_tcp_standoff_mm": 31.99999999989986,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139745775,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211235,
+            "maximum_arm_mesh_time_s": 0.3876,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211235,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027405489,
+            "maximum_tcp_standoff_mm": 2.0000000000245377,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895809573099816,
+            "maximum_arm_mesh_standoff_mm": 302.0162889538331,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.0162889538331,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        25.92451300472687,
+        9.742217036458447,
+        13.39330529782926,
+        27.89330137013903,
+        6.56181889568131,
+        0.5071658067137714
+      ],
+      "planned_peak_speed_deg_s": [
+        33.015876775826776,
+        11.681971393219824,
+        16.060442410132342,
+        40.71501391142827,
+        6.922997371876209,
+        0.6134751459715337
+      ],
+      "planned_peak_accel_deg_s2": [
+        20.887699594917656,
+        9.335491245199655,
+        10.160738686396142,
+        25.758606543966494,
+        11.986923759037257,
+        0.38811886305330995
+      ]
+    },
+    {
+      "case": "tilt_150_right_up",
+      "passed": true,
+      "nominal_s": 8.42171353777366,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.42171353777366,
+        "nominal_margin_s": 1.5782864622263393,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.311459281144788,
+            8.751855593559402,
+            5.568012151105027,
+            1.1753184002258605,
+            2.7116128999469247,
+            1.678482949349703
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.68854071885521,
+            6.248144406440598,
+            9.431987848894973,
+            3.1996815997741397,
+            1.6633871000530753,
+            2.696517050650297
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999900332,
+            "maximum_tcp_standoff_mm": 680.029395903199,
+            "minimum_tcp_time_s": 5.067713537773661,
+            "minimum_arm_mesh_steel_clearance_mm": 31.895810113124508,
+            "maximum_arm_mesh_standoff_mm": 682.8140491623947,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 682.8140491623947,
+            "minimum_arm_mesh_time_s": 5.067713537773661,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999999999993079,
+            "maximum_tcp_standoff_mm": 31.999999999902883,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139723016,
+            "maximum_arm_mesh_standoff_mm": 314.60620152112375,
+            "maximum_arm_mesh_time_s": 0.3876,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.60620152112375,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.999999202739855,
+            "maximum_tcp_standoff_mm": 2.0000000000233165,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095731005098,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        25.977707298213893,
+        9.737832731288512,
+        13.388492296726882,
+        27.8933000634481,
+        6.561818895673494,
+        0.5069993782917943
+      ],
+      "planned_peak_speed_deg_s": [
+        33.419139641614755,
+        11.678727372346382,
+        16.057438979656272,
+        40.72269815487903,
+        6.921888710110065,
+        0.6133809776111396
+      ],
+      "planned_peak_accel_deg_s2": [
+        21.138836768716338,
+        9.335491242109143,
+        10.156921607168298,
+        25.758606543967918,
+        11.986923759833134,
+        0.387986061304078
+      ]
+    },
+    {
+      "case": "tilt_165_head_up",
+      "passed": true,
+      "nominal_s": 8.422215566699585,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.422215566699585,
+        "nominal_margin_s": 1.5777844333004154,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.181337036050499,
+            8.759031372600983,
+            5.572680482547981,
+            1.157519423402809,
+            2.681516759191118,
+            1.6543069660071275
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.8186629639495,
+            6.240968627399017,
+            9.42731951745202,
+            3.217480576597191,
+            1.6934832408088818,
+            2.7206930339928723
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999901053,
+            "maximum_tcp_standoff_mm": 720.5577099872531,
+            "minimum_tcp_time_s": 5.0682155666995845,
+            "minimum_arm_mesh_steel_clearance_mm": 31.8958101131252,
+            "maximum_arm_mesh_standoff_mm": 725.0978640776468,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 725.0978640776468,
+            "minimum_arm_mesh_time_s": 5.0682155666995845,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.00000000000089,
+            "maximum_tcp_standoff_mm": 31.999999999905075,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895810113973856,
+            "maximum_arm_mesh_standoff_mm": 314.60620152112404,
+            "maximum_arm_mesh_time_s": 0.36719999999999997,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.60620152112404,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.999999202739855,
+            "maximum_tcp_standoff_mm": 2.000000000024621,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095730996216,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.31814760744727244,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        0.3262471117569274,
+        14.322406980869205,
+        13.38595882403125,
+        27.893308261613445,
+        6.561818895673139,
+        0.5069365939228017
+      ],
+      "planned_peak_speed_deg_s": [
+        0.3947384114671903,
+        17.17908115128067,
+        16.05585382630878,
+        40.72673231590036,
+        6.921238498197023,
+        0.6133612791915503
+      ],
+      "planned_peak_accel_deg_s2": [
+        0.24966185233915436,
+        10.865325230058728,
+        10.154912950986576,
+        25.7586065440399,
+        11.986923759573369,
+        0.3879351709765368
+      ]
+    },
+    {
+      "case": "tilt_165_left_up",
+      "passed": true,
+      "nominal_s": 8.422221662758767,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.422221662758767,
+        "nominal_margin_s": 1.5777783372412326,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.307801727690759,
+            8.76297948107543,
+            5.575147409274576,
+            1.1752911696708612,
+            2.7116603707897435,
+            1.6799647648782086
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.69219827230924,
+            6.23702051892457,
+            9.424852590725424,
+            3.199708830329139,
+            1.6633396292102565,
+            2.695035235121791
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999900027,
+            "maximum_tcp_standoff_mm": 720.9821757117227,
+            "minimum_tcp_time_s": 5.068221662758766,
+            "minimum_arm_mesh_steel_clearance_mm": 31.895810113124174,
+            "maximum_arm_mesh_standoff_mm": 725.4615695782552,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 725.4615695782552,
+            "minimum_arm_mesh_time_s": 5.068221662758766,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.0000000000011395,
+            "maximum_tcp_standoff_mm": 31.999999999901164,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139741335,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211235,
+            "maximum_arm_mesh_time_s": 0.3876,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211235,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.999999202739855,
+            "maximum_tcp_standoff_mm": 2.0000000000248432,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.895809573099816,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.31814760744727244,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        25.890135254964598,
+        14.363445761369663,
+        13.385890753772843,
+        27.89330847204778,
+        6.561818895688593,
+        0.5069825837686888
+      ],
+      "planned_peak_speed_deg_s": [
+        32.716986066650676,
+        17.228324256015707,
+        16.055789828776593,
+        40.726781302089194,
+        6.9212370610981075,
+        0.6134176072857469
+      ],
+      "planned_peak_accel_deg_s2": [
+        20.692623980163717,
+        10.896457115959036,
+        10.154860260035859,
+        25.75860654353236,
+        11.986923759801474,
+        0.38797033024431743
+      ]
+    },
+    {
+      "case": "tilt_165_right_up",
+      "passed": true,
+      "nominal_s": 8.422288779555974,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.422288779555974,
+        "nominal_margin_s": 1.5777112204440265,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.31089868626604,
+            8.763063313543574,
+            5.5751994244506795,
+            1.1757259278392667,
+            2.7123953555690994,
+            1.6805902698072814
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.68910131373396,
+            6.236936686456426,
+            9.42480057554932,
+            3.1992740721607333,
+            1.6626046444309006,
+            2.6944097301927186
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999900247,
+            "maximum_tcp_standoff_mm": 720.141499456287,
+            "minimum_tcp_time_s": 5.0682887795559735,
+            "minimum_arm_mesh_steel_clearance_mm": 31.895810113124423,
+            "maximum_arm_mesh_standoff_mm": 724.7412162858702,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 724.7412162858702,
+            "minimum_arm_mesh_time_s": 5.0682887795559735,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1251,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.000000000001223,
+            "maximum_tcp_standoff_mm": 31.999999999900247,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139742167,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211233,
+            "maximum_arm_mesh_time_s": 0.0,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211233,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027407432,
+            "maximum_tcp_standoff_mm": 2.0000000000250373,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095731005098,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 9.139999999999894,
+      "observed_joint_speed_deg_s": [
+        25.989591695132198,
+        14.362217870717219,
+        13.385550127591005,
+        27.893310837043803,
+        6.561818895666566,
+        0.5068098563874908
+      ],
+      "planned_peak_speed_deg_s": [
+        33.508854268336684,
+        17.22705995183438,
+        16.055575581153263,
+        40.72732063349824,
+        6.921170311186484,
+        0.6132161382239999
+      ],
+      "planned_peak_accel_deg_s2": [
+        21.193178913490478,
+        10.895513191440537,
+        10.15459027992078,
+        25.75860654427937,
+        11.986923760100424,
+        0.38783777056525187
+      ]
+    },
+    {
+      "case": "ceiling",
+      "passed": true,
+      "nominal_s": 8.178117537023596,
+      "requirement": {
+        "deadline_s": 10.0,
+        "nominal_total_s": 8.178117537023596,
+        "nominal_margin_s": 1.8218824629764043,
+        "passes": true,
+        "torque_control": {
+          "model_peak_bound_nm": [
+            8.334309900411505,
+            8.802856855702471,
+            5.6013239297426605,
+            1.1801747550817168,
+            2.7248654680612665,
+            1.6934966086098615
+          ],
+          "budget_nm": [
+            25.0,
+            15.0,
+            15.0,
+            4.375,
+            4.375,
+            4.375
+          ],
+          "margin_nm": [
+            16.665690099588495,
+            6.197143144297529,
+            9.39867607025734,
+            3.1948252449182832,
+            1.6501345319387335,
+            2.6815033913901383
+          ],
+          "within_budget": true,
+          "gravity_policy": "all_direction_static_envelope",
+          "scope": "Provisional static-gravity plus acceleration bound; existing trip margin and half-reserve policy remain; not measured motor torque"
+        },
+        "scope": "Start recovery through settled weld-ready; includes initial hold, all recovery waypoints and lowering; excludes path calculation and continuous welding",
+        "overrun_action": "pause_with_arm_hold; no automatic retry or torque escalation",
+        "hardware_qualified": false
+      },
+      "motion_clearance": {
+        "schema": "forge.motion_clearance",
+        "version": 1,
+        "steel_surface_m": 0.0,
+        "prep_tcp_target_mm": 32.0,
+        "weld_tcp_target_mm": 2.0,
+        "prep_lift_from_weld_mm": 30.0,
+        "electronics_envelope_padding_mm": 3.0,
+        "mechanical_stop_minimum_mm": 0.1,
+        "stages": {
+          "home": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 2.0,
+            "minimum_tcp_standoff_mm": 31.999999999867246,
+            "maximum_tcp_standoff_mm": 724.8732145860652,
+            "minimum_tcp_time_s": 4.824117537023595,
+            "minimum_arm_mesh_steel_clearance_mm": 31.89581011309145,
+            "maximum_arm_mesh_standoff_mm": 731.2422697263189,
+            "maximum_arm_mesh_time_s": 0.7973747995080321,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 731.2422697263189,
+            "minimum_arm_mesh_time_s": 4.824117537023595,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 1133,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "approach": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 2.000000000001556,
+            "maximum_tcp_standoff_mm": 31.999999999873435,
+            "minimum_tcp_time_s": 2.7540000000000004,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958101139745498,
+            "maximum_arm_mesh_standoff_mm": 314.6062015211244,
+            "maximum_arm_mesh_time_s": 0.4284,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 314.6062015211244,
+            "minimum_arm_mesh_time_s": 2.7540000000000004,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 146,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          },
+          "weld": {
+            "frame": "signed distance outward along the steel normal, not world vertical",
+            "required_arm_environment_clearance_mm": 0.5,
+            "minimum_tcp_standoff_mm": 1.9999992027406877,
+            "maximum_tcp_standoff_mm": 2.0000000000250373,
+            "minimum_tcp_time_s": 0.47923500362310656,
+            "minimum_arm_mesh_steel_clearance_mm": 1.8958095731002045,
+            "maximum_arm_mesh_standoff_mm": 302.01628895383317,
+            "maximum_arm_mesh_time_s": 0.004027184904395854,
+            "fixed_chassis_electronics_height_mm": 171.34299654026816,
+            "maximum_robot_standoff_mm": 302.01628895383317,
+            "minimum_arm_mesh_time_s": 0.30203886782968903,
+            "nearest_arm_geom": "collision_d6_gun_wire",
+            "geometry_sample_count": 217,
+            "maximum_sample_raw_travel_deg": 0.1,
+            "scope": "Nominal sampled CAD geometry; not continuous clearance or physical cable/shield qualification"
+          }
+        }
+      },
+      "state": "ready",
+      "message": "Weld start reached; all six motors holding. Press Start welding motion.",
+      "simulated_elapsed_s": 8.739999999999903,
+      "observed_joint_speed_deg_s": [
+        27.577034828475153,
+        20.831990506458435,
+        14.675458276427365,
+        27.87798522758462,
+        6.5618188956777574,
+        0.5452261426668765
+      ],
+      "planned_peak_speed_deg_s": [
+        37.89773341996687,
+        23.935055525160188,
+        16.86125185121824,
+        38.76523030467095,
+        7.271824919548401,
+        0.6315028328791564
+      ],
+      "planned_peak_accel_deg_s2": [
+        25.232161337127295,
+        15.93586550233986,
+        11.226154934955462,
+        25.809737339262004,
+        11.986923757792031,
+        0.42045209372051784
+      ]
+    }
+  ],
+  "prior_blocked_cases": [
+    "tilt_90_head_down",
+    "tilt_135_head_down",
+    "tilt_150_head_down",
+    "tilt_165_head_down"
+  ],
+  "real_clock_main_runs": [
+    {
+      "session": "build/prep-10s/main-smoke/session.json",
+      "elapsed_s": 9.106353643000148,
+      "checks": {
+        "passed": true,
+        "scope": "Real Main/Qt/planner with simulated hardware and arc",
+        "stages": [
+          "fresh_spawned_plan_accepted",
+          "static_hang_recovered_and_lowered_to_original_weld_pose",
+          "simulated_arc_permitted_arm_and_chassis",
+          "pause_cleared_arc_stopped_feed_and_retained_arm_hold"
+        ],
+        "hardware_qualified": false
+      }
+    },
+    {
+      "session": "build/prep-10s/side-main-smoke/session.json",
+      "elapsed_s": 9.532919372999459,
+      "checks": {
+        "passed": true,
+        "scope": "Real Main/Qt/planner with simulated hardware and arc",
+        "stages": [
+          "fresh_spawned_plan_accepted",
+          "static_hang_recovered_and_lowered_to_original_weld_pose",
+          "simulated_arc_permitted_arm_and_chassis",
+          "pause_cleared_arc_stopped_feed_and_retained_arm_hold"
+        ],
+        "hardware_qualified": false
+      }
+    },
+    {
+      "session": "build/prep-10s/animated-main-smoke/session.json",
+      "elapsed_s": 9.17865569100104,
+      "checks": {
+        "passed": true,
+        "scope": "Real Main/Qt/planner with simulated hardware and arc",
+        "stages": [
+          "fresh_spawned_plan_accepted",
+          "static_hang_recovered_and_lowered_to_original_weld_pose",
+          "simulated_arc_permitted_arm_and_chassis",
+          "pause_cleared_arc_stopped_feed_and_retained_arm_hold"
+        ],
+        "embedded_preview": true,
+        "hardware_qualified": false
+      }
+    }
+  ],
+  "tests": {
+    "unique_tests_passed": 205,
+    "final_focused": "34 passed (33 deadline/preparation/Main tests plus corrected historical-floor assertion)",
+    "core_regression": "119 passed",
+    "recovery_regression": "50 passed initially; one obsolete preview-floor blocking assertion failed, corrected to check retained advisory warnings and passed in final focused run",
+    "note": "Archive fixture unchanged. No collision policy was relaxed for this fix. The existing advisory preview floor differs from the strict mounted steel.",
+    "preview_transport": "2 passed: stalled send/partial receive stay nonblocking; one frame in flight; connection errors and idempotent shutdown"
+  },
+  "route_change": {
+    "case": "tilt_90_right_up",
+    "previous_nominal_s": 25.895,
+    "current_nominal_s": 9.099347545379734,
+    "method": "Bounded independent-axis smooth recovery candidate, full geometry check, existing coupled torque retiming; legacy stopped route remains fallback"
+  },
+  "hardware_operated": false,
+  "hardware_qualified": false,
+  "production_ready": false,
+  "sha256": {
+    "src/controls/controls/controller/preparation.py": "0a56bdbfc6dc1dab22898e515ecf5df31afb14d5d8bace1fd4ba8abb4ba53872",
+    "src/controls/controls/controller/recovery.py": "4eb746563384825be21c3d0e32109484259e89aa9edaf9b433241e7ce608c0ec",
+    "src/controls/controls/controller/weld_plan.py": "00db26057053eaedc06b21c9cc8393aaf81c532b627b2721be368208645e07c0",
+    "src/controls/controls/hardware/main_options.py": "88ddcc88a03fe53b7d00210fbab78aabd4820a8f6f41bd206586a298d9dab7b5",
+    "src/controls/controls/hardware/main_app.py": "3cb6e2b373d7e84ef39bcb28d91f5fa776eb806df0a83da0a9ae87961b15aad5",
+    "src/controls/controls/hardware/weld_control.py": "3e3dafe2248f74aeb651466c6a17230c328aacbc48beb1fd02c179eef0870084",
+    "src/controls/controls/hardware/weld_dashboard.py": "b0d2f4c76d9e8553dd382177631b30fc50c218ea6e2a77b23b5f592b47426a76",
+    "tests/test_preparation_deadline.py": "978be4293e31bd7956202a1b22dc32f8da6e3ce4f62a8e2a953b292080e68bf2",
+    "tests/test_main_smoke.py": "1e39de498ee9f38e83edfa0e08c3c6faba30de359b3686c0a2b08432219d6591",
+    "src/simulation/simulation/weld_preview.py": "adf1757c6f992352067376daadd0fe367a69546337a627ea5b0c30b9d14a17a5",
+    "tests/test_preview_transport.py": "0785abce4504bfaca5debcce6985062261cc2445f6ca63dbb479a28a91302259"
+  },
+  "preview_change": {
+    "observed_failure": {
+      "session": "build/prep-10s/review/session.json",
+      "outcome": "Paused on UI heartbeat loss at 0.46 s; incomplete recovery, not a timing pass"
+    },
+    "change": "Move all renderer pipe I/O to a bounded single-frame exchange thread; Pipe.poll does not guarantee a full frame is available",
+    "followup": "Full embedded-preview Main/Qt simulated preparation, arc/feed and pause passed",
+    "preparation_elapsed_s": 9.17865569100104,
+    "heartbeat_limit_changed": false,
+    "motor_limits_changed": false
+  }
+}

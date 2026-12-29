@@ -180,6 +180,25 @@ class WallTests(unittest.TestCase):
 
 
 class ExportTests(unittest.TestCase):
+    def test_sessions_in_one_folder_do_not_collide_or_overwrite_existing_exports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            legacy = folder / "motors.csv"
+            legacy.write_text("existing evidence")
+            exports = []
+            for name in ("first.jsonl", "second.jsonl"):
+                journal = folder / name
+                journal.write_text(json.dumps(dict(kind="session", simulated=True)) + "\n")
+                result = export_session(journal)
+                exports.append(result)
+                self.assertTrue(Path(result["csv"]).is_file())
+                self.assertTrue(Path(result["summary"]).is_file())
+                with self.assertRaises(FileExistsError):
+                    export_session(journal)
+            self.assertNotEqual(exports[0]["csv"], exports[1]["csv"])
+            self.assertNotEqual(exports[0]["summary"], exports[1]["summary"])
+            self.assertEqual(legacy.read_text(), "existing evidence")
+
     def test_excludes_stale_and_simulated_torque_but_keeps_raw_csv(self):
         for simulated in (False, True):
             with self.subTest(simulated=simulated), tempfile.TemporaryDirectory() as tmp:

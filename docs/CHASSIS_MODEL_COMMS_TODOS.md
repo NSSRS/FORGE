@@ -1,6 +1,6 @@
 # Chassis model and motor communication: open work
 
-Updated 2026-12-18. The chassis is assembled and the operator selected
+Updated 2026-12-29. The chassis is assembled and the operator selected
 [synchronized welding feed](WELD_MOTION.md#driving-the-installed-chassis-during-welding).
 The four-motor profile, cached telemetry and corrected forward signs are in use;
 the [dated change record](measurements/assembled-weld-integration-2026-12-18.md)
@@ -14,7 +14,7 @@ Do not repeat commissioning for routine use.
 | ID | Concrete remaining work |
 | --- | --- |
 | CHASSIS-03 | Measure effective wheel radius/track and slip, and replace illustrative mass/contact/actuator values where needed for actual motion. |
-| CHASSIS-04 | Complete ROS description/TF and sensor mounts, odometry/fusion, command-source arbitration and closed-loop path tracking. Includes the chassis part of former COMMS-05; coordinate seam sensing with FEEDBACK-01. |
+| CHASSIS-04 | Complete ROS description/TF and sensor mounts, odometry/fusion, command-source arbitration and closed-loop path tracking. Includes the chassis part of former COMMS-05; coordinate seam sensing with SEAM-02/FEEDBACK-01 and the deferred, undecided IMU mount with [IMU-01](ARM_LAYER_TODOS.md#imu-01--choose-record-and-calibrate-the-imu-mounting-deferred). |
 
 The [combined four-motor Pocket/IMU/camera check](FULL_SYSTEM_TEST.md#select-the-four-motor-bench)
 is also deferred. When resumed, use the explicit four-motor profile and its

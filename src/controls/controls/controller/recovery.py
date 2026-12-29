@@ -9,7 +9,7 @@ START_TOLERANCE_DEG = 0.5
 
 
 def recovery_path(geometry, start, goal, settings):
-    """Try direct, whole-axis orders, then one intermediate stopped axis.
+    """Try direct, deadline-aware coordinated motion, then stopped-axis routes.
 
     Nodes mix the measured start and standby coordinates: at most 64 poses and
     192 directed edges. A final three-leg search adds at most 54 edge checks.
@@ -31,10 +31,44 @@ def recovery_path(geometry, start, goal, settings):
     except ValueError as exc:
         direct_error = str(exc)
 
+    checked = 1
+    if settings.preparation_deadline_s is not None:
+        # Give each joint its own smooth rest-to-rest duration. A shorter joint
+        # move may finish while another continues, avoiding the straight-line
+        # configuration path without introducing six separate stopped moves.
+        # This is one bounded candidate, not an unchecked shortcut. The same
+        # full clearance/cable policy and later coupled torque retiming apply.
+        from pathlib import Path
+        from .limits import motor_constraints
+        from .weld_plan import retime
+        constraints = motor_constraints(Path(__file__).resolve().parents[4],
+            settings.max_speed_deg_s, profile=settings.limit_profile,
+            torque_trips_nm=settings.torque_trips_nm)
+        speed = np.minimum(settings.max_speed_deg_s,
+                           [row['deployment_deg_s'] for row in constraints['joints']])
+        distance = abs(goal - start)
+        duration = np.maximum(.5, np.maximum(1.95 * distance / speed,
+            np.sqrt(6 * distance / (.9 * settings.max_accel_deg_s2))))
+        end = float(max(duration))
+        times = np.linspace(0, end, max(61, int(np.ceil(end / .02)) + 1))
+        phase = np.clip(times[:, None] / duration, 0, 1)
+        progress = 10 * phase**3 - 15 * phase**4 + 6 * phase**5
+        candidate = JointPath(times, start + (goal - start) * progress)
+        candidate, scale = retime(candidate, speed, .9 * settings.max_accel_deg_s2)
+        checked += 1
+        try:
+            geometry.validate_path(candidate, clearance_mm=RECOVERY_CLEARANCE_MM)
+        except ValueError:
+            pass  # Preserve the bounded stopped-route fallback.
+        else:
+            return candidate, dict(version=1, route="checked independent-axis recovery",
+                waypoint_times_s=[candidate.duration], checked_edges=checked,
+                clearance_mm=RECOVERY_CLEARANCE_MM, joint_order=None,
+                axis_motion_seconds=(duration * scale).tolist())
+
     axes = [i for i in range(6) if abs(goal[i] - start[i]) > 1e-9]
     complete = (1 << len(axes)) - 1
     parents = {0: None}
-    checked = 1
 
     def pose(mask):
         raw = start.copy()

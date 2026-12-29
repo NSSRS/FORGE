@@ -3,7 +3,9 @@
 import math
 import multiprocessing
 import os
+import queue
 import sys
+import threading
 import time
 
 
@@ -150,6 +152,7 @@ class PlanPlayback:
             self.paths["weld_entry"] = self.weld_entry
         self.endpoint = plan.get("endpoint_recovery")
         self.measured_start = plan.get("measured_start")
+        self.surface_departure = plan.get('recovery', {}).get('surface_departure')
         # Include the same minimum stationary checks as preparation_timing.
         # Feedback pacing can still make actual execution longer.
         self.segments = [("home", 0.2, 0.0, False)]
@@ -203,7 +206,12 @@ class PoseRenderer:
         from simulation.velocity_control import DRIVEN_JOINTS, WHEEL_DIRECTIONS
 
         self.mj = mj
-        self.geometry = WeldGeometry(CalibrationMap(mapping))
+        from controls.tools.mounted_session import active_context
+        geometry_class = WeldGeometry
+        if active_context() is not None:
+            from controls.controller.mounted_geometry import MountedGeometry
+            geometry_class = MountedGeometry
+        self.geometry = geometry_class(CalibrationMap(mapping))
         model = self.geometry.model
         self.base_x = int(model.joint("floating_base").qposadr[0])
         self.wheel_addresses = [int(model.joint(name).qposadr[0]) for name in DRIVEN_JOINTS]
@@ -295,6 +303,11 @@ class PoseRenderer:
             elif request.get('recovery_start') is not None:
                 warnings = geometry.check_recovery(raw, request['recovery_start'], clearance_mm=request['clearance_mm'])
                 issue = '; '.join(warnings) or None
+            elif request.get('surface_departure') is not None:
+                from controls.controller.weld_departure import POLICY
+                if request['surface_departure'] != POLICY or not hasattr(geometry, 'check_weld_departure'):
+                    raise ValueError('Weld withdrawal preview requires its mounted guard')
+                geometry.check_weld_departure(raw)
             else:
                 warnings = geometry.check(raw, clearance_mm=request["clearance_mm"])
                 issue = '; '.join(warnings or []) or None
@@ -457,6 +470,7 @@ class PoseRenderer:
             pixels=self.renderer.render().tobytes(),
             issue=issue,
             hardware_observation=request.get('measured_hardware_pose') is True,
+            surface_departure=request.get('surface_departure') is not None,
             contacts=contacts,
             isolated=isolated,
             wire_tip_xy=wire_tip_xy,
@@ -499,7 +513,11 @@ def render_process(connection, mapping):
 
 
 class PreviewProcess:
-    """At most one frame in flight; no unbounded pose/frame queue."""
+    """One frame in flight, with all pipe I/O outside the Qt heartbeat thread.
+
+    Pipe.poll() only promises some readable bytes, not a complete image. A
+    following recv() on the UI thread can block halfway through a large frame.
+    """
 
     def __init__(self, mapping):
         context = multiprocessing.get_context("spawn")
@@ -508,20 +526,44 @@ class PreviewProcess:
             target=render_process, args=(child, mapping), daemon=True
         )
         self.busy = False
+        self.closed = False
+        self.requests = queue.Queue(maxsize=1)
+        self.results = queue.Queue(maxsize=1)
         self.process.start()
         child.close()
+        self.receiver = threading.Thread(target=self.exchange, name="preview-frames", daemon=True)
+        self.receiver.start()
+
+    def exchange(self):
+        while True:
+            request = self.requests.get()
+            if request is None:
+                return
+            try:
+                self.connection.send(request)
+                result = self.connection.recv()
+            except Exception as exc:
+                self.results.put((False, str(exc)))
+                return
+            self.results.put((True, result))
 
     def submit(self, request):
-        if self.busy:
+        if self.busy or self.closed:
             return False
-        self.connection.send(request)
+        self.requests.put_nowait(request)
         self.busy = True
         return True
 
     def poll(self):
-        if self.connection.poll():
+        try:
+            ok, result = self.results.get_nowait()
+        except queue.Empty:
+            pass
+        else:
             self.busy = False
-            return self.connection.recv()
+            if not ok:
+                raise RuntimeError("Preview connection failed: " + result)
+            return result
         if not self.process.is_alive():
             raise RuntimeError(
                 "Preview renderer stopped; motor controls are independent"
@@ -529,11 +571,19 @@ class PreviewProcess:
         return None
 
     def close(self):
-        self.connection.close()
+        if self.closed:
+            return
+        self.closed = True
+        try:
+            self.requests.put_nowait(None)
+        except queue.Full:
+            pass
         # This process owns only a model/renderer, never a motor transport.
         if self.process.is_alive():
             self.process.terminate()
         self.process.join(timeout=0.02)
+        self.connection.close()
+        self.receiver.join(timeout=0.02)
 
 
 def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=None):
@@ -766,6 +816,8 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
                 list(plan.get("initial_raw_deg", self.initial)) if plan else list(self.initial)
             )
             self.plan = PlanPlayback(plan) if plan and plan.get("arm_enabled") else None
+            if self.plan is None and self.mode.currentText() == 'Checked path':
+                self.mode.setCurrentText('Current pose')
             self.elapsed = 0.0
             self.scrub.setValue(0)
             self.play.setEnabled(self.plan is not None)
@@ -825,6 +877,9 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
                 self.camera_idle.start(250)
 
         def change_mode(self, *_):
+            if self.plan is None and self.mode.currentText() == 'Checked path':
+                self.mode.setCurrentText('Current pose')
+                return
             self.pause_playback()
             self.invalidate_frame()
 
@@ -854,6 +909,7 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
             mode = self.mode.currentText()
             endpoint_policy = None
             recovery_start = None
+            surface_departure = None
             travel = 0.0
             if mode == "Current pose":
                 raw, clearance = self.raw, 0.5
@@ -906,9 +962,10 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
                     endpoint_policy = self.plan.endpoint['policy']
                 elif stage == 'home':
                     recovery_start = self.plan.measured_start
+                    surface_departure = self.plan.surface_departure
                 names = dict(
                     endpoint_recovery=f"A{self.plan.endpoint['policy'].get('joint', 3)} inward backoff (≤1°/s)" if self.plan.endpoint else "Endpoint backoff",
-                    home="Recovery to standby",
+                    home="Withdrawal to raised prep" if surface_departure else "Recovery to standby",
                     approach="Approach weld start",
                     weld="Weld motion",
                     weld_entry="Weld startup",
@@ -944,6 +1001,8 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
                                   if result.get("hardware_observation") else
                                   f"Displayed pose passes the {clearance:g} mm model check.")
                         )
+                        if not issue and result.get('surface_departure'):
+                            message = 'Checked withdrawal: arm clearance 2 mm; wire clearance 0.5 mm in the weld corridor.'
                         if result.get("contacts"):
                             message += (
                                 " "
@@ -981,6 +1040,7 @@ def make_preview(mapping, initial, *, simulated, parent=None, backend_factory=No
                         measured_hardware_pose=not simulated and mode == "Current pose" and self.raw is not None,
                         endpoint_policy=endpoint_policy,
                         recovery_start=recovery_start,
+                        surface_departure=surface_departure,
                         chassis_travel_m=travel,
                         camera=camera,
                     )

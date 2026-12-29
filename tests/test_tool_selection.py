@@ -82,6 +82,10 @@ class GunSelectionTests(unittest.TestCase):
         for item in reversed(self.patches):
             item.stop()
 
+    def choose(self, index):
+        self.selector.combo.setCurrentIndex(index)
+        self.selector.combo.activated.emit(index)
+
     def test_dropdown_lists_both_tools_but_starts_locked(self):
         self.assertEqual([self.selector.combo.itemData(i) for i in range(2)],
                          ['apw503_water', 'apg35f_air'])
@@ -92,7 +96,7 @@ class GunSelectionTests(unittest.TestCase):
     def test_disabled_owner_allows_orderly_close_without_live_profile_mutation(self):
         self.window.worker.status.emit(quiet_status())
         self.assertTrue(self.selector.combo.isEnabled())
-        self.selector.combo.setCurrentIndex(1)
+        self.choose(1)
         self.assertEqual(self.window.close_requests, 1)
         self.assertTrue(self.window.closing)
         self.assertEqual(self.selector.active_id, 'apw503_water')
@@ -107,7 +111,7 @@ class GunSelectionTests(unittest.TestCase):
             with self.subTest(change=change):
                 self.window.worker.status.emit(quiet_status(**change))
                 self.assertFalse(self.selector.combo.isEnabled())
-                self.selector.combo.setCurrentIndex(1)
+                self.choose(1)
                 self.assertEqual(self.selector.combo.currentData(), 'apw503_water')
                 self.assertEqual(self.window.close_requests, 0)
                 self.assertIsNone(selection.consume_pending_tool())
@@ -117,14 +121,14 @@ class GunSelectionTests(unittest.TestCase):
         self.window.worker.command_revision = 1
         self.selector.refresh()
         self.assertFalse(self.selector.combo.isEnabled())
-        self.selector.combo.setCurrentIndex(1)
+        self.choose(1)
         self.assertEqual(self.window.close_requests, 0)
         self.window.worker.status.emit(quiet_status(command_revision=1))
         self.assertTrue(self.selector.combo.isEnabled())
         self.window.arm.setChecked(True)
         self.selector.refresh()
         self.assertFalse(self.selector.combo.isEnabled())
-        self.selector.combo.setCurrentIndex(1)
+        self.choose(1)
         self.assertEqual(self.window.close_requests, 0)
 
     def test_stale_missing_or_nonfinite_state_never_enables_switch(self):
@@ -151,6 +155,12 @@ class GunSelectionTests(unittest.TestCase):
     def test_selection_of_current_gun_never_closes_session(self):
         self.window.worker.status.emit(quiet_status())
         self.selector.request_change(0)
+        self.assertEqual(self.window.close_requests, 0)
+        self.assertIsNone(selection.consume_pending_tool())
+
+    def test_programmatic_index_change_does_not_restart_session(self):
+        self.window.worker.status.emit(quiet_status())
+        self.selector.combo.setCurrentIndex(1)
         self.assertEqual(self.window.close_requests, 0)
         self.assertIsNone(selection.consume_pending_tool())
 

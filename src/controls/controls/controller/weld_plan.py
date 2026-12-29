@@ -64,6 +64,7 @@ class Settings:
     limit_profile: str = "debug"
     search_solution: dict | None = None
     preparation_target_s: float = 5.0
+    preparation_deadline_s: float | None = None
     optimize_preparation: bool = False
     approach_lift_m: float = 0.0
     lowering_min_s: float = 0.0
@@ -72,6 +73,8 @@ class Settings:
     wall_gravity_envelope: bool = False
 
     def __post_init__(self):
+        if self.preparation_deadline_s is not None:
+            positive(self.preparation_deadline_s, "preparation deadline")
         if type(self.wall_gravity_envelope) is not bool:
             raise ValueError("Wall gravity envelope switch must be boolean")
         for name in (
@@ -1029,6 +1032,13 @@ def build_plan(request):
         timings[name] = now - phase_started
         phase_started = now
     settings = Settings(**request.get("settings", {}))
+    mounted = request.get("mounted_recovery")
+    from controls.tools.mounted_session import active_context
+    if active_context() is not None and mounted is None:
+        raise ValueError("Mounted Main session requires its recovery context in every planning request")
+    if mounted is not None:
+        from controls.tools.mounted_session import validate_request
+        validate_request(mounted, request, settings)
     from simulation.arm_calibration import scene_fingerprint
     from simulation.paths import MODEL_DIR
     from .preparation import preparation_timing
@@ -1049,7 +1059,11 @@ def build_plan(request):
 
         check_a1_recovery_branch(mapping, current, initial)
     phase("input_and_fingerprints")
-    geometry = WeldGeometry(mapping, scene_identity=fingerprint,
+    geometry_class = WeldGeometry
+    if mounted is not None:
+        from .mounted_geometry import MountedGeometry
+        geometry_class = MountedGeometry
+    geometry = geometry_class(mapping, scene_identity=fingerprint,
                             enforce_spatial_clearance=not hardware_start)
     geometry.wall_gravity_envelope = settings.wall_gravity_envelope
     phase("model_initialization")
@@ -1061,8 +1075,13 @@ def build_plan(request):
     start = MeasuredStart(tuple(current), mapping.fingerprint) if hardware_start else None
     start_warnings = geometry.observe(current) if hardware_start else []
     recovery_geometry = geometry if start is None else RecoveryGeometry(geometry, start)
+    departure = None
+    if mounted is not None:
+        from .weld_departure import departure_path
+        departure = departure_path(geometry, current, initial, settings)
     try:
-        endpoint = prepare_retreat(geometry, current, settings, allow_a2_rest=allow_a2_rest)
+        endpoint = (None if departure is not None else
+                    prepare_retreat(geometry, current, settings, allow_a2_rest=allow_a2_rest))
     except ValueError:
         if start is None or allow_a2_rest:
             raise
@@ -1071,7 +1090,8 @@ def build_plan(request):
         endpoint = None
     recovered = current if endpoint is None else retreat_policy(endpoint['policy']).goal
     geometry.check(initial)
-    home, recovery = recovery_path(recovery_geometry, recovered, initial, settings)
+    home, recovery = (departure if departure is not None else
+                      recovery_path(recovery_geometry, recovered, initial, settings))
     phase("requested_recovery")
     root = Path(__file__).resolve().parents[4]
     from .planning_cache import cached_weave
@@ -1121,7 +1141,7 @@ def build_plan(request):
         mapping=mapping.document,
         scene_fingerprint=fingerprint,
         spatial_clearance_policy="advisory" if hardware_start else "enforced",
-        preview_floor_policy="advisory",
+        preview_floor_policy="strict" if mounted is not None else "advisory",
         current_raw_deg=recovered.tolist(),
         initial_raw_deg=initial.tolist(),
         home=home.document(),
@@ -1178,6 +1198,17 @@ def build_plan(request):
         from .preparation_search import apply_lowering_minimum
 
         plan = apply_lowering_minimum(plan, settings)
+    if mounted is not None:
+        from .motion_clearance import motion_clearances
+        plan["offline_only"] = True
+        plan["mounted_recovery"] = mounted
+        plan["motion_clearance"] = motion_clearances(geometry, {
+            "home": JointPath.from_document(plan["home"]),
+            "approach": JointPath.from_document(plan["approach"]),
+            "weld": one,
+        })
+        if recovery.get('surface_departure'):
+            plan['motion_clearance']['stages']['home']['wire_surface_departure_clearance_mm'] = .5
     if endpoint is not None:
         from .endpoint_recovery import retreat_path, add_retreat_timing
         policy = retreat_policy(endpoint['policy'])
@@ -1216,6 +1247,9 @@ def build_plan(request):
         plan["weld_response"] = response.check_geometry(geometry.check)
         plan["weld_entry"] = response.entry.document()
         phase("weld_response_check")
+    if settings.preparation_deadline_s is not None:
+        from .preparation import preparation_requirement
+        plan["preparation_requirement"] = preparation_requirement(plan, settings.preparation_deadline_s)
     plan["planning_timing_s"] = dict(timings, total=time.perf_counter() - started)
     plan["planning_reuse"] = dict(weave=weave_reused, recovery=False, approach=False)
     return plan

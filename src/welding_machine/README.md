@@ -20,7 +20,7 @@ The operator-supplied Artsen EVO A01-A64 feedback table is now available in
 physical read evidence](STATUS.md) for the confirmed TCP endpoint and Err31
 observation. This does not enable live welding in MAIN.
 
-The experimental [MAIN 2.0 interface](../../docs/MAIN_2.md) uses `cell.py` for
+The [primary Main 3 interface](../../docs/MAIN_PROGRAM.md) uses `cell.py` for
 its simulation-only welding lifecycle. Live commissioning still uses the
 explicit-address commands below; no physical status map is assumed.
 
@@ -29,7 +29,7 @@ The December 24 operator-supplied Megmeet E01–E64 send map is implemented in
 [the command API and tester](COMMANDS.md). The exact machine/interface settings
 and raw scaling remain unconfirmed; see [manufacturer research](RESEARCH.md).
 Commission this connection independently of the arm and chassis. The Main
-Program remains motion-only and its physical gun-stop hook is unconfigured.
+Program supports simulated welding; its physical gun-stop hook is unconfigured.
 
 ## Continuous Ready, service and setpoint console
 

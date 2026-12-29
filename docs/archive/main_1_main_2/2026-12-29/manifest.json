@@ -1,0 +1,33 @@
+{
+  "schema": "forge.main_versions_archive",
+  "version": 1,
+  "baseline": "nathan f18738c plus the reviewed local mounted-recovery work, before Main consolidation",
+  "source_sha256": {
+    "src/controls/controls/hardware/main_app.py": "4339b7c2e5ba0f83de261b8be4c7b075f59017fe8faf208c90f4f847aebc1bfc",
+    "src/controls/controls/hardware/main2_panel.py": "99712f5aa8e619e9132a47a04a93fa84b24299e75b55a9c450e626a7e1100e5d",
+    "src/controls/controls/hardware/main3_panel.py": "1c13d2c6312b8f7617a35ce762d522a77906543b855e256c42f699a443be2271",
+    "src/controls/controls/hardware/wall_control.py": "3fd8779c8bba623c5ff7bdd9dc6954cec16dc034359ed714829240b5fed517d3",
+    "src/controls/controls/tools/runtime.py": "d69273fe7f389e095395b49a9e4fd63272dfaaf5673cb609b0d45833a29a61e2",
+    "src/controls/controls/tools/session_paths.py": "a5b5b1678dea032e3aedbe8575c3415ca621c4c4100d80dd37a3aa2daf19cc38",
+    "src/controls/setup.py": "987eff99375f00a2327ee93be11def9b484f000aac86f00b09f5cb881fabf40a",
+    "scripts/main_program.sh": "2de0599865ef41b662bf9cfe10e6a384b5126026d126422b4550a52d0a4ec358",
+    "scripts/main_program.py": "cc19712d9e1fd2077990b748e18ba36ebcc03ccdac98ab5a70961c40e93e6d79",
+    "scripts/main_1.sh": "b0545c01cf04bce5f660e274f2b0b3915a16b1038ecf9f88190ee0180ab67041",
+    "scripts/main_2.sh": "df4017dc6ce99f319d343c3657607f6fd8e4391913247f3d74033e2bc7d628b1",
+    "scripts/main_2.py": "0e996c1640f71872baa3259162762be77f35c899647eb827ea6a0eeb6d390503",
+    "scripts/main_3.sh": "fd9bf6c426500e5c2b8b05489fd121bf930c94b5d7659515e31dcbe544c7bbfa",
+    "scripts/main_3.py": "14fe9791cc5c722ca87cdc171ec4fc961f3c80e35a155b68d35b9f22504169f3",
+    "docs/MAIN_PROGRAM.md": "a38435a430051817885dff3808d44394802d6893175121e2c9a45d009ec67d89",
+    "docs/MAIN_2.md": "b79169b0381eb63bf80ac72abb7d7d70bb59329ee77563c5c0815f01187e8673",
+    "docs/MAIN_3.md": "9e45c0732d3f65ac7b3ba7fb22d14f975dda30a06a9b6cbc61aa1aac586e02b1",
+    "tests/test_main2.py": "6397d20d86dcc7e25c9193adc5d8b9f749479b437d413dc7c2237d5caa86ac1c",
+    "tests/test_main2_panel.py": "b3d9ba9d59158c72217904414cd44403d412ca3a8a133f56b80af09c988f0ed1",
+    "tests/test_main2_storage.py": "826dc9b131acc500a4e48bcd91b90545f961f02b2fac928bbb18f68406fa7749",
+    "tests/test_main3_panel.py": "f51000c0d6d6dbc8213cd99f2b8a877e02642fe34596c6ab4fcf3cc2826c1b87",
+    "tests/test_weld_panel.py": "7b3f05251ef95ad09caf2ab92a7ead7be1e3c4412b6dd37268f0f9bf83a92a2c",
+    "tests/test_weld_launcher.py": "46c5430dd80f256c880c63f9ca9ba04bea50c2f50593f395948c2d225b403aff",
+    "tests/test_tool_runtime.py": "b6dfc5c04a1817e92bd74180e8c343148f81b259d718e393390b704bcdd21464",
+    "tests/test_mounted_main.py": "ea7606c297eebfebc235dc24e2a24fb15f5629bdc204bf68bc0953d5560a320c",
+    "src/welding_machine/cell.py": "bd9bd284a0b4a0105063e583e0dbb3d6c10a05f753cea5ecc4dba2ea885b1338"
+  }
+}

@@ -28,7 +28,16 @@ The default workspace path below is an example, not hard-coded in the launchers.
 
 ## Current status
 
-Verified on 2026-10-15 with Ubuntu 24.04 / ROS 2 Jazzy in WSL 2.
+On December 29 the operator confirmed connections are already established and
+deferred mounting/calibration to another day. **No mounting location is selected.**
+[IMU-01](ARM_LAYER_TODOS.md#imu-01--choose-record-and-calibrate-the-imu-mounting-deferred)
+owns choosing the location, mounting, recording XYZ/orientation relative to a
+named chassis datum, and validating the robot-frame tilt. Keep all unmeasured
+mounting transforms unset; existing serial/ROS acquisition is not calibrated TF.
+No sensor configuration/calibration writes or physical mounting were performed
+as part of the December 29 documentation work.
+
+The acquisition baseline was verified on 2026-10-15 with Ubuntu 24.04 / ROS 2 Jazzy in WSL 2.
 The CH340 USB adapter is attached directly to Ubuntu as `/dev/ttyUSB0`.
 Sensor acquisition and ROS publication run in Linux; no Windows Python bridge
 or shared telemetry file is needed. Windows provides the usbipd USB transport.

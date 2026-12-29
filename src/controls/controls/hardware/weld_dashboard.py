@@ -65,6 +65,8 @@ def controller_presentation(controller, now):
     recovery = next((e for e in reversed(c.events) if e["event"] == "recovery_requested"), None)
     ready = next((e for e in reversed(c.events) if e["event"] == "stage_arrived" and e["state"] == "ready"), None)
     run = None if recovery is None else recovery["time_s"]
+    if run is not None and getattr(c, "preparation_started_at", None) is not None:
+        run = c.preparation_started_at  # Include the initial enable/hold request.
     prep = None
     if run is not None and recovery["state"] != "ready":
         end = ready["time_s"] if ready and ready["time_s"] >= run else now
@@ -72,6 +74,8 @@ def controller_presentation(controller, now):
         if stop:
             end = min(end, stop["time_s"])
         prep = max(0, end - run)
+        if getattr(c, "preparation_completed_s", None) is not None:
+            prep = c.preparation_completed_s
     key = {"initial": "home", "approach": "approach", "welding": "weld", "endpoint_recovery": "endpoint_recovery"}.get(c.state)
     path = c.paths.get(key)
     trace = c.trace[-1] if c.trace and c.trace[-1]["stage"] == c.state else None

@@ -1,15 +1,27 @@
 # FORGE robot controls and simulation
 
-**MAIN 3.0 wall commissioning:** [workflow and limits](docs/MAIN_3.md).
-`bash scripts/main_3.sh --simulate` opens staged crawl/arm/combined testing,
-WASD chassis override, powered wheel hold and detailed torque evidence.
-Actual welding output remains separate.
+**Main 3 is the primary application:** [launch, modes and workflow](docs/MAIN_PROGRAM.md).
+`bash scripts/main_program.sh --simulate` opens wall control and the simulated
+welder in one application. Standard arm/chassis motion remains available with
+`--motion-mode standard`; `--welder off` selects motion-only rehearsal.
+Main 1/2 are [archived](docs/archive/main_1_main_2/2026-12-29/README.md);
+their old launch names redirect to Main 3 without automatic hardware or sudo.
+Actual welding output remains disconnected.
 
 Motor control, sensing, teleoperation and visualization for the magnetic
 wall-climbing welding robot. Native Ubuntu 24.04 is the deployment target.
 ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
 
-## Current status — December 25
+**December 29 mounted recovery study:** [vertical/inverted candidate poses and CAD clearance](docs/MOUNTED_RECOVERY.md).
+Thirteen mounted cases have checked offline paths; four head-down rests remain
+blocked. Start recovery to settled weld-ready is limited to 10 s (8.74–9.60 s in
+the accepted simulation sweep). Reserve 732 mm nominal space outward from steel
+before real cable/shield/tracking allowances. Hardware qualification is pending.
+Depth seam sensing and spatter protection are queued in the
+[TODO registry](docs/ARM_LAYER_TODOS.md). IMU mounting/calibration is deferred to
+another day: connections are established, but no mounting location is selected.
+
+## Current status — December 29
 
 - **Welder research (December 25):** [full handoff](src/welding_machine/HANDOFF_2026-12-25.md).
   DC/Cre/OFF panel mapping and two short V6 arc tests are recorded. Preserve
@@ -19,21 +31,10 @@ ENCOS drives the chassis; six Damiao motors drive the arm through DM-MC02.
   are published: average wheel speed matched 3 mm/s. Qt startup and Ctrl+C
   cleanup were repaired; torque remains a partially covered current-derived estimate.
 
-- **MAIN 2.0 experimental:** [launch and workflow](docs/MAIN_2.md). The new
-  welding tab adds explicit E02 arming, E01/arc-confirmed simulated sequencing,
-  bounded service commands and latched stop/recovery. It is simulation-only;
-  physical welder/stop inputs remain unconfigured. Start with
-  `bash scripts/main_2.sh` (no sudo, isolated ROS domain 96).
-
-- **Main 1.0 quick start:** `bash scripts/main_1.sh` now launches the combined
-  hardware session with automatic sudo and the operator-selected support/mapping
-  defaults. Use `--simulate` for offline operation. See [quick start](docs/MAIN_PROGRAM.md#main-10-quick-start).
-  Its weld-profile recovery/approach request is 30 deg/s, bounded by existing guards.
-
-- **Main Program:** the combined arm/chassis application is now named
-  **FORGE Main Program**. Use [the launcher and output-selection guide](docs/MAIN_PROGRAM.md).
-  Hardware sessions need `--arm --chassis --mapping-confirmed` for chassis feed;
-  an explicit arm-only session keeps that control unavailable.
+- **Main consolidation (December 29):** one Main 3 application now owns
+  standard and wall motion plus simulated welding. See the
+  [primary guide](docs/MAIN_PROGRAM.md) and
+  [verification record](docs/measurements/main-consolidation-2026-12-29.json).
 
 - **December 23 welding torque update:** both planning and hardware default to
   `arm_rig_weld_125_percent.json`, allowing 125% rated torque on A1–A6.
@@ -279,6 +280,11 @@ relay. Obtain the machine-specific pinout and register map before connecting.
 
 ## IMU sensor
 
+Connections are established. Location selection, physical mounting, measured
+sensor-to-chassis extrinsics and mounting-orientation calibration are future
+work under [IMU-01](docs/ARM_LAYER_TODOS.md#imu-01--choose-record-and-calibrate-the-imu-mounting-deferred).
+The mounting location has not been decided; no mount or calibration is claimed.
+
 The HWT9052 high-precision Modbus IMU has been read through native Ubuntu serial
 in WSL 2. Use `./scripts/run_imu.sh` for the ROS node or
 `python3 scripts/read_imu.py` for standalone terminal output; run one at a time.
@@ -395,3 +401,7 @@ reference capture followed on Nov 12. These dated results do not qualify the
 new welding trajectory. Use the current inventory and matching firmware;
 normal sessions do not require reflashing or resetting motor configuration.
 
+
+Mounted recovery correction (Dec 29): earlier overhang target/route passes are withdrawn after a 274.452 mm steel intersection. See `docs/MOUNTED_RECOVERY.md` for the all-six-unpowered v2 study and blocked cases.
+
+Static hanging update (Dec 29): the current mounted review begins stationary and checks the complete route into the original APG35F welding pose. See `docs/MOUNTED_RECOVERY.md`; v2 release oscillations are excluded.

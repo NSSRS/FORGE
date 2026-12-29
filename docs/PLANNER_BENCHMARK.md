@@ -110,8 +110,9 @@ free-space coverage. Every case targets the same complete weld motion.
 
 The offline benchmark explicitly requests 100 deg/s preparation, bounded by the
 existing motor command caps, and retains 30 deg/s² acceleration, 30 mm approach
-lift and 2.3 s final lowering. This does not change the GUI's 5 deg/s default or
-authorize that speed on hardware. Use `--max-speed-deg-s` and
+lift and 2.3 s final lowering. The later primary Main 3 also requests 100 deg/s
+within existing axis/torque guards and now enforces a <=10 s preparation deadline;
+this benchmark remains separate from loaded physical qualification. Use `--max-speed-deg-s` and
 `--lowering-seconds` for clearly labeled comparisons.
 
 For a smaller experiment, add `--limit 8`. Compare `--executor serial`,

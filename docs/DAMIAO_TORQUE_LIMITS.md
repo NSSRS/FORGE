@@ -116,8 +116,9 @@ remain. Follow the [operator commands](ARM_RIG_TEST.md#expanded-gun-load-profile
 
 The current supported rig includes all six axes. Manual mode-2 non-holding/
 teaching uses 5 deg/s; holding-mode jogs default to 10 deg/s. The separate
-[weld controller](WELD_MOTION.md) uses 5 deg/s initial/approach and equal
-68.7549 deg/s weld caps. All measured-speed trips remain **1.5 rad/s**;
+[weld controller](WELD_MOTION.md) in primary Main 3 requests 100 deg/s preparation
+within the existing 68.7549 deg/s axis caps, <=30 deg/s² and torque-aware retiming,
+and enforces settled weld-ready within 10 s. Welding retains its retimed caps. All measured-speed trips remain **1.5 rad/s**;
 torque trips are **20 Nm A1, 12 Nm A2/A3, 3.5 Nm A4-A6**. These are reactive
 feedback stops, not drive-current clamps or physical operating qualifications.
 The candidate pose mapping and derived standby still need independent validation.

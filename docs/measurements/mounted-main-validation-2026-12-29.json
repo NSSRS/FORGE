@@ -1,0 +1,81 @@
+{
+  "schema": "forge.mounted_main_validation",
+  "version": 1,
+  "checks": [
+    {
+      "suite": "test_tool_runtime",
+      "tests": 17,
+      "passed": true
+    },
+    {
+      "suite": "test_air_cooled_control",
+      "tests": 9,
+      "passed": true
+    },
+    {
+      "suite": "test_weld_hardware",
+      "tests": 59,
+      "passed": true
+    },
+    {
+      "suite": "test_weld_panel",
+      "tests": 42,
+      "passed": true
+    },
+    {
+      "suite": "test_main2_panel",
+      "tests": 7,
+      "passed": true
+    },
+    {
+      "suite": "test_main3_startup",
+      "tests": 1,
+      "passed": true
+    },
+    {
+      "suite": "test_main3_gravity",
+      "tests": 2,
+      "passed": true
+    },
+    {
+      "suite": "test_mounted_main",
+      "tests": 6,
+      "passed": true
+    },
+    {
+      "suite": "mounted-final-geometry-tests",
+      "tests": 15,
+      "passed": true
+    },
+    {
+      "suite": "main3-panel-focused",
+      "tests": 8,
+      "passed": true
+    }
+  ],
+  "additional_checks": [
+    "Direct Main app missing model-context rejection passed",
+    "Final controller probe with missing-context rejection passed",
+    "Final mounted Main 3 real Qt/spawned planner probe passed",
+    "Main 3 visible xcb window: correct 135 degree heading-zero label, Path checked, preview available",
+    "git diff --check passed"
+  ],
+  "test_limitations": [
+    "Combined multi-suite Qt run aborted in pre-existing WallPanel filter teardown; isolated modules passed.",
+    "One full Main 3 panel rerun was interrupted by the focus guard; all eight Main3PanelTests passed on focused rerun."
+  ],
+  "physical_hardware_operated": false,
+  "hardware_qualified": false,
+  "scope": "Simulation/plan-only integration with existing Main planner and APG35F owner; no actual arc or physical mounted recovery",
+  "new_test_module_total": 7,
+  "code_sha256": {
+    "src/controls/controls/controller/weld_plan.py": "cb4348c8eeb4709f16efc3a07dc350973add6b55330003f1f4cba302fedc27a8",
+    "src/controls/controls/controller/motion_clearance.py": "e6b0fe3ce32c9969df6a68e86cadf0d01c8ba1ec77b74a7e8210146899926a6c",
+    "src/controls/controls/hardware/main_app.py": "4339b7c2e5ba0f83de261b8be4c7b075f59017fe8faf208c90f4f847aebc1bfc",
+    "src/controls/controls/hardware/main3_panel.py": "1c13d2c6312b8f7617a35ce762d522a77906543b855e256c42f699a443be2271",
+    "src/controls/controls/tools/mounted_session.py": "9a4dcfb724baf73e1df0c1ebed7c6e18af461808a65631bbdc00895d3f2dd377",
+    "src/controls/controls/tools/runtime.py": "d69273fe7f389e095395b49a9e4fd63272dfaaf5673cb609b0d45833a29a61e2",
+    "src/simulation/simulation/weld_preview.py": "074cc243c74ff417b8402d06fbb66440c00f901829319a0b5c709af1a2ecefe0",
+    "tests/test_mounted_main.py": "ea7606c297eebfebc235dc24e2a24fb15f5629bdc204bf68bc0953d5560a320c"
+  }
+}

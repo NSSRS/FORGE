@@ -19,7 +19,7 @@ from controls.controller.weld_plan import (
 from controls.controller.limits import motor_constraints
 from motors.arm_travel import a4_cable_bounds, a6_cable_bounds, check_cable
 from controls.controller.recovery import RECOVERY_CLEARANCE_MM, START_TOLERANCE_DEG
-from controls.controller.preparation import PreparationClock
+from controls.controller.preparation import PreparationClock, preparation_requirement
 from controls.controller.tracking import PositionTracker
 from controls.controller.weld_response import WeldResponse
 from controls.controller.motion_feedback import MotionFrequency
@@ -69,8 +69,17 @@ class WeldController:
         tracking_settings=None, endpoint_check=None, intent_pause_cause=None,
         recovery_check=None, weld_response_profile=None, gun_stop=None,
         allow_a2_rest_recovery=False,
+        preparation_deadline_s=None,
+        surface_departure_check=None,
     ):
         self.arm, self.chassis, self.clock = arm, chassis, clock
+        self.surface_departure_check = surface_departure_check
+        if preparation_deadline_s is not None:
+            positive(preparation_deadline_s, "preparation deadline")
+        self.preparation_deadline_s = preparation_deadline_s
+        self.active_preparation_deadline_s = None
+        self.preparation_started_at = None
+        self.preparation_completed_s = None
         self.gun_stop = gun_stop  # Physical output requires a commissioned adapter.
         self.pose_check = pose_check
         self.endpoint_check = endpoint_check
@@ -135,6 +144,8 @@ class WeldController:
             if not recovery or self.endpoint_check is None:
                 raise ValueError("Endpoint retreat requires its checked inward-only guard")
             self.endpoint_check(raw, self.endpoint_policy)
+        elif recovery and self.plan and self.plan.get('recovery', {}).get('surface_departure'):
+            self.surface_departure_check(raw)
         elif recovery and self.measured_start is not None:
             self.recovery_check(raw, self.measured_start, clearance_mm=RECOVERY_CLEARANCE_MM,
                                 measured=measured)
@@ -171,7 +182,9 @@ class WeldController:
         def check(raw):
             check_cable(float(raw[3]), self.a4_bounds, 4)
             check_cable(float(raw[5]), self.a6_bounds, 6)
-            if recovery and self.measured_start is not None:
+            if recovery and self.plan and self.plan.get('recovery', {}).get('surface_departure'):
+                self.surface_departure_check(raw)
+            elif recovery and self.measured_start is not None:
                 self.recovery_check(raw, self.measured_start, clearance_mm=clearance)
             else:
                 self.pose_check(raw, clearance_mm=clearance)
@@ -409,6 +422,13 @@ class WeldController:
                 if max(abs(paths[a].positions[-1] - paths[b].positions[0])) > 1e-6:
                     raise ValueError("Discontinuous stage boundary")
             recovery = plan.get("recovery", {})
+            if recovery.get('surface_departure') is not None:
+                from controls.controller.weld_departure import POLICY
+                if (recovery['surface_departure'] != POLICY or endpoint is not None
+                        or measured_start is not None or not plan.get('mounted_recovery')
+                        or not plan.get('offline_only') or not getattr(self.arm, 'offline', False)
+                        or self.surface_departure_check is None):
+                    raise ValueError('Weld withdrawal requires its bounded mounted-simulation guard')
             if (
                 recovery.get("version") != 1
                 or recovery.get("clearance_mm") != RECOVERY_CLEARANCE_MM
@@ -484,6 +504,21 @@ class WeldController:
                 raise ValueError("Recalculate with the selected weld response profile")
             if plan.get("weld_entry") != response.entry.document():
                 raise ValueError("Weld startup stroke does not match the response profile")
+        deadline = self.preparation_deadline_s
+        if deadline is None:
+            deadline = plan.get("preparation_requirement", {}).get("deadline_s")
+        if self.arm_on and deadline is not None:
+            requirement = preparation_requirement(plan, deadline)
+            torque = requirement.get("torque_control")
+            if torque is not None and not torque["within_budget"]:
+                raise ValueError("Preparation exceeds its model torque budget; recalculate within joint limits")
+            if not requirement["passes"]:
+                raise ValueError(f"Recovery requires {requirement['nominal_total_s']:.2f} s; "
+                                 f"the requirement is ≤{deadline:g} s. Replan within the joint speed/torque limits.")
+            plan["preparation_requirement"] = requirement
+        self.active_preparation_deadline_s = deadline if self.arm_on else None
+        self.preparation_started_at = None
+        self.preparation_completed_s = None
         self.a4_bounds = plan_a4
         self.weld_response = response
         self.plan = plan
@@ -555,6 +590,7 @@ class WeldController:
         if self.fault or self.state != "planned" or self.plan is None:
             raise ValueError("Calculate and inspect a fresh plan first")
         if self.arm_on:
+            requested_at = self.clock()
             actual = self.feedback(stationary=True).raw_deg
             if max(abs(actual - self.startup_path().positions[0])) > (
                     ALLOWANCE_DEG if self.endpoint_policy is not None else START_TOLERANCE_DEG):
@@ -592,6 +628,8 @@ class WeldController:
                 self.tracking_projection_scale = 1.0
             for clock in self.preparation.values():
                 clock.reset()
+            self.preparation_started_at = requested_at
+            self.preparation_completed_s = None
             self.state = "verifying_hold"
         else:
             self.state = "ready"
@@ -933,6 +971,16 @@ class WeldController:
                     self.observe_endpoint_hold(now)
                 return
             elapsed = now - self.started
+            if (self.state != "welding" and self.active_preparation_deadline_s is not None
+                    and self.preparation_started_at is not None
+                    and now - self.preparation_started_at > self.active_preparation_deadline_s):
+                measured = now - self.preparation_started_at
+                self.event("preparation_deadline_exceeded", elapsed_s=measured,
+                           deadline_s=self.active_preparation_deadline_s)
+                self.pause(f"Preparation exceeded {self.active_preparation_deadline_s:g} s "
+                           f"({measured:.2f} s observed); weld-ready was not reached. Holding; recalculate.",
+                           preserve_ready=False, cause="preparation_deadline")
+                return
             if not self.arm_on:
                 if self.state == "welding" and (
                     self.continuous_weld or elapsed < self.plan["duration_s"]
@@ -1188,6 +1236,9 @@ class WeldController:
                         if self.tracker is not None:
                             self.tracker.reset(desired)
                         if self.recovery_index == len(self.recovery_stops):
+                            if self.plan.get('recovery', {}).get('surface_departure'):
+                                self.pose_check(actual.raw_deg, clearance_mm=RECOVERY_CLEARANCE_MM)
+                                self.pose_check(desired, clearance_mm=RECOVERY_CLEARANCE_MM)
                             if self.measured_start is not None:
                                 self.pose_check(actual.raw_deg, clearance_mm=RECOVERY_CLEARANCE_MM)
                                 self.pose_check(desired, clearance_mm=RECOVERY_CLEARANCE_MM)
@@ -1201,6 +1252,9 @@ class WeldController:
                     elif self.state == "approach":
                         self.arm.finish_trajectory()
                         self.state = "ready"
+                        self.preparation_completed_s = now - self.preparation_started_at if self.preparation_started_at is not None else None
+                        self.event("preparation_completed", elapsed_s=self.preparation_completed_s,
+                                   deadline_s=self.active_preparation_deadline_s)
                         self.message = "Weld start reached; all six motors holding. Press Start welding motion."
                     else:
                         self.arm.finish_trajectory()

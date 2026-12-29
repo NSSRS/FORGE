@@ -1,12 +1,10 @@
 """Select immutable gun data before importing model-dependent control code."""
 import argparse
-from datetime import datetime, timezone
 import importlib
 import json
 import os
 from pathlib import Path
 import sys
-import uuid
 
 from robot_description.tool_profiles import BASE_TOOL, DEFAULT_TOOL, TOOL_IDS, materialize_model
 
@@ -59,14 +57,6 @@ def validate_options(tool_id, argv):
                          "to the water-cooled gun only.")
 
 
-def air_output_path():
-    root = Path(__file__).resolve().parents[4]
-    if not (root / "scripts").is_dir():
-        root = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "forge"
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-    return root / "build/weld/apg35f_air/sessions" / (stamp + "-" + uuid.uuid4().hex[:8]) / "session.json"
-
-
 def arguments_for_switch(arguments, next_tool):
     """Keep user-supplied tuning/search options with their selected gun."""
     active, remaining, _ = split_selection(arguments)
@@ -76,18 +66,21 @@ def arguments_for_switch(arguments, next_tool):
     parser.add_argument("--solution")
     parser.add_argument("--initial-pose")
     parser.add_argument("--start-report")
+    parser.add_argument("--mounted-recovery-report")
+    parser.add_argument("--mount-case")
     parser.add_argument("--demo-initial", action="store_true")
     options, common = parser.parse_known_args(remaining)
     remembered = json.loads(os.environ.get("FORGE_GUN_SESSION_OPTIONS", "{}"))
     if not isinstance(remembered, dict):
         raise ValueError("Invalid per-gun session options")
+    profile_options = ("weld_response_profile", "solution", "initial_pose", "start_report",
+                       "mounted_recovery_report", "mount_case")
     remembered[active] = {name: getattr(options, name) for name in
-                          ("weld_response_profile", "solution", "initial_pose", "start_report",
-                           "demo_initial") if getattr(options, name)}
+                          (*profile_options, "demo_initial") if getattr(options, name)}
     selected = remembered.get(next_tool, {})
     if not isinstance(selected, dict):
         raise ValueError("Invalid selected-gun session options")
-    for name in ("weld_response_profile", "solution", "initial_pose", "start_report"):
+    for name in profile_options:
         value = selected.get(name)
         if value is not None:
             if not isinstance(value, str):
@@ -104,6 +97,9 @@ def arguments_for_switch(arguments, next_tool):
 
 
 def _run_selected(module_name, argv):
+    if module_name in ("controls.hardware.main_app", "controls.hardware.weld_app"):
+        from .main_entry import normalize_main_arguments
+        argv = normalize_main_arguments(argv)
     tool_id, remaining, explicit = split_selection(argv)
     validate_options(tool_id, remaining)
     # --help does not need to create a model cache or import a motor owner.
@@ -113,26 +109,25 @@ def _run_selected(module_name, argv):
     else:
         configure(tool_id, explicit=explicit)
     if module_name in ("controls.hardware.main_app", "controls.hardware.weld_app"):
-        if tool_id == "apg35f_air" and not help_requested and not _has_option(remaining, "--initial-pose"):
+        mounted = None
+        if not help_requested:
+            from .mounted_session import configure_runtime
+            mounted = configure_runtime(tool_id, remaining)
+        if tool_id == "apg35f_air" and not help_requested and mounted is None and not _has_option(remaining, "--initial-pose"):
             from .standby import initial_pose_for_mapping
             mapping_parser = argparse.ArgumentParser(add_help=False)
             mapping_parser.add_argument("--mapping")
+            mapping_parser.add_argument("--motion-mode", default="wall")
             mapping_options, _ = mapping_parser.parse_known_args(remaining)
-            if mapping_options.mapping is None and (_has_option(remaining, "--main-3") or (_has_option(remaining, "--execute") and _has_option(remaining, "--arm"))):
+            if mapping_options.mapping is None and (mapping_options.motion_mode == "wall" or (_has_option(remaining, "--execute") and _has_option(remaining, "--arm"))):
                 from motors.arm_calibration import CHASSIS_MAPPING
                 from robot_description.tool_profiles import profile_initial_pose
                 mapping_options.mapping = profile_initial_pose(tool_id).parents[2] / "config" / CHASSIS_MAPPING
             remaining = [*remaining, "--initial-pose",
                          str(initial_pose_for_mapping(mapping_options.mapping))]
         if not help_requested and not _has_option(remaining, "--output"):
-            if _has_option(remaining, "--main-3"):
-                from .session_paths import main3_output_path
-                remaining = [*remaining, "--output", str(main3_output_path(tool_id=tool_id))]
-            elif _has_option(remaining, "--main-2"):
-                from .session_paths import main2_output_path
-                remaining = [*remaining, "--output", str(main2_output_path(tool_id=tool_id))]
-            elif tool_id == "apg35f_air":
-                remaining = [*remaining, "--output", str(air_output_path())]
+            from .session_paths import main_output_path
+            remaining = [*remaining, "--output", str(main_output_path(tool_id=tool_id))]
         module = importlib.import_module(module_name)
         return module.main(remaining)
     module = importlib.import_module(module_name)
@@ -145,8 +140,11 @@ def _run_selected(module_name, argv):
 
 
 def main(argv=None):
-    arguments = list(sys.argv[1:] if argv is None else argv)
+    from .main_entry import normalize_main_arguments
     try:
+        arguments = normalize_main_arguments(sys.argv[1:] if argv is None else argv)
+        if not _has_option(arguments, "--execute"):
+            os.environ["ROS_DOMAIN_ID"] = "97"
         result = _run_selected("controls.hardware.main_app", arguments)
         # Headless audit/plan-only runs must retain the legacy no-Qt path.
         selection = sys.modules.get("controls.tools.selection")
@@ -166,17 +164,14 @@ def main(argv=None):
 
 
 def main2(argv=None):
-    """Experimental interface uses a separate ROS domain and simulated owners."""
-    os.environ["ROS_DOMAIN_ID"] = "96"
-    return main(["--main-2", "--simulate", *list(sys.argv[1:] if argv is None else argv)])
+    """Archived launch name; use the primary Main 3 simulated welding workflow."""
+    print("Main 2 is archived; opening Main 3 with simulated welding.", file=sys.stderr)
+    return main([*list(sys.argv[1:] if argv is None else argv), "--welder", "simulated"])
 
 
 def main3(argv=None):
-    """Simulation by default; hardware remains explicit and never auto-elevated."""
-    arguments = list(sys.argv[1:] if argv is None else argv)
-    if "--execute" not in arguments:
-        os.environ["ROS_DOMAIN_ID"] = "97"
-    return main(["--main-3", *arguments])
+    """Alias for the primary Main Program."""
+    return main(argv)
 
 
 def weave_main(argv=None):

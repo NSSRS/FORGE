@@ -195,6 +195,9 @@ The source snapshot remains locally at `tmp/before-package-reorganization.tar.gz
 The original water-cooled full-robot MuJoCo model lives in src/robot_description/mujoco/ and is
 used by the previews and motor viewer. robot_description packages the MJCF assets; motor Xacro macros and inventories remain installed too; a calibrated full-robot URDF remains unavailable. See [Damiao arm](DAMIAO_ARM.md).
 Robot-to-IMU and robot-to-camera mounting transforms are not implemented yet.
+IMU connections are established, but location selection, physical mounting and
+measured extrinsics/calibration are deferred under IMU-01; see
+[the IMU package TODO](../src/imu/TODO.md). Camera mount/seam work is SEAM-02.
 The stereo camera driver supplies its internal optical transforms and image
 streams; see [camera setup](STEREO_CAM_SETUP.md). The IMU publishes sensor readings; it is not a pose estimator.
 
@@ -319,3 +322,25 @@ and `simulation.arm_mirror_scene` (direct six-drive kinematic
 rendering and independent straight-shaft reference).
 It does not import welding IK or execution policy. Observation files stay under
 ignored `build/arm_mirror/`; the wheel-only ROS mirror remains separate.
+
+## Unified Main application
+
+`scripts/main_program.py` / `main_3.py` and their shell launchers use the single
+`controls.tools.runtime:main` application. `hardware/main_options.py` validates
+capabilities; `hardware/main_app.py` retains the sole motion-owner thread;
+`hardware/welding_bridge.py` coordinates the existing simulated cell with wall
+motion. UI panels are `welder_panel.py` and `wall_panel.py`; numbered modules
+are import aliases. `tools/main_entry.py` normalizes archived launch spellings;
+`tools/session_paths.py` allocates all new reports in the primary main3 namespace.
+The historical Main 1/2 sources are reference-only `.txt` snapshots under
+`docs/archive/main_1_main_2/2026-12-29/`, not separately maintained applications.
+
+Mounted recovery ownership: `controller/mounted_recovery.py` and
+`mounted_weld_recovery.py` create study candidates; `simulation/static_hanging.py`
+finds stationary starts. `tools/mounted_session.py` validates the selected report
+and supplies a fresh planning context. `controller/mounted_geometry.py`,
+`motion_clearance.py` and `weld_departure.py` share strict mounted geometry,
+per-stage envelope reporting and the bounded wire withdrawal guard. Rendering
+stays in `simulation/`; `weld_preview.py` exchanges one frame off the Qt thread.
+The source electronics clearance manifest lives in robot_description/config;
+generated model caches/reports stay under ignored `build/simulation/`.

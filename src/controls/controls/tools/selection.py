@@ -94,7 +94,9 @@ class GunSelector(QtWidgets.QWidget):
         self.hint.setProperty("weldTextRole", "caption")
         self.hint.setWordWrap(True)
         layout.addWidget(self.hint)
-        self.combo.currentIndexChanged.connect(self.request_change)
+        # Commit only a user selection, after the popup has chosen an item.
+        # Programmatic updates must never close the application.
+        self.combo.activated.connect(self.request_change)
         window.worker.status.connect(self.on_status)
         self.timer = QtCore.QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -123,6 +125,8 @@ class GunSelector(QtWidgets.QWidget):
             text = "Closing this controller before loading the selected gun."
         elif allowed:
             text = "Changing gun closes this session and reopens with outputs off and no accepted path."
+        elif getattr(self.window, "wall_panel", None) is not None:
+            text = "Choose Standby / deselect outputs in Wall motion, then Disable arm torque if holding; wait for planning to finish."
         else:
             text = "Disable arm torque and turn both outputs off; wait for planning to finish before changing gun."
         self.hint.setText(text)

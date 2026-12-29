@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>simulation</name><version>0.1.0</version>
-  <description>MuJoCo modeling, CAD integration and robot previews</description>
+  <description>MuJoCo modeling, CAD integration, static-hang recovery studies and robot previews</description>
   <maintainer email="forge@example.invalid">FORGE developers</maintainer>
   <license>Proprietary</license>
   <buildtool_depend>ament_python</buildtool_depend>

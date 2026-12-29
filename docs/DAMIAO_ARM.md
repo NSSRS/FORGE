@@ -1,6 +1,11 @@
 # Damiao arm commissioning
 
-## Current status — 2026-11-15
+Current application, mounted recovery and limits are described in the
+[session handoff](ARM_SESSION_HANDOFF.md) and [Main 3 guide](MAIN_PROGRAM.md).
+The November commissioning records below retain their original context;
+their firmware identities, frequencies and preparation presets are historical.
+
+## Historical commissioning status — 2026-11-15
 
 The supported rig includes **A1-A6**. Six-axis disabled checks and reference
 capture were recorded on Nov 12; return observations and corrected A3 endpoint
