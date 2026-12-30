@@ -1,6 +1,6 @@
 # Arm and chassis session handoff
 
-Updated 2026-12-29 on `nathan`. This file describes the current baseline;
+Updated 2026-12-30 on `nathan`. This file describes the current baseline;
 [dated measurements](#calibration-and-evidence) retain earlier findings.
 Open work belongs in [ARM_LAYER_TODOS.md](ARM_LAYER_TODOS.md) and
 [CHASSIS_MODEL_COMMS_TODOS.md](CHASSIS_MODEL_COMMS_TODOS.md).
@@ -43,11 +43,16 @@ disabled Start weave explanations remain open. See the current
 
 The electronics overlay has sourced CAD bounds and 3 mm padding, but final
 50 mm platform mating, real cable/shield geometry and physical qualification
-remain open. Camera/seam detection (SEAM-02) and protection design/procurement
-(SPATTER-01) remain queued. **IMU-01 is deferred to another day:** connections
-are established, but the operator has not chosen a mounting location. Future
-work is location selection, physical mounting, recording measured extrinsics,
-and robot-frame calibration. No sensor settings or hardware were changed today.
+remain open. Camera seam detection/calibration (SEAM-02) and protection
+design/procurement (SPATTER-01) remain open. The subsequent shared camera/IMU
+design discussion selected pla_7_2 and the main CF tube as the mounting area.
+The operator will draw their own bracket; the December 30
+[mounting-space handoff](design/camera_imu_mount/README.md) preserves the proposed
+interface positions, wiring allowances, PNG/SVG and XYZ data. The previous
+bracket shape is not selected for manufacture. Final geometry, physical mounting,
+measured extrinsics and robot-frame calibration are future work under
+SEAM-02 / IMU-01. No sensor settings, production model or hardware were changed
+by the mounting-reference publication.
 
 Evidence: [case review](measurements/mounted-recovery-review-2026-12-29.json),
 [timing/clearance](measurements/preparation-deadline-2026-12-29.json),

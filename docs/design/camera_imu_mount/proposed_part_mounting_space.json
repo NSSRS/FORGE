@@ -1,0 +1,173 @@
+{
+  "units": "mm",
+  "frame": "original robot CAD; O=(0,0,0) on main tube axis",
+  "cnc_bounds": {
+    "min": [
+      -86.0,
+      -25.0,
+      -145.21690368652344
+    ],
+    "max": [
+      117.0,
+      38.0,
+      34.0
+    ],
+    "extent_xyz": [
+      203.0,
+      63.0,
+      179.21690368652344
+    ]
+  },
+  "sensor_and_local_cable_bounds": {
+    "min": [
+      -203.19168090820312,
+      -25.0,
+      -161.8913994999271
+    ],
+    "max": [
+      200.0,
+      60.0,
+      50.5
+    ]
+  },
+  "interfaces": [
+    {
+      "id": "A1",
+      "xyz": [
+        0.0,
+        33.0,
+        7.0
+      ],
+      "description": "M4 plate anchor"
+    },
+    {
+      "id": "A2",
+      "xyz": [
+        44.5477,
+        33.0,
+        25.4523
+      ],
+      "description": "M4 plate anchor"
+    },
+    {
+      "id": "C1",
+      "xyz": [
+        12.461321664620002,
+        -6.455152248251768,
+        -125.24544750700225
+      ],
+      "description": "\u00d84.5 / M4 camera"
+    },
+    {
+      "id": "C2",
+      "xyz": [
+        12.461321664620002,
+        -9.544847751748232,
+        -134.75455249299773
+      ],
+      "description": "\u00d84.5 / M4 camera"
+    },
+    {
+      "id": "C3",
+      "xyz": [
+        -72.4613216249,
+        -6.455152248251768,
+        -125.24544750700225
+      ],
+      "description": "\u00d84.5 / M4 camera"
+    },
+    {
+      "id": "C4",
+      "xyz": [
+        -72.4613216249,
+        -9.544847751748232,
+        -134.75455249299773
+      ],
+      "description": "\u00d84.5 / M4 camera"
+    },
+    {
+      "id": "I1",
+      "xyz": [
+        75.65,
+        38.0,
+        -88.95
+      ],
+      "description": "M4 IMU"
+    },
+    {
+      "id": "I2",
+      "xyz": [
+        104.35,
+        38.0,
+        -88.95
+      ],
+      "description": "M4 IMU"
+    },
+    {
+      "id": "I3",
+      "xyz": [
+        104.35,
+        38.0,
+        -41.05
+      ],
+      "description": "M4 IMU"
+    },
+    {
+      "id": "I4",
+      "xyz": [
+        75.65,
+        38.0,
+        -41.05
+      ],
+      "description": "M4 IMU"
+    },
+    {
+      "id": "K1",
+      "xyz": [
+        46,
+        0,
+        -29
+      ],
+      "description": "M5 clamp axis"
+    },
+    {
+      "id": "K2",
+      "xyz": [
+        46.0,
+        0.0,
+        26.5
+      ],
+      "description": "M5 clamp axis"
+    },
+    {
+      "id": "T1",
+      "xyz": [
+        113,
+        38,
+        -52
+      ],
+      "description": "M3 accessory"
+    },
+    {
+      "id": "T2",
+      "xyz": [
+        113,
+        38,
+        -75
+      ],
+      "description": "M3 accessory"
+    }
+  ],
+  "camera_pad_center": [
+    -30.0,
+    -8.0,
+    -130.0
+  ],
+  "imu_pad_center": [
+    90,
+    38,
+    -65
+  ],
+  "camera_pitch_deg": 18,
+  "note": "Same coordinates as Rev B concept. Bounding box is not a certified free volume; bracket solid intentionally hidden."
+}

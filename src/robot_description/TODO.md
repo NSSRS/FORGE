@@ -25,6 +25,10 @@ BASE-06. Existing unknown fields and production flags remain unchanged.
 See the [central TODO registry](../../docs/ARM_LAYER_TODOS.md) for status and acceptance.
 
 - RECOVERY-02 / SPATTER-01: latest electronics CAD clearance overlay; finish 50 mm support assembly registration before physical qualification.
-- SEAM-02: measured camera mount, optical transforms and protective housing.
-- IMU-01: future location selection and measured sensor-to-chassis mount/TF;
-  connections exist, but the location is undecided and work is deferred.
+- SEAM-02: final shared camera/IMU bracket at pla_7_2 and the main CF tube;
+  [mounting-space drawing and coordinates](../../docs/design/camera_imu_mount/README.md)
+  are saved for the operator's design. Recheck actual plugs, cables, screws,
+  swept clearance and payload before updating the production model.
+- IMU-01: final rigid seat, physical installation and measured sensor-to-chassis
+  mount/TF remain deferred; connections exist and the shared mounting area
+  is selected. Proposal coordinates must not become calibrated TF.

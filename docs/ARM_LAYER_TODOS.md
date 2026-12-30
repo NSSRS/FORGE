@@ -1,6 +1,6 @@
 # Arm cross-layer TODO registry
 
-Updated 2026-12-29 on `nathan`. This is the consolidated work list.
+Updated 2026-12-30 on `nathan`. This is the consolidated work list.
 [Current status and completed checks](ARM_SESSION_HANDOFF.md) live in the handoff;
 procedures live in [ARM_RIG_TEST.md](ARM_RIG_TEST.md), and contracts in
 [ARM_BASE_LAYER.md](ARM_BASE_LAYER.md). Package TODOs point here rather than
@@ -50,8 +50,21 @@ Physical starts, loaded timing and mounted hardware execution remain unqualified
 
 Owners: seam_detection, stereo_cam, robot_description and controls.
 
-- [ ] Select and model the actual depth-camera mount, field of view and occlusion
-  across welding/recovery poses; include spark protection and cable routing.
+The operator selected the pla_7_2 arm-plate / main CF tube area for a shared
+Gemini 338Le camera and HWT9052-H485 IMU mount, then chose to draw the final
+bracket themselves. The [mounting-space reference](design/camera_imu_mount/README.md)
+preserves the proposed interface positions, PNG/SVG drawing and XYZ data.
+The previous bracket shape is not selected for manufacture; its coordinates
+are design references, not measured calibration.
+
+- [ ] Complete the operator's shared bracket design using the reference:
+  verify spare plate holes, two-piece tube clamp fit/preload, sensor support,
+  screw engagement and tool access. Include M12 Ethernet and M8 power/sync
+  plugs, 5-7 mm camera cables, the thinner IMU lead and strain relief.
+- [ ] Model the final depth-camera mount, field of view and occlusion across
+  welding/recovery poses; include spark protection and full cable routing.
+  Recheck clearances, payload and the <=10 s preparation requirement with
+  the new geometry; previous concept checks do not validate a redesign.
 - [ ] Calibrate camera intrinsics/depth scale and camera-to-chassis or
   camera-to-tool extrinsics according to the measured mounting position; verify
   the TCP/seam transform with independent targets, timestamps and uncertainty.
@@ -76,13 +89,16 @@ Owners: robot_description and mechanical/electrical integration.
 
 Owners: imu, robot_description and controls; coordinate sensor TF with CHASSIS-04.
 
-The operator confirms the IMU connections are already established. **The mounting
-location has not been chosen; choosing it and doing the work are for another day.**
-This TODO does not select a location, install a sensor, or change its settings.
+IMU connections are already established. The subsequent design discussion
+selected the shared pla_7_2 / CF-tube mounting area with the camera; the operator
+will draw the final bracket using the saved [mounting-space reference](design/camera_imu_mount/README.md).
+Exact installed position, final bracket, mounting and calibration remain
+deferred. The proposed HWT9052-H485 pad position is not a measured extrinsic.
 Existing acquisition evidence and interfaces are in [IMU setup](IMU_SETUP.md).
 
-- [ ] Choose a rigid mounting location and bracket after reviewing access,
-  vibration, magnetic interference, cable routing and spark protection.
+- [ ] Finalize the rigid IMU seat on the shared bracket coordinated with
+  SEAM-02; review access, vibration, magnetic interference, cable routing
+  and spark protection, then physically mount the sensor.
 - [ ] Once mounted, record sensor/bracket identity, photos, mounting date, datum
   and chassis frame; measure XYZ offset and orientation/axis directions with
   units and uncertainty. Keep unmeasured extrinsics unset.
@@ -98,8 +114,9 @@ IMU integration alone is not robot position localization. Existing connections
 do not establish calibrated mounting, adhesion, or readiness for physical recovery.
 
 These are the operator's four requested tasks. RECOVERY-02 remains active;
-SEAM-02 and SPATTER-01 are queued, and IMU-01 is explicitly deferred to another
-day. This does not restart deferred PROTECT-01 motor-current or thermal-endurance
+SEAM-02 has a saved mounting-space handoff with final design/integration open,
+SPATTER-01 is queued, and IMU-01 physical mounting/calibration is deferred.
+This does not restart deferred PROTECT-01 motor-current or thermal-endurance
 commissioning.
 
 ## Remaining implementation and integration

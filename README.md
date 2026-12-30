@@ -18,8 +18,10 @@ blocked. Start recovery to settled weld-ready is limited to 10 s (8.74–9.60 s 
 the accepted simulation sweep). Reserve 732 mm nominal space outward from steel
 before real cable/shield/tracking allowances. Hardware qualification is pending.
 Depth seam sensing and spatter protection are queued in the
-[TODO registry](docs/ARM_LAYER_TODOS.md). IMU mounting/calibration is deferred to
-another day: connections are established, but no mounting location is selected.
+[TODO registry](docs/ARM_LAYER_TODOS.md). The shared camera/IMU mounting area is
+pla_7_2 and the main CF tube; the [mounting-space reference](docs/design/camera_imu_mount/README.md)
+is saved for the operator's bracket design. IMU connections are established;
+physical mounting and calibration remain deferred.
 
 ## Current status — December 29
 
@@ -280,10 +282,12 @@ relay. Obtain the machine-specific pinout and register map before connecting.
 
 ## IMU sensor
 
-Connections are established. Location selection, physical mounting, measured
-sensor-to-chassis extrinsics and mounting-orientation calibration are future
-work under [IMU-01](docs/ARM_LAYER_TODOS.md#imu-01--choose-record-and-calibrate-the-imu-mounting-deferred).
-The mounting location has not been decided; no mount or calibration is claimed.
+Connections are established. The HWT9052-H485 shares the proposed camera bracket
+at pla_7_2 / the main CF tube; the operator will draw the final part from the
+[saved mounting-space layout](docs/design/camera_imu_mount/README.md).
+Final seat geometry, physical mounting, measured sensor-to-chassis extrinsics
+and orientation calibration remain future work under
+[IMU-01](docs/ARM_LAYER_TODOS.md#imu-01--choose-record-and-calibrate-the-imu-mounting-deferred).
 
 The HWT9052 high-precision Modbus IMU has been read through native Ubuntu serial
 in WSL 2. Use `./scripts/run_imu.sh` for the ROS node or

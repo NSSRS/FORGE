@@ -2,10 +2,12 @@
 
 Canonical status and acceptance are in
 [IMU-01](../../docs/ARM_LAYER_TODOS.md#imu-01--choose-record-and-calibrate-the-imu-mounting-deferred).
-Connections are established. The operator has not selected the mounting location
-and explicitly deferred this work to another day.
+Connections are established. The shared pla_7_2 / CF-tube area has been selected
+for a HWT9052-H485 IMU plus Gemini 338Le camera. The operator will draw the final
+bracket using the [mounting-space drawing and XYZ data](../../docs/design/camera_imu_mount/README.md).
+Physical mounting/calibration remains deferred; final seat geometry is open.
 
-Choose the location/bracket, mount the sensor, record its measured position and
+Finalize the seat coordinated with SEAM-02, mount the sensor, record its measured position and
 axis orientation in a named chassis frame, then calibrate and validate robot-frame
 tilt for the intended mount orientations. Coordinate versioned CAD/TF extrinsics
 with robot_description and CHASSIS-04; keep unknown transforms unset. Observation

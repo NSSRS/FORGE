@@ -44,14 +44,20 @@ New code belongs in the feature modules `main_options`, `welding_bridge`,
 `welder_panel`, and `wall_panel`; do not reintroduce parallel version branches.
 
 
-## IMU mounting TODO — December 29
+## Camera/IMU mounting TODO — December 30
 
-The operator confirms connections are established but has not decided the mount
-location. IMU-01 is explicitly for another day: choose the location, mount the
-sensor, record measured chassis-frame XYZ/orientation, and calibrate/verify tilt.
-Do not choose a location, write sensor settings or invent extrinsics during the
-documentation/publication task. See `docs/IMU_SETUP.md`, `src/imu/TODO.md` and the
-central registry. Recovery remains active; camera and spatter work stay queued.
+Connections are established. The operator subsequently selected the pla_7_2
+arm-plate / main CF-tube area for a shared Gemini 338Le and HWT9052-H485 mount,
+with a two-piece CNC clamp and plate connections restraining tube-axis rotation.
+They will draw their own bracket; preserve the mounting-space PNG/SVG/XYZ
+reference in `docs/design/camera_imu_mount/`. The prior bracket shape is not
+selected for manufacture. Camera wiring is M12 Ethernet plus M8 power/sync,
+with 5-7 mm cable OD; other plug/bend reservations remain provisional.
+SEAM-02 / IMU-01 retain final geometry, physical mounting, measured extrinsics
+and calibration as open work. Do not promote proposal coordinates to calibrated
+TF or change sensor settings during publication. See `docs/IMU_SETUP.md`,
+package TODOs and the central registry. Recovery remains active; saving the
+reference does not start physical sensor work or spatter procurement.
 
 ## Language
 
